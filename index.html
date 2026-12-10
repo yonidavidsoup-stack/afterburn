@@ -102,6 +102,8 @@ aside.owned{border-right:1px solid var(--line);padding:16px;overflow:auto}
 .tree-wrap .bl{position:sticky;left:0;z-index:2;background:linear-gradient(90deg,#0c131a 85%,transparent)}
 .thead{position:sticky;top:-18px;z-index:3;background:#0c131a}
 .cell{flex-direction:column;gap:6px}
+.natbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;position:sticky;left:0;max-width:calc(100vw - 420px)}
+.natbar .btn{display:inline-flex;align-items:center;gap:6px}.natbar .btn.on{border-color:var(--accent);color:var(--accent)}.natbar canvas{width:16px;height:16px}.natbar em{font-style:normal;color:var(--dim);font-size:11px}
 .card .alt{position:absolute;top:6px;right:8px;font-size:9px;letter-spacing:.1em;color:var(--dim)}
 .thead{text-align:center;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .thead b{display:block;font-size:20px;color:var(--accent);letter-spacing:.1em}
@@ -185,6 +187,7 @@ tr.me td{color:var(--accent)}
   .custom,.detail,.side{border-left:0;border-top:1px solid var(--line);flex:none}
   #ct-body{overflow:visible}
   .tree-wrap{flex:none;overflow-x:auto}
+  .natbar{max-width:calc(100vw - 44px)}
   .play-main{flex:none;padding:16px}
   .modes,.opts{grid-template-columns:1fr}
   .career{grid-template-columns:repeat(2,1fr)}
@@ -238,7 +241,7 @@ nav button .badge{display:inline-block;min-width:16px;margin-left:6px;padding:0 
   </section>
 
   <section id="tab-tree" class="tab">
-    <div class="tree-wrap"><div id="tree" class="tgrid"></div></div>
+    <div class="tree-wrap"><div id="tree-nat" class="natbar"></div><div id="tree" class="tgrid"></div></div>
     <aside id="tree-detail" class="detail"></aside>
   </section>
 
@@ -303,7 +306,7 @@ nav button .badge{display:inline-block;min-width:16px;margin-left:6px;padding:0 
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()}}; // PORTAL-HOOK: no ads in the personal build
-const VERSION='3.5';
+const VERSION='3.6';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -352,6 +355,20 @@ const GUNS={
   m230:{name:'M230 30 mm chain gun',dmg:18,rof:10,speed:850,range:660,spread:0.03,ground:2.0},
   a42:{name:'2A42 30 mm cannon',dmg:20,rof:9,speed:950,range:660,spread:0.028,ground:2.0},
   gau8:{name:'GAU-8/A Avenger 30 mm',dmg:22,rof:38,speed:1100,range:780,spread:0.03,ground:1.8},
+  // v3.6 nations
+  type99:{name:'2× Type 99 20 mm + 2× 7.7 mm',dmg:13,rof:12,speed:800,range:580,spread:0.035},
+  ho5:{name:'2× Ho-5 20 mm + 2× 12.7 mm',dmg:12,rof:15,speed:900,range:600,spread:0.032},
+  mg151x3:{name:'3× MG 151/20 + 2× 12.7 mm',dmg:14,rof:14,speed:950,range:600,spread:0.032},
+  b20:{name:'20 mm cannon + 4× 13.2 mm',dmg:11,rof:17,speed:900,range:620,spread:0.03},
+  nr30x3:{name:'3× NR-30 30 mm',dmg:26,rof:11,speed:790,range:600,spread:0.035},
+  t23x2:{name:'2× Type 23-2 23 mm',dmg:16,rof:14,speed:950,range:640,spread:0.03},
+  aden2:{name:'2× ADEN 30 mm',dmg:24,rof:8,speed:900,range:650,spread:0.03},
+  t30x2:{name:'2× Type 30-1 30 mm',dmg:22,rof:14,speed:950,range:680,spread:0.025},
+  type23:{name:'Type 23-3 23 mm',dmg:16,rof:22,speed:1000,range:660,spread:0.025},
+  m39x2:{name:'2× M39 20 mm',dmg:13,rof:22,speed:1050,range:680,spread:0.025},
+  gsh623:{name:'GSh-6-23 23 mm rotary',dmg:13,rof:34,speed:1100,range:720,spread:0.028},
+  gsh302:{name:'GSh-30-2 30 mm twin-barrel',dmg:24,rof:18,speed:1000,range:720,spread:0.025,ground:1.4},
+  m621:{name:'M621 20 mm turret',dmg:12,rof:12,speed:1000,range:640,spread:0.03,ground:1.7},
 };
 const CAT_NAME={rocket:'Rockets',bomb:'Bombs',gbomb:'Guided bombs',irm:'IR missiles',rdm:'Radar missiles',agm:'Air-to-ground missiles'};
 const CAT_TAG={rocket:'RKT',bomb:'BMB',gbomb:'GBU',irm:'IR',rdm:'RDR',agm:'AGM'};
@@ -408,6 +425,17 @@ const W={
   hx1:{name:'HX-1 Spearpoint hypersonic missile',short:'HX-1',cat:'rdm',tier:7,dmg:230,splash:44,speed:1500,life:6,turn:2.3,lockRange:2600,cone:0.45,lockTime:1.1,cm:0.75},
   irx:{name:'IRX-7 Wasp dogfight missile',short:'IRX-7',cat:'irm',tier:7,dmg:180,speed:1080,life:4.2,turn:7.6,lockRange:1350,cone:1.2,lockTime:0.45,cm:0.86},
   hgs:{name:'HGS-4 Thunderlance glide missile',short:'HGS-4',cat:'agm',tier:7,dmg:640,splash:90,speed:1000,life:6,turn:3.2,lockRange:3800,cone:0.8,lockTime:0.6},
+  // national missiles (v3.6): bloc J = Japan, C = China, L = Israel (India also carries L)
+  aam3:{name:'AAM-3',short:'AAM-3',cat:'irm',tier:5,bloc:'J',dmg:170,speed:990,life:3.6,turn:5.3,lockRange:1150,cone:0.7,lockTime:0.6,cm:0.68},
+  aam5:{name:'AAM-5',short:'AAM-5',cat:'irm',tier:6,bloc:'J',dmg:180,speed:1050,life:4,turn:7.1,lockRange:1300,cone:1.1,lockTime:0.5,cm:0.83},
+  aam4:{name:'AAM-4',short:'AAM-4',cat:'rdm',tier:5,bloc:'J',dmg:200,splash:34,speed:1150,life:5.5,turn:3.4,lockRange:2100,cone:0.45,lockTime:1.1,cm:0.68},
+  pl8:{name:'PL-8',short:'PL-8',cat:'irm',tier:5,bloc:'C',dmg:170,speed:970,life:3.5,turn:5.4,lockRange:1120,cone:0.7,lockTime:0.6,cm:0.64},
+  pl10:{name:'PL-10',short:'PL-10',cat:'irm',tier:6,bloc:'C',dmg:180,speed:1040,life:4,turn:7,lockRange:1290,cone:1.1,lockTime:0.5,cm:0.81},
+  pl12:{name:'PL-12',short:'PL-12',cat:'rdm',tier:5,bloc:'C',dmg:200,splash:34,speed:1140,life:5.4,turn:3.5,lockRange:2050,cone:0.45,lockTime:1.1,cm:0.67},
+  pl15:{name:'PL-15',short:'PL-15',cat:'rdm',tier:6,bloc:'C',dmg:215,splash:34,speed:1240,life:6.9,turn:3.6,lockRange:2550,cone:0.5,lockTime:1.0,cm:0.77},
+  python3:{name:'Python 3',short:'PYTHON 3',cat:'irm',tier:4,bloc:'L',dmg:165,speed:950,life:3.4,turn:4.5,lockRange:1100,cone:0.5,lockTime:0.7,cm:0.48},
+  python5:{name:'Python 5',short:'PYTHON 5',cat:'irm',tier:6,bloc:'L',dmg:180,speed:1060,life:4.1,turn:7.3,lockRange:1320,cone:1.15,lockTime:0.45,cm:0.85},
+  derby:{name:'Derby',short:'DERBY',cat:'rdm',tier:5,bloc:'L',dmg:200,splash:34,speed:1130,life:5.3,turn:3.6,lockRange:2000,cone:0.5,lockTime:1.0,cm:0.67},
   mk84:{name:'Mk 84 2000 lb bomb',short:'MK84',cat:'bomb',tier:3,dmg:680,splash:185},
   // internal bomb bays (bombers only) — dropped in quick sticks
   bay500:{name:'Bomb bay: 6× 500 lb',short:'BAY 500',cat:'bomb',bay:true,tier:1,count:6,dmg:270,splash:100},
@@ -595,6 +623,118 @@ P({id:'gripenc',name:'JAS 39C Gripen',branch:3,tier:5,nation:'Sweden',role:'Smal
 P({id:'gripene',name:'JAS 39E Gripen',branch:3,tier:6,nation:'Sweden',role:'Bigger engine, new radar and ten hardpoints. A ramjet-missile sniper.',speed:515,turn:3.05,hp:370,gun:'bk27',pref:['meteor'],
   shape:{type:'jet',len:50,span:31,chord:23,tip:3,sweep:0.82,wx:-5,w:7.5,tail:false,canard:true},
   pylons:[{f:-1,allow:'I'},{f:1,allow:'I'},{f:-0.7,allow:'IA'},{f:0.7,allow:'IA'},{f:-0.45,allow:'ABGR'},{f:0.45,allow:'ABGR'},{f:-0.2,allow:'ABG'},{f:0.2,allow:'ABG'}],paint:{c1:'#8e979e',c2:'#6c767d',pat:'two'}});
+// ---- v3.6 nations: Japan, China, Italy, Israel, India, plus more for existing nations (alternates in the nine lines)
+// Japan (Western stores plus Japanese missiles)
+P({id:'ki84',name:'Ki-84 Hayate',branch:0,tier:1,nation:'Japan',bloc:'WJ',role:'The best Japanese army fighter of the war: fast, agile and hard-hitting for its size.',speed:252,turn:2.5,hp:235,gun:'ho5',
+  shape:{type:'prop',len:33,span:38,chord:9.5,tip:5,sweep:0.05,wx:3,w:5.5,tspan:13,tchord:5,tsweep:0.15},
+  pylons:[{f:-0.45,allow:'B'},{f:0.45,allow:'B'}],paint:{c1:'#b4b7b2',c2:'#4f5f36',pat:'blotch'}});
+P({id:'a6m5',name:'A6M5 Zero',branch:5,tier:1,nation:'Japan',bloc:'WJ',role:'Featherweight carrier fighter. Turns inside anything with a propeller, but burns if you breathe on it.',speed:240,turn:2.75,hp:205,gun:'type99',
+  shape:{type:'prop',len:33,span:42,chord:10,tip:5,sweep:0.04,wx:3,w:5.5,tspan:14,tchord:5,tsweep:0.2},
+  pylons:[{f:0,allow:'B'},{f:-0.5,allow:'B'},{f:0.5,allow:'B'}],paint:{c1:'#3e4f36',c2:'#2f3d2a',pat:'solid'}});
+P({id:'f1j',name:'Mitsubishi F-1',branch:2,tier:4,nation:'Japan',bloc:'WJ',cls:'attacker',role:'Japan\'s first home-built supersonic jet: a twin-engine anti-ship striker with a high-set wing.',speed:430,turn:2.05,hp:360,gun:'m61',
+  shape:{type:'jet',len:52,span:26,chord:13,tip:5,sweep:0.6,wx:-3,w:7.5,eng:2,tspan:18,tchord:8,tsweep:0.6},
+  pylons:[{f:0,allow:'BG'},{f:-0.35,allow:'BRG'},{f:0.35,allow:'BRG'},{f:-0.65,allow:'BR'},{f:0.65,allow:'BR'},{f:-1,allow:'I'},{f:1,allow:'I'}],paint:{c1:'#b9a57a',c2:'#4d5a3a',pat:'blotch'}});
+P({id:'f2a',name:'F-2A',branch:3,tier:5,nation:'Japan',bloc:'WJ',cls:'multirole',role:'Enlarged composite-winged development of an American lightweight fighter, built to sink ships. Big wing, big payload.',speed:485,turn:2.85,hp:370,gun:'m61',pref:['aam3','aam4'],
+  shape:{type:'jet',len:50,span:36,chord:18,tip:5,sweep:0.55,wx:-3,w:8,tspan:19,tchord:7,tsweep:0.45},
+  pylons:[{f:-1,allow:'I'},{f:1,allow:'I'},{f:-0.75,allow:'IA'},{f:0.75,allow:'IA'},{f:-0.5,allow:'ABRG'},{f:0.5,allow:'ABRG'},{f:-0.25,allow:'BRG'},{f:0.25,allow:'BRG'}],paint:{c1:'#5a7fa8',c2:'#2f4f7a',pat:'blotch'}});
+P({id:'f15j',name:'F-15J Eagle',branch:0,tier:5,nation:'Japan',bloc:'WJ',role:'Licence-built twin-engine air-superiority heavyweight armed with home-grown missiles.',speed:495,turn:2.55,hp:400,gun:'m61',pref:['aam3','aam4'],
+  shape:{type:'jet',len:58,span:42,chord:21,tip:8,sweep:0.45,wx:-4,w:12,eng:2,fins:2,tspan:22,tchord:10,tsweep:0.35},
+  pylons:[{f:-0.12,allow:'A'},{f:0.12,allow:'A'},{f:-0.25,allow:'A'},{f:0.25,allow:'A'},{f:-0.6,allow:'IA'},{f:0.6,allow:'IA'},{f:-0.72,allow:'IA'},{f:0.72,allow:'IA'}],paint:{c1:'#b0b6bc',c2:'#8d959e',pat:'two'}});
+P({id:'x2',name:'X-2 Shinshin',branch:8,tier:6,nation:'Japan',bloc:'WJ',stealth:true,role:'Small stealth demonstrator with thrust-vectoring paddles. Slippery and very agile; the gun is a game concession.',speed:515,turn:3.1,hp:380,gun:'m61',pref:['aam5','aam4'],
+  shape:{type:'jet',len:48,span:28,chord:18,tip:4,sweep:0.75,wx:-4,w:9,eng:2,fins:2,tspan:16,tchord:7,tsweep:0.6},
+  pylons:[{f:-0.15,allow:'A'},{f:0.15,allow:'A'},{f:-0.35,allow:'IA'},{f:0.35,allow:'IA'}],paint:{c1:'#e8e8ea',c2:'#24346f',pat:'nose'}});
+// China (Eastern stores plus Chinese missiles)
+P({id:'j6',name:'J-6',branch:1,tier:3,nation:'China',bloc:'EC',cls:'interceptor',role:'Twin-engine supersonic gunfighter with three 30 mm cannons. Climbs fast and hits like a truck.',speed:400,turn:2.25,hp:290,gun:'nr30x3',
+  shape:{type:'jet',len:44,span:30,chord:14,tip:5,sweep:0.85,w:7,eng:2,tspan:14,tchord:6,tsweep:0.8},
+  pylons:[{f:-0.4,allow:'IRB'},{f:0.4,allow:'IRB'},{f:-0.7,allow:'IR'},{f:0.7,allow:'IR'}],paint:{c1:'#bfc4c7',c2:'#a9afb3',pat:'two'}});
+P({id:'q5',name:'Q-5',branch:2,tier:3,nation:'China',bloc:'EC',cls:'attacker',role:'Ground-attack redesign of a twin-engine fighter: solid nose, side intakes and a belly full of bombs.',speed:385,turn:2.1,hp:340,gun:'t23x2',
+  shape:{type:'jet',len:50,span:30,chord:14,tip:5,sweep:0.85,w:7.5,eng:2,tspan:14,tchord:6,tsweep:0.8},
+  pylons:[{f:0,allow:'B'},{f:-0.3,allow:'BR'},{f:0.3,allow:'BR'},{f:-0.55,allow:'BR'},{f:0.55,allow:'BR'},{f:-0.78,allow:'RI'},{f:0.78,allow:'RI'}],paint:{c1:'#a9a27e',c2:'#5d6b45',pat:'blotch'}});
+P({id:'j7e',name:'J-7E',branch:1,tier:4,nation:'China',bloc:'EC',cls:'interceptor',role:'Late development of a tiny delta fighter with a new double-delta wing: a much better turn and longer legs.',speed:445,turn:2.35,hp:290,gun:'t30x2',
+  shape:{type:'jet',len:48,span:28,chord:22,tip:2,sweep:0.95,wx:-2,w:6,tspan:12,tchord:6,tsweep:0.6},
+  pylons:[{f:-0.3,allow:'IRB'},{f:0.3,allow:'IRB'},{f:-0.6,allow:'IR'},{f:0.6,allow:'IR'}],paint:{c1:'#a8b2bc',c2:'#7f8b97',pat:'blotch'}});
+P({id:'j10a',name:'J-10A',branch:3,tier:5,nation:'China',bloc:'EC',cls:'multirole',role:'Canard-delta fly-by-wire fighter with a chin intake. Agile, modern and well armed.',speed:485,turn:2.9,hp:350,gun:'type23',pref:['pl8','pl12'],
+  shape:{type:'jet',len:52,span:30,chord:26,tip:3,sweep:0.9,wx:-5,w:8,tail:false,canard:true},
+  pylons:[{f:0,allow:'B'},{f:-0.2,allow:'ABG'},{f:0.2,allow:'ABG'},{f:-0.45,allow:'ABGR'},{f:0.45,allow:'ABGR'},{f:-0.75,allow:'IA'},{f:0.75,allow:'IA'}],paint:{c1:'#9aa7b3',c2:'#7d8a97',pat:'two'}});
+P({id:'j11b',name:'J-11B',branch:1,tier:5,nation:'China',bloc:'EC',role:'Home-built heavy twin-engine fighter with new avionics, composite parts and Chinese missiles.',speed:495,turn:2.7,hp:430,gun:'gsh30',pref:['pl8','pl12'],
+  shape:{type:'jet',len:62,span:44,chord:22,tip:7,sweep:0.55,wx:-4,w:13,eng:2,fins:2,tspan:22,tchord:10,tsweep:0.4},
+  pylons:[{f:-0.1,allow:'AB'},{f:0.1,allow:'AB'},{f:-0.3,allow:'AB'},{f:0.3,allow:'AB'},{f:-0.58,allow:'AIR'},{f:0.58,allow:'AIR'},{f:-0.85,allow:'I'},{f:0.85,allow:'I'}],paint:{c1:'#a7b2bc',c2:'#8795a3',pat:'blotch'}});
+P({id:'j20',name:'J-20',branch:1,tier:6,nation:'China',bloc:'EC',cls:'interceptor',stealth:true,role:'Long canard-delta stealth fighter built for reach: fast, with a deep bay of very-long-range missiles. The gun is a game concession.',speed:535,turn:2.8,hp:440,gun:'gsh30',pref:['pl10','pl15'],
+  shape:{type:'jet',len:68,span:38,chord:32,tip:4,sweep:0.85,wx:-8,w:12,eng:2,fins:2,canard:true,tail:false},
+  pylons:[{f:-0.08,allow:'A'},{f:0.08,allow:'A'},{f:-0.16,allow:'A'},{f:0.16,allow:'A'},{f:-0.3,allow:'I'},{f:0.3,allow:'I'}],paint:{c1:'#646c74',c2:'#4e565e',pat:'blotch'}});
+P({id:'j35n',name:'J-35',branch:5,tier:6,nation:'China',bloc:'EC',stealth:true,role:'Twin-engine stealth carrier fighter with a deep internal bay. The gun is a game concession.',speed:515,turn:3.0,hp:410,gun:'type23',pref:['pl10','pl15'],
+  shape:{type:'jet',len:56,span:38,chord:22,tip:5,sweep:0.7,wx:-5,w:12,eng:2,fins:2,tspan:20,tchord:9,tsweep:0.55},
+  pylons:[{f:-0.08,allow:'AB'},{f:0.08,allow:'AB'},{f:-0.16,allow:'ABG'},{f:0.16,allow:'ABG'},{f:-0.45,allow:'IA'},{f:0.45,allow:'IA'},{f:-0.7,allow:'I'},{f:0.7,allow:'I'}],paint:{c1:'#8c96a0',c2:'#727c86',pat:'two'}});
+// Italy (Western stores)
+P({id:'g55',name:'G.55 Centauro',branch:0,tier:1,nation:'Italy',role:'Fast, rugged late-war Italian fighter with three 20 mm cannons in the nose and wings.',speed:248,turn:2.4,hp:245,gun:'mg151x3',
+  shape:{type:'prop',len:35,span:40,chord:10,tip:5,sweep:0.05,wx:3,w:5.5,tspan:14,tchord:5,tsweep:0.15},
+  pylons:[{f:-0.45,allow:'B'},{f:0.45,allow:'B'}],paint:{c1:'#b8a776',c2:'#4f5a34',pat:'blotch'}});
+P({id:'g91',name:'G.91R',branch:2,tier:3,nation:'Italy',cls:'attacker',role:'Light NATO strike fighter built to fly from grass strips. Small, nimble and cheap to run.',speed:365,turn:2.45,hp:300,gun:'defa',
+  shape:{type:'jet',len:38,span:30,chord:12,tip:5,sweep:0.55,w:6,tspan:13,tchord:6,tsweep:0.5},
+  pylons:[{f:-0.4,allow:'BRI'},{f:0.4,allow:'BRI'},{f:-0.68,allow:'BR'},{f:0.68,allow:'BR'}],paint:{c1:'#9fa49a',c2:'#4f5a3a',pat:'blotch'}});
+P({id:'tornado',name:'Tornado IDS',branch:4,tier:4,nation:'Italy',role:'Swing-wing low-level strike jet. Wings swept back, it runs in fast and low with a heavy load.',speed:470,turn:1.95,hp:600,gun:'bk27',accel:150,
+  shape:{type:'jet',len:56,span:34,chord:16,tip:6,sweep:0.75,wx:-2,w:10,eng:2,tspan:22,tchord:10,tsweep:0.5},
+  pylons:[{f:-0.1,allow:'BG'},{f:0.1,allow:'BG'},{f:-0.22,allow:'BG'},{f:0.22,allow:'BG'},{f:-0.5,allow:'BGR'},{f:0.5,allow:'BGR'},{f:-0.8,allow:'I'},{f:0.8,allow:'I'}],paint:{c1:'#5e6a5e',c2:'#3d4a40',pat:'blotch'}});
+P({id:'amx',name:'AMX',branch:2,tier:5,nation:'Italy',cls:'attacker',role:'Italian-Brazilian subsonic strike jet: armoured, precise and easy on its ground crews.',speed:415,turn:2.35,hp:470,gun:'m61',
+  shape:{type:'jet',len:46,span:32,chord:14,tip:5,sweep:0.5,wx:-2,w:7.5,tspan:16,tchord:7,tsweep:0.5},
+  pylons:[{f:0,allow:'BG'},{f:-0.3,allow:'BRG'},{f:0.3,allow:'BRG'},{f:-0.6,allow:'BRG'},{f:0.6,allow:'BRG'},{f:-1,allow:'I'},{f:1,allow:'I'}],paint:{c1:'#7d8790',c2:'#5f6a74',pat:'blotch'}});
+// Israel (Western stores plus Israeli missiles)
+P({id:'kfir',name:'Kfir C2',branch:3,tier:4,nation:'Israel',bloc:'WL',cls:'multirole',role:'Delta fighter re-engined with a bigger engine and fitted with canards. Fast, punchy and sharp in the turn.',speed:455,turn:2.55,hp:320,gun:'defa',pref:['python3'],
+  shape:{type:'jet',len:52,span:28,chord:28,tip:2,sweep:0.98,wx:-6,w:7,tail:false,canard:true},
+  pylons:[{f:0,allow:'AB'},{f:-0.25,allow:'BRG'},{f:0.25,allow:'BRG'},{f:-0.5,allow:'IRB'},{f:0.5,allow:'IRB'},{f:-0.75,allow:'I'},{f:0.75,allow:'I'}],paint:{c1:'#c7b17c',c2:'#7c6a46',c3:'#8a8a5e',pat:'blotch'}});
+P({id:'lavi',name:'IAI Lavi',branch:8,tier:5,nation:'Israel',bloc:'WL',role:'Cancelled light fighter with a canard delta and a chin intake. Flew beautifully, never served.',speed:485,turn:3.0,hp:340,gun:'defa',
+  shape:{type:'jet',len:48,span:30,chord:24,tip:3,sweep:0.85,wx:-5,w:7.5,tail:false,canard:true},
+  pylons:[{f:-1,allow:'I'},{f:1,allow:'I'},{f:-0.6,allow:'IA'},{f:0.6,allow:'IA'},{f:-0.3,allow:'ABGR'},{f:0.3,allow:'ABGR'},{f:0,allow:'B'}],paint:{c1:'#c2ab76',c2:'#7b6a45',c3:'#8c8a5a',pat:'blotch'}});
+P({id:'f15i',name:'F-15I Ra’am',branch:2,tier:5,nation:'Israel',bloc:'WL',cls:'multirole',role:'Two-seat long-range strike version of a heavy air-superiority fighter. Hauls a huge load and still fights.',speed:490,turn:2.4,hp:470,gun:'m61',
+  shape:{type:'jet',len:58,span:42,chord:21,tip:8,sweep:0.45,wx:-4,w:13,eng:2,fins:2,tspan:22,tchord:10,tsweep:0.35},
+  pylons:[{f:-0.1,allow:'BG'},{f:0.1,allow:'BG'},{f:-0.2,allow:'BG'},{f:0.2,allow:'BG'},{f:-0.45,allow:'BGRA'},{f:0.45,allow:'BGRA'},{f:-0.62,allow:'IA'},{f:0.62,allow:'IA'},{f:-0.75,allow:'I'},{f:0.75,allow:'I'}],paint:{c1:'#c9b27e',c2:'#8c714a',c3:'#71704f',pat:'blotch'}});
+P({id:'f16i',name:'F-16I Sufa',branch:3,tier:6,nation:'Israel',bloc:'WL',cls:'multirole',role:'Long-range two-seat strike fighter with conformal fuel tanks and a dorsal spine full of avionics.',speed:505,turn:2.95,hp:400,gun:'m61',pref:['python5','aim120'],
+  shape:{type:'jet',len:50,span:32,chord:16,tip:5,sweep:0.5,wx:-3,w:9,tspan:18,tchord:7,tsweep:0.45},
+  pylons:[{f:-1,allow:'I'},{f:1,allow:'I'},{f:-0.72,allow:'IA'},{f:0.72,allow:'IA'},{f:-0.48,allow:'IABRG'},{f:0.48,allow:'IABRG'},{f:-0.24,allow:'BRG'},{f:0.24,allow:'BRG'},{f:0,allow:'B'}],paint:{c1:'#c4ad7a',c2:'#8a6f48',c3:'#6f6e4e',pat:'blotch'}});
+// India (Eastern stores plus Israeli missiles)
+P({id:'ajeet',name:'HAL Ajeet',branch:0,tier:3,nation:'India',bloc:'EL',role:'Tiny licence-built light fighter. Barely bigger than its pilot, hard to see and harder to out-turn.',speed:375,turn:2.75,hp:250,gun:'aden2',
+  shape:{type:'jet',len:34,span:26,chord:11,tip:4,sweep:0.6,w:5.5,tspan:11,tchord:5,tsweep:0.55},
+  pylons:[{f:-0.4,allow:'BR'},{f:0.4,allow:'BR'},{f:-0.65,allow:'RI'},{f:0.65,allow:'RI'}],paint:{c1:'#a99a6e',c2:'#56613e',pat:'blotch'}});
+P({id:'marut',name:'HF-24 Marut',branch:2,tier:3,nation:'India',bloc:'EL',cls:'attacker',role:'India\'s first home-grown jet fighter: a sleek, underpowered twin-jet that proved tough in combat.',speed:370,turn:2.15,hp:340,gun:'aden',
+  shape:{type:'jet',len:50,span:30,chord:14,tip:5,sweep:0.75,w:7,eng:2,tspan:14,tchord:6,tsweep:0.65},
+  pylons:[{f:0,allow:'R'},{f:-0.3,allow:'BR'},{f:0.3,allow:'BR'},{f:-0.55,allow:'BR'},{f:0.55,allow:'BR'}],paint:{c1:'#a59a72',c2:'#596546',pat:'blotch'}});
+P({id:'tejas',name:'Tejas Mk1',branch:3,tier:6,nation:'India',bloc:'EL',cls:'multirole',role:'Light tailless compound-delta fighter. Small, agile and quick to turn around between sorties.',speed:505,turn:3.1,hp:350,gun:'gsh23',pref:['python5'],
+  shape:{type:'jet',len:46,span:28,chord:26,tip:3,sweep:0.95,wx:-5,w:7,tail:false},
+  pylons:[{f:0,allow:'B'},{f:-0.25,allow:'ABG'},{f:0.25,allow:'ABG'},{f:-0.5,allow:'ABGR'},{f:0.5,allow:'ABGR'},{f:-0.78,allow:'IA'},{f:0.78,allow:'IA'}],paint:{c1:'#a9b3bb',c2:'#87929c',pat:'blotch'}});
+P({id:'su30mki',name:'Su-30MKI',branch:1,tier:6,nation:'India',bloc:'EL',cls:'multirole',role:'Two-seat heavy fighter with canards and thrust vectoring. Twelve hardpoints and staggering agility.',speed:510,turn:3.05,hp:470,gun:'gsh30',
+  shape:{type:'jet',len:64,span:44,chord:22,tip:7,sweep:0.55,wx:-4,w:13,eng:2,fins:2,canard:true,tspan:22,tchord:10,tsweep:0.4},
+  pylons:[{f:-0.1,allow:'ABG'},{f:0.1,allow:'ABG'},{f:-0.3,allow:'ABG'},{f:0.3,allow:'ABG'},{f:-0.5,allow:'AIR'},{f:0.5,allow:'AIR'},{f:-0.7,allow:'AI'},{f:0.7,allow:'AI'},{f:-0.88,allow:'I'},{f:0.88,allow:'I'}],paint:{c1:'#a6b0b8',c2:'#7c8893',pat:'blotch'}});
+P({id:'lch',name:'LCH Prachand',branch:6,tier:6,nation:'India',bloc:'EL',heli:true,role:'Light attack helicopter built for high mountains: slim and agile, with rockets, missiles and a 20 mm turret.',speed:210,turn:3.35,hp:380,gun:'m621',
+  shape:{type:'heli',len:50,span:22,chord:7,tip:6,sweep:0.05,w:7,tspan:12,tchord:5,tsweep:0.2,rotor:30},
+  pylons:[{f:-0.45,allow:'RG'},{f:0.45,allow:'RG'},{f:-0.8,allow:'RGI'},{f:0.8,allow:'RGI'}],paint:{c1:'#4f5650',c2:'#3a403b',pat:'two'}});
+// more for existing nations
+P({id:'saab21',name:'J 21A',branch:2,tier:1,nation:'Sweden',cls:'attacker',role:'Twin-boom pusher fighter-bomber, and the first aircraft with an ejection seat. Everything fires straight out of the nose.',speed:245,turn:2.25,hp:300,gun:'b20',
+  shape:{type:'prop',len:34,span:38,chord:9,tip:5,sweep:0.03,wx:3,w:5.5,booms:0.28,tspan:12,tchord:5,tsweep:0,fins:2},
+  pylons:[{f:0,allow:'B'},{f:-0.45,allow:'BR'},{f:0.45,allow:'BR'},{f:-0.7,allow:'R'},{f:0.7,allow:'R'}],paint:{c1:'#56603f',c2:'#454d33',pat:'solid'}});
+P({id:'lansen',name:'A 32A Lansen',branch:2,tier:2,nation:'Sweden',cls:'attacker',role:'Swept-wing two-seat attack jet built to hunt ships along the Baltic coast. Four 20 mm cannons and heavy rockets.',speed:320,turn:2.05,hp:360,gun:'m3x20',
+  shape:{type:'jet',len:50,span:38,chord:13,tip:6,sweep:0.55,w:7.5,tspan:16,tchord:7,tsweep:0.55},
+  pylons:[{f:-0.25,allow:'BR'},{f:0.25,allow:'BR'},{f:-0.45,allow:'BR'},{f:0.45,allow:'BR'},{f:-0.65,allow:'R'},{f:0.65,allow:'R'}],paint:{c1:'#7c8659',c2:'#3f4a34',pat:'splinter'}});
+P({id:'f5e',name:'F-5E Tiger II',branch:0,tier:4,nation:'USA',role:'Small, cheap and agile export fighter, and the classic aggressor-squadron adversary.',speed:430,turn:2.75,hp:290,gun:'m39x2',
+  shape:{type:'jet',len:46,span:26,chord:13,tip:4,sweep:0.5,wx:-2,w:6.5,eng:2,tspan:14,tchord:6,tsweep:0.5},
+  pylons:[{f:-1,allow:'I'},{f:1,allow:'I'},{f:0,allow:'B'},{f:-0.35,allow:'BR'},{f:0.35,allow:'BR'},{f:-0.65,allow:'BR'},{f:0.65,allow:'BR'}],paint:{c1:'#c7b48a',c2:'#8a6c48',c3:'#5d6a48',pat:'blotch'}});
+P({id:'mig31',name:'MiG-31 Foxhound',branch:1,tier:4,nation:'USSR',bloc:'E',cls:'interceptor',role:'Mach 2.8 heavy interceptor with the first phased-array fighter radar. Huge reach, poor turn.',speed:480,turn:1.75,hp:420,gun:'gsh623',
+  shape:{type:'jet',len:68,span:40,chord:20,tip:7,sweep:0.55,wx:-4,w:13,eng:2,fins:2,tspan:22,tchord:10,tsweep:0.5},
+  pylons:[{f:-0.1,allow:'A'},{f:0.1,allow:'A'},{f:-0.22,allow:'A'},{f:0.22,allow:'A'},{f:-0.5,allow:'IA'},{f:0.5,allow:'IA'}],paint:{c1:'#b7c0c7',c2:'#9aa5ae',pat:'two'}});
+P({id:'su25',name:'Su-25 Frogfoot',branch:2,tier:4,nation:'USSR',bloc:'E',cls:'attacker',role:'Armoured close-support jet with ten hardpoints. Slow, rugged, and loaded with rockets.',speed:385,turn:2.3,hp:520,gun:'gsh302',
+  shape:{type:'jet',len:46,span:42,chord:12,tip:6,sweep:0.3,wx:-1,w:7,eng:2,pods:true,podX:-0.12,podL:11,podY:0.62,tspan:16,tchord:7,tsweep:0.3},
+  pylons:[{f:-0.2,allow:'BRG'},{f:0.2,allow:'BRG'},{f:-0.38,allow:'BRG'},{f:0.38,allow:'BRG'},{f:-0.56,allow:'BRG'},{f:0.56,allow:'BRG'},{f:-0.72,allow:'BR'},{f:0.72,allow:'BR'},{f:-0.88,allow:'I'},{f:0.88,allow:'I'}],paint:{c1:'#a99a70',c2:'#5e6b45',c3:'#7d6c48',pat:'blotch'}});
+P({id:'seaharrier',name:'Sea Harrier FRS.1',branch:5,tier:4,nation:'UK',role:'Jump jet that won a war far from home. Brakes harder than anything and out-turns faster jets.',speed:400,turn:2.6,hp:330,gun:'aden2',
+  shape:{type:'jet',len:42,span:28,chord:14,tip:4,sweep:0.6,wx:-1,w:9,tspan:14,tchord:6,tsweep:0.6},
+  pylons:[{f:0,allow:'B'},{f:-0.35,allow:'BRI'},{f:0.35,allow:'BRI'},{f:-0.7,allow:'IR'},{f:0.7,allow:'IR'}],paint:{c1:'#4a5560',c2:'#3c4650',pat:'solid'}});
+P({id:'mig29',name:'MiG-29A Fulcrum',branch:1,tier:5,nation:'USSR',bloc:'E',role:'Light twin-engine dogfighter with a helmet sight and high off-boresight missiles. Short legs, savage turn.',speed:485,turn:2.85,hp:380,gun:'gsh30',
+  shape:{type:'jet',len:52,span:38,chord:20,tip:6,sweep:0.55,wx:-3,w:12,eng:2,fins:2,tspan:20,tchord:9,tsweep:0.45},
+  pylons:[{f:-0.3,allow:'AB'},{f:0.3,allow:'AB'},{f:-0.55,allow:'IAR'},{f:0.55,allow:'IAR'},{f:-0.8,allow:'I'},{f:0.8,allow:'I'}],paint:{c1:'#b3bec8',c2:'#8b9aa8',pat:'blotch'}});
+P({id:'tornadoadv',name:'Tornado F.3',branch:0,tier:5,nation:'UK',cls:'interceptor',role:'Stretched long-range interceptor version of a swing-wing striker. Fast and far-reaching, but no dogfighter.',speed:495,turn:2.2,hp:400,gun:'bk27',
+  shape:{type:'jet',len:62,span:34,chord:16,tip:6,sweep:0.75,wx:-3,w:10,eng:2,tspan:22,tchord:10,tsweep:0.5},
+  pylons:[{f:-0.1,allow:'A'},{f:0.1,allow:'A'},{f:-0.22,allow:'A'},{f:0.22,allow:'A'},{f:-0.5,allow:'IB'},{f:0.5,allow:'IB'},{f:-0.62,allow:'I'},{f:0.62,allow:'I'}],paint:{c1:'#9aa3aa',c2:'#7f8990',pat:'two'}});
+P({id:'f117',name:'F-117A Nighthawk',branch:4,tier:5,nation:'USA',stealth:true,role:'Faceted stealth attack jet. Slips in unseen with a bay of guided bombs; no gun, no radar, no dogfight.',speed:420,turn:1.75,hp:560,gun:'none',accel:120,
+  shape:{type:'jet',len:54,span:36,chord:38,tip:3,sweep:1.25,wx:-4,w:10,eng:2,tail:false,fins:2},
+  pylons:[{f:0,allow:'Y'}],paint:{c1:'#25282c',c2:'#2f3337',pat:'solid'}});
 // ---- Tier VII: near-future concepts (original designs and names)
 P({id:'ax70',name:'AX-70 Sovereign',branch:0,tier:7,nation:'USA (concept)',role:'Tailless sixth-generation air-dominance fighter. Deep stealth, a laser point-defence turret and one loyal-wingman drone.',speed:560,turn:3.15,hp:440,gun:'m61',stealth:2,laser:true,drones:1,
   shape:{type:'jet',len:60,span:46,chord:34,tip:4,sweep:0.75,wx:-6,w:12,eng:2,tail:false,fins:0},
@@ -689,7 +829,8 @@ function prereqOK(p){if(p.prevs.length)return p.prevs.some(id=>save.owned[id]);r
 {const hpT={};for(let t=1;t<=7;t++){const l=PLANE_LIST.filter(p=>p.tier===t&&!['bomber','attacker','gunship','ucav'].includes(p.cls));hpT[t]=l.reduce((s,p)=>s+p.hp,0)/l.length;}
   // radar missiles: [lock range, speed, life, motor burn]; Tier V+ are active (fire-and-forget), III–IV semi-active
   const RD={aim7e:[1900,1060,5.4,2],r3r:[1500,980,4.4,1.8],aim7m:[2500,1120,6.4,2.2],r27:[3200,1120,7.2,2.4],aim54:[4800,1180,10.5,3],
-    aim120:[4000,1300,8.2,2.4],r77:[3800,1280,8,2.3],meteor:[5400,1450,10.5,4],r77m:[5100,1420,10,3.2],lrx:[6400,1600,11,4.5],hx1:[5200,2500,6.5,3]};
+    aim120:[4000,1300,8.2,2.4],r77:[3800,1280,8,2.3],meteor:[5400,1450,10.5,4],r77m:[5100,1420,10,3.2],lrx:[6400,1600,11,4.5],hx1:[5200,2500,6.5,3],
+    aam4:[4100,1290,8.2,2.5],pl12:[3900,1290,8,2.3],pl15:[5200,1430,10.2,3.6],derby:[3700,1280,7.8,2.3]};
   for(const k in RD){const w=W[k],r=RD[k];w.lockRange=r[0];w.speed=Math.round(r[1]*0.55);w.life=+(r[2]*1.35).toFixed(2);w.burn=r[3]*1.25;w.bmul=0.55;w.active=w.tier>=5;w.sarh=!w.active;w.cone+=0.05;w.splash=42;}
   W.hx1.bmul=1; // hypersonic: keeps its full launch speed
   for(const k in W){const w=W[k];
@@ -752,7 +893,8 @@ function upCost(def,lvl){return Math.round(Math.max(20,COST[def.tier][1]/60)*(lv
 const upAvg=up=>up?UPS.reduce((s,u)=>s+(up[u.k]||0),0)/UPS.length:0;
 // strike-capable jets (attackers, the Strike line, bombers) default to ground ordnance
 const isStrikeDef=def=>def.cls==='bomber'||def.cls==='attacker'||def.branch===2;
-function weaponOK(def,w){return !!w&&w.tier<=def.tier&&(w.bloc==='*'||w.bloc===def.bloc);}
+// a plane's bloc may list several letters: 'WJ' = Western stores plus Japanese missiles
+function weaponOK(def,w){return !!w&&w.tier<=def.tier&&(w.bloc==='*'||def.bloc.includes(w.bloc));}
 function allowedW(def,py){return Object.values(W).filter(w=>weaponOK(def,w)&&py.allow.includes(wLetter(w)));}
 function autoLoad(def,role,rnd){
   // rank stations by distance from centerline so symmetric pairs get the same store
@@ -810,7 +952,22 @@ const SCHEME={fw190:{c1:'#9aa39a',c2:'#5e6b54',c3:'#7a6a4e',pat:'blotch'},f4u:{c
   yf12:{c1:'#1d2125',c2:'#2a2f33',pat:'solid'},x29:{c1:'#e4e6e8',c2:'#2a4a9a',pat:'stripes'},yf23:{c1:'#5e656b',c2:'#4a5055',pat:'blotch'},xr7:{c1:'#2a2e33',c2:'#8a1f2a',pat:'nose'},ax70:{c1:'#454c54',c2:'#363c42',pat:'digital'},
   ax72:{c1:'#6a7480',c2:'#525b65',pat:'splinter'},as77:{c1:'#3a3f45',c2:'#2b2f34',pat:'two'},mr70:{c1:'#7e8b97',c2:'#5d6a76',pat:'digital'},n77:{c1:'#5b6b7d',c2:'#3f4c5b',pat:'blotch'},
   uh1c:{c1:'#4b5136',c2:'#3e432c',pat:'solid'},ah1s:{c1:'#4a4f3a',c2:'#3a3e2d',pat:'solid'},mi24d:{c1:'#a39370',c2:'#5d6b45',c3:'#3f4730',pat:'blotch'},ah64a:{c1:'#3f4434',c2:'#33382a',pat:'solid'},
-  ka50:{c1:'#2b2e30',c2:'#4a4f52',pat:'nose'},tigerhad:{c1:'#5d6b5f',c2:'#3f4a42',pat:'blotch'},ah70:{c1:'#555c58',c2:'#3c423e',pat:'digital'},mq1:{c1:'#b6bcc1',c2:'#9aa1a7',pat:'solid'},mq9:{c1:'#a7aeb4',c2:'#8f979e',pat:'solid'}};
+  ka50:{c1:'#2b2e30',c2:'#4a4f52',pat:'nose'},tigerhad:{c1:'#5d6b5f',c2:'#3f4a42',pat:'blotch'},ah70:{c1:'#555c58',c2:'#3c423e',pat:'digital'},mq1:{c1:'#b6bcc1',c2:'#9aa1a7',pat:'solid'},mq9:{c1:'#a7aeb4',c2:'#8f979e',pat:'solid'},
+  // v3.6: Japan (IJN green, army mottle over bare metal, JASDF sea blue and air-superiority grey)
+  a6m5:{c1:'#3e4f36',c2:'#33432d',pat:'solid'},ki84:{c1:'#b4b7b2',c2:'#4f5f36',c3:'#5d6b40',pat:'blotch'},f1j:{c1:'#b9a57a',c2:'#4d5a3a',c3:'#6f7a4c',pat:'blotch'},f2a:{c1:'#5a7fa8',c2:'#2f4f7a',c3:'#3f6590',pat:'blotch'},
+  f15j:{c1:'#b0b6bc',c2:'#8d959e',pat:'two'},x2:{c1:'#e8e8ea',c2:'#b0252a',pat:'nose'},
+  // China (bare metal MiG copies, three-tone attack camo, PLAAF greys)
+  j6:{c1:'#bfc4c7',c2:'#a9afb3',pat:'two'},q5:{c1:'#a9a27e',c2:'#5d6b45',c3:'#7a6a48',pat:'blotch'},j7e:{c1:'#a8b2bc',c2:'#7f8b97',pat:'blotch'},j10a:{c1:'#9aa7b3',c2:'#7d8a97',pat:'two'},
+  j11b:{c1:'#a7b2bc',c2:'#8795a3',pat:'blotch'},j20:{c1:'#646c74',c2:'#4e565e',pat:'blotch'},j35n:{c1:'#8c96a0',c2:'#727c86',pat:'two'},
+  // Italy (smoke-ring mottle, NATO green-grey, wraparound green)
+  g55:{c1:'#b8a776',c2:'#4f5a34',c3:'#5f6a40',pat:'blotch'},g91:{c1:'#9fa49a',c2:'#4f5a3a',pat:'blotch'},tornado:{c1:'#5e6a5e',c2:'#3d4a40',c3:'#6f7368',pat:'blotch'},amx:{c1:'#7d8790',c2:'#5f6a74',pat:'blotch'},
+  // Israel (sand, brown and green desert scheme)
+  kfir:{c1:'#c7b17c',c2:'#7c6a46',c3:'#8a8a5e',pat:'blotch'},lavi:{c1:'#c2ab76',c2:'#7b6a45',c3:'#8c8a5a',pat:'blotch'},f15i:{c1:'#c9b27e',c2:'#8c714a',c3:'#71704f',pat:'blotch'},f16i:{c1:'#c4ad7a',c2:'#8a6f48',c3:'#6f6e4e',pat:'blotch'},
+  // India (sand and green, then air-superiority greys)
+  ajeet:{c1:'#a99a6e',c2:'#56613e',pat:'blotch'},marut:{c1:'#a59a72',c2:'#596546',pat:'blotch'},tejas:{c1:'#a9b3bb',c2:'#87929c',pat:'blotch'},su30mki:{c1:'#a6b0b8',c2:'#7c8893',c3:'#8f9aa4',pat:'blotch'},lch:{c1:'#4f5650',c2:'#3a403b',pat:'two'},
+  // more for existing nations
+  saab21:{c1:'#56603f',c2:'#454d33',pat:'solid'},lansen:{c1:'#7c8659',c2:'#3f4a34',pat:'splinter'},f5e:{c1:'#c7b48a',c2:'#8a6c48',c3:'#5d6a48',pat:'blotch'},mig31:{c1:'#b7c0c7',c2:'#9aa5ae',pat:'two'},
+  su25:{c1:'#a99a70',c2:'#5e6b45',c3:'#7d6c48',pat:'blotch'},seaharrier:{c1:'#4a5560',c2:'#3c4650',pat:'solid'},mig29:{c1:'#b3bec8',c2:'#8b9aa8',pat:'blotch'},tornadoadv:{c1:'#9aa3aa',c2:'#7f8990',pat:'two'},f117:{c1:'#25282c',c2:'#2f3337',pat:'solid'}};
 for(const k in SCHEME)if(PLANES[k])PLANES[k].paint=SCHEME[k];
 function getPaint(id){return Object.assign({},PLANES[id].paint,save.paint[id]||{});}
 function getUp(id){return save.upgrades[id]||(save.upgrades[id]={engine:0,airframe:0,controls:0,guns:0,ordnance:0,cm:0});}
@@ -829,13 +986,15 @@ const lvBonus=lv=>Math.min(0.2,0.02*(lv-1))+Math.min(0.1,0.01*stars(lv));
 // per-aircraft art details (what the real aircraft looks like from above)
 const ART={
   intake:{mig15:'nose',mig21:'nose',f86:'nose',f84:'nose',j29:'nose',xf91:'nose',f8:'chin',a7:'chin',f16a:'chin',typhoon:'chin',f9f:'root',hunter:'root',j35:'root',ho229:'none',me262:'none',canberra:'none',a10:'none',yf12:'none',
-    b21:'top',b77:'top',x47b:'top',ucx9:'top',wingdrone:'top',yf23:'top',ax70:'top',su27:'under',su57:'under',su34:'under',sk75:'under',su47:'under',kr80:'under',f18c:'under',rafale:'under'},
-  lerx:{f16a:1,f18c:1.3,su27:1.2,su57:1,su34:1.2,sk75:1,su47:1,f35:0.6,f22:0.5,kr80:0.8,mig23:0.5,as77:0.6},
+    b21:'top',b77:'top',x47b:'top',ucx9:'top',wingdrone:'top',yf23:'top',ax70:'top',su27:'under',su57:'under',su34:'under',sk75:'under',su47:'under',kr80:'under',f18c:'under',rafale:'under',
+    a6m5:'none',ki84:'none',g55:'none',saab21:'none',j6:'nose',j7e:'nose',g91:'nose',f2a:'chin',j10a:'chin',lavi:'chin',f16i:'chin',j11b:'under',su30mki:'under',mig29:'under',lansen:'root',f117:'top',
+    f1j:'side',f15j:'side',x2:'side',q5:'side',j20:'side',j35n:'side',tornado:'side',tornadoadv:'side',amx:'side',kfir:'side',f15i:'side',ajeet:'side',marut:'side',tejas:'side',mig31:'side',su25:'side',f5e:'side',seaharrier:'side'},
+  lerx:{f16a:1,f18c:1.3,su27:1.2,su57:1,su34:1.2,sk75:1,su47:1,f35:0.6,f22:0.5,kr80:0.8,mig23:0.5,as77:0.6,f2a:1,f16i:1,j11b:1.2,su30mki:1.2,mig29:1.2,j20:0.6,j35n:0.5,f5e:0.7,x2:0.4},
   fw:{b21:'b2',b77:'b2',x47b:'kite',ucx9:'kite',wingdrone:'kite',ho229:'bat'},
-  blades:{uh1c:2,ah1s:2,mi24d:5,ah64a:4,ka50:3,tigerhad:4,ah70:5},
+  blades:{uh1c:2,ah1s:2,mi24d:5,ah64a:4,ka50:3,tigerhad:4,ah70:5,lch:4},
   skids:{uh1c:1,ah1s:1,ah70:1},
-  slim:{ah1s:1,ah64a:1,mi24d:1,tigerhad:1,ah70:1,ka50:1},
-  tandem:{ah1s:1,ah64a:1,mi24d:1,tigerhad:1,ah70:1}
+  slim:{ah1s:1,ah64a:1,mi24d:1,tigerhad:1,ah70:1,ka50:1,lch:1},
+  tandem:{ah1s:1,ah64a:1,mi24d:1,tigerhad:1,ah70:1,lch:1}
 };
 const polyArea=pts=>{let a=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];a+=p[0]*q[1]-q[0]*p[1];}return a;};
 // every filled sub-path winds the same way so overlapping parts never cut holes
@@ -852,6 +1011,7 @@ function geom(def){
   if(heli){if(ART.slim[id])hull(fus,[[h,0],[h*0.93,w*0.26],[h*0.72,w*0.4],[h*0.3,w*0.5],[-h*0.08,w*0.46],[-h*0.26,w*0.2],[-h*0.9,w*0.13],[-h,w*0.12],[-h,w*0.12]]);
     else hull(fus,[[h,w*0.2],[h*0.94,w*0.4],[h*0.7,w*0.5],[h*0.05,w*0.5],[-h*0.18,w*0.36],[-h*0.3,w*0.16],[-h*0.9,w*0.12],[-h,w*0.11],[-h,w*0.11]]);}
   else if(fwk)hull(fus,[[h,0],[h*0.82,w*0.22],[h*0.45,w*0.42],[-h*0.1,w*0.5],[fwEnd*0.7,w*0.34],[fwEnd,0]]);
+  else if(s.booms)hull(fus,[[h+0.5,w*0.3],[h*0.86,w*0.46],[h*0.5,w*0.5],[h*0.05,w*0.48],[-h*0.2,w*0.36],[-h*0.34,w*0.2],[-h*0.34,w*0.2]]); // twin-boom pusher: short central pod
   else if(s.type==='prop')hull(fus,[[h+0.5,w*0.3],[h*0.86,w*0.46],[h*0.5,w*0.5],[h*0.05,w*0.47],[-h*0.6,w*0.24],[-h,w*0.1],[-h,w*0.1]]);
   else if(intake==='nose')hull(fus,[[h,w*0.32],[h*0.9,w*0.42],[h*0.55,w*0.5],[-h*0.55,w*0.48],[-h*0.85,w*0.4],[-h,w*0.3],[-h,w*0.3]]);
   else{const wt=eng2?0.42:0.3;hull(fus,[[h,0],[h*0.94,w*0.09],[h*0.78,w*0.2],[h*0.52,w*0.28],[h*0.3,w*(intake==='side'?0.36:0.34)],[h*0.12,w*0.5],[-h*0.55,w*0.5],[-h*0.86,w*(wt+0.08)],[-h,w*wt],[-h,w*wt]]);}
@@ -872,12 +1032,14 @@ function geom(def){
   const extra=new Path2D();const noz=[];
   if(s.tipTanks){for(const sy of [-1,1])extra.ellipse(le-so-tc*0.4,sy*sp,tc*1.15,2.2,0,0,TAU,true);}
   if(s.nacelles){const ny=sp*s.nacelles,nx=le-so*s.nacelles-c*0.35;for(const sy of [-1,1]){extra.ellipse(nx,sy*ny,c*0.9,2.6,0,0,TAU,true);noz.push({x:nx-c*0.9,y:sy*ny,r:1.8});}}
-  if(s.pods){for(const sy of [-1,1]){extra.ellipse(-h*0.42,sy*w*0.95,7,3.2,0,0,TAU,true);noz.push({x:-h*0.42-7,y:sy*w*0.95,r:2.4});}}
+  if(s.booms){const by=sp*s.booms,bx0=le+1;for(const sy of [-1,1])extra.ellipse((bx0-h)/2,sy*by,(bx0+h)/2,Math.max(1.1,w*0.2),0,0,TAU,true);}
+  if(s.pods){const px=h*(s.podX??-0.42),pl=s.podL||7,py=w*(s.podY||0.95);for(const sy of [-1,1]){extra.ellipse(px,sy*py,pl,3.2,0,0,TAU,true);noz.push({x:px-pl,y:sy*py,r:2.4});}}
   const nozX=fwk==='b2'?-h*0.8:fwk==='kite'?-h*0.5:fwk==='bat'?-h*0.66:-h;
   if(s.type==='jet'&&!s.nacelles&&!s.pods){if(eng2){noz.push({x:nozX,y:-w*0.2,r:w*(fwk?0.1:0.17)},{x:nozX,y:w*0.2,r:w*(fwk?0.1:0.17)});}else noz.push({x:nozX,y:0,r:Math.max(1.6,w*0.24)});}
   const body=new Path2D();body.addPath(wings);body.addPath(tails);body.addPath(extra);body.addPath(fus);
   const fins=[];const fl=L*0.24;
-  if(s.fins===2){const fy=w*0.42;for(const sy of [-1,1])fins.push([-h+fl,sy*fy*0.85,-h+1.5,sy*fy*1.2]);}
+  if(s.booms){const by=sp*s.booms;for(const sy of [-1,1])fins.push([-h+fl*0.8,sy*by,-h+0.5,sy*by]);}
+  else if(s.fins===2){const fy=w*0.42;for(const sy of [-1,1])fins.push([-h+fl,sy*fy*0.85,-h+1.5,sy*fy*1.2]);}
   else if(s.fins!==0)fins.push([-h+fl*(heli?0.6:1),0,-h+0.5,0]);
   // dark details: intakes, exhaust slots
   const dark=new Path2D();
@@ -899,10 +1061,12 @@ function geom(def){
   if(!fwk)for(const fx of [h*0.28,-h*0.08,-h*0.45]){detail.moveTo(fx,-w*0.42);detail.lineTo(fx,w*0.42);}
   const props=[];
   if(s.props==='nac'&&s.nacelles){const ny=sp*s.nacelles,nx=le-so*s.nacelles-c*0.35;for(const sy of [-1,1])props.push({x:nx+c*0.95,y:sy*ny,r:sp*0.24});}
+  else if(s.booms)props.push({x:-h*0.34-1.6,y:0,r:sp*0.26});
   else if(s.type==='prop')props.push({x:h+1,y:0,r:sp*0.34});
   let cps;
   if(heli)cps=ART.tandem[id]?[{x:h*0.74,rx:L*0.07,ry:w*0.28},{x:h*0.47,rx:L*0.085,ry:w*0.33}]:ART.slim[id]?[{x:h*0.66,rx:L*0.1,ry:w*0.32}]:[{x:h*0.74,rx:L*0.12,ry:w*0.4}];
   else if(fwk)cps=[{x:h*0.6,rx:L*0.05,ry:w*0.16,dark:true}];
+  else if(s.booms)cps=[{x:h*0.42,rx:L*0.09,ry:w*0.28}];
   else cps=[{x:s.type==='prop'?h*0.02:h*0.48,rx:s.type==='prop'?L*0.09:L*0.085,ry:w*0.28}];
   const g={h,w,sp,c,tc,so,wx,le,body,fus,wings,fins,noz,detail,dark,props,fwk,cp:cps[0],cps,
     mx:0,my:0,mr:2};
@@ -928,6 +1092,11 @@ function drawInsignia(X,nat,r){
     case 'Germany':X.fillStyle='#f2f2f2';X.fillRect(-r,-r*0.36,r*2,r*0.72);X.fillRect(-r*0.36,-r,r*0.72,r*2);X.fillStyle='#151515';X.fillRect(-r*0.84,-r*0.2,r*1.68,r*0.4);X.fillRect(-r*0.2,-r*0.84,r*0.4,r*1.68);break;
     case 'Sweden':disc(r,'#2457a6');X.fillStyle='#f3c623';for(let k=0;k<3;k++){const a=k*TAU/3;X.beginPath();X.arc(Math.cos(a)*r*0.45,Math.sin(a)*r*0.45,r*0.24,0,TAU);X.fill();}break;
     case 'Europe':disc(r,'#26356f');X.fillStyle='#f3c623';for(let k=0;k<8;k++){const a=k*TAU/8;X.beginPath();X.arc(Math.cos(a)*r*0.62,Math.sin(a)*r*0.62,r*0.14,0,TAU);X.fill();}break;
+    case 'Japan':disc(r,'#f2f2f2');disc(r*0.84,'#c3242b');break;
+    case 'China':X.fillStyle='#e8c13a';X.fillRect(-r*0.34,-r*1.75,r*0.68,r*3.5);X.fillStyle='#c3242b';X.fillRect(-r*0.22,-r*1.63,r*0.44,r*3.26);star(r*1.12,'#e8c13a');star(r*0.94,'#c3242b');X.fillStyle='#e8c13a';X.fillRect(-r*0.08,-r*0.3,r*0.16,r*0.6);break;
+    case 'Italy':disc(r,'#2f8a3e');disc(r*0.66,'#f2f2f2');disc(r*0.34,'#c3242b');break;
+    case 'Israel':{disc(r,'#f2f2f2');X.strokeStyle='#1f4fa8';X.lineWidth=r*0.15;X.lineJoin='miter';const q=r*0.7;for(const o of [0,Math.PI]){X.beginPath();for(let k=0;k<3;k++){const a=o+k*TAU/3;X.lineTo(Math.cos(a)*q,Math.sin(a)*q);}X.closePath();X.stroke();}break;}
+    case 'India':disc(r,'#f08a24');disc(r*0.66,'#f2f2f2');disc(r*0.34,'#1f8a3e');break;
     default:return false;}
   return true;
 }
@@ -976,6 +1145,9 @@ const MSPEC={
   ataka:{len:6.5,d:0.9,tube:true,body:'#6b7350'},hgs:{len:14,d:1.8,body:'#25292e',nose:'#3a4048',wedge:true,band:'#ff6a3d',fin:1.4},
   b250:{len:7,d:1.6,ww2:true},b500:{len:8.5,d:2,ww2:true},b1000:{len:10.5,d:2.6,ww2:true},mk82:{len:8.5,d:1.6},mk84:{len:13,d:2.6},cbu:{len:9,d:1.8,body:'#cfcfbf',cluster:true,band:'#d9b43a'},
   gbu12:{len:10,d:1.6,pave:true},kab500:{len:10.5,d:1.9,body:'#8e9590',pave:true},gbu31:{len:12.5,d:2.5,jdam:true},kab1500:{len:14,d:2.8,body:'#8e9590',pave:true},gbu39:{len:6.5,d:0.9,sdb:true,body:'#9aa0a6'},kab250:{len:7.5,d:1.5,body:'#8e9590',pave:true},
+  aam3:{len:9.5,d:1,canard:1.3,body:'#e6e6e0'},aam5:{len:9.5,d:0.9,fin:1.1,canard:0,body:'#e9e9e4'},aam4:{len:12.5,d:1.3,wing:1.8,fin:1.5,body:'#ecebe4'},
+  pl8:{len:9.5,d:0.95,canard:1.5,fin:1.9,body:'#dcdcd2'},pl10:{len:9.5,d:0.9,fin:1.2,canard:0.5,body:'#e2e2da'},pl12:{len:12.5,d:1.2,wing:1.2,fin:1.4,body:'#e8e8e2'},pl15:{len:13.5,d:1.3,wing:0,fin:1.3,body:'#e4e4dc'},
+  python3:{len:9.5,d:1,canard:1.5,fin:2},python5:{len:9.5,d:1,canard:1.3,fin:1.9,body:'#efefe8'},derby:{len:11.5,d:1.1,canard:1.4,fin:1.6,wing:0,body:'#f0efe8'},
   bay500:'b500',bay1000:'b1000',baymk82:'mk82',baycbu:'cbu',bayjdam:'gbu31',baysdb:'gbu39'};
 let _wid=null;const wId=wd=>{if(!_wid){_wid=new Map();for(const k in W)_wid.set(W[k],k);}return _wid.get(wd);};
 function munSpec(wd){if(wd._ms)return wd._ms;let o=MSPEC[wId(wd)];if(typeof o==='string')o=MSPEC[o];o=o||{};
@@ -1702,7 +1874,7 @@ function fireGun(p){
   const g=p.def.gun;if(g.none)return;p.muz=0.05;
   const a=aimAssist(p,p.a)+rand(-1,1)*g.spread*(p.ai?p.ai.spread:1);
   const sp=g.speed+p.v,gm=geom(p.def);p.barrel=-(p.barrel||1);
-  const off=p.def.shape.type==='prop'&&!/mg151/.test(p.def.gunId)?gm.sp*0.35*p.barrel:gm.w*0.25*p.barrel;
+  const off=p.def.shape.type==='prop'&&!/mg151|b20/.test(p.def.gunId)?gm.sp*0.35*p.barrel:gm.w*0.25*p.barrel;
   const ca=Math.cos(p.a),sa=Math.sin(p.a),nx=gm.h*0.8;
   G.bullets.push({x:p.x+ca*nx-sa*off,y:p.y+sa*nx+ca*off,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:g.range/g.speed,life0:g.range/g.speed,dmg:g.dmg*p.st.gunDmg,owner:p,team:p.team,gm:g.ground||1,big:g.dmg>=20,wn:g.wn||(g.wn={name:g.name,short:'GUN',cat:'gun'})});
   if(p.isPlayer)SFX.play(g.dmg>=20?'cannon':'gun');else if(G.t%0.1<0.03)sfxAt(g.dmg>=20?'cannon':'gun',p.x,p.y);
@@ -2546,7 +2718,7 @@ requestAnimationFrame(frame);
 // =====================================================================
 //  MENUS
 // =====================================================================
-const ui={tab:'hangar',ct:'load',treeSel:'p51',hl:-1};
+const ui={tab:'hangar',ct:'load',treeSel:'p51',hl:-1,nat:'all'};
 const $=s=>document.querySelector(s);
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('on'),1800);}
 function renderWallet(){const lv=pilotLevel();$('#w-lv').textContent=lv+(stars(lv)?' ★'+stars(lv):'');$('#w-lv').title=rankName(lv);$('#w-rank').textContent=rankName(lv).toUpperCase()+' · LEVEL';$('#w-rp').textContent=fmt(save.rp);$('#w-cr').textContent=fmt(save.cr);
@@ -2615,12 +2787,23 @@ function loadSummary(def,load){
   return ks.map(k=>{const w=W[k];let d=`${w.dmg} dmg`;if(w.lockRange)d+=` · ${Math.round(w.lockRange)} range`;if(w.cm!=null)d+=` · ${Math.round(w.cm*100)}% flare resist`;if(w.rear)d+=' · rear-aspect';if(w.cat==='rdm')d+=w.active?' · active (fire & forget)':' · semi-active';if(w.cat==='gbomb')d+=w.gps?' · GPS, off-axis release':' · laser-guided';if(w.multi)d+=' · spreads over targets';if(w.cluster)d+=` · ${w.cluster} bomblets`;
     return `<div class="wsum"><div><span class="cat">${CAT_TAG[w.cat]}</span>${w.name}</div><span>×${c[k]} · ${d}</span></div>`;}).join('');
 }
+// tech-tree nation filter: concept jets count with their nation, the USSR and Russia share a tab
+const natKey=n=>{n=(n||'').replace(' (concept)','');return n==='USSR'?'Russia':n;};
+const NAT_LABEL={Russia:'USSR / Russia'};
+function renderNatBar(){
+  const c={};PLANE_LIST.forEach(p=>{const k=natKey(p.nation);c[k]=(c[k]||0)+1;});
+  const ks=Object.keys(c).sort((a,b)=>c[b]-c[a]||a.localeCompare(b));
+  $('#tree-nat').innerHTML=`<button class="btn small ${ui.nat==='all'?'on':''}" data-nat="all">All nations <em>${PLANE_LIST.length}</em></button>`+ks.map(k=>`<button class="btn small ${ui.nat===k?'on':''}" data-nat="${k}"><canvas width="32" height="32" data-ins="${k}"></canvas>${NAT_LABEL[k]||k} <em>${c[k]}</em></button>`).join('');
+  document.querySelectorAll('[data-ins]').forEach(cv=>{const X=cv.getContext('2d');X.setTransform(2,0,0,2,16,16);X.rotate(-Math.PI/2);drawInsignia(X,cv.dataset.ins,cv.dataset.ins==='USA'||cv.dataset.ins==='China'?4:6);});
+}
 function renderTree(){
+  renderNatBar();const vis=p=>ui.nat==='all'||natKey(p.nation)===ui.nat;
   const TS=[...Array(MAXT).keys()].map(i=>i+1);
   let h='<div class="thead"></div>'+TS.map(t=>`<div class="thead"><b>${ROMAN[t]}</b><small>${ERAS[t]}</small></div>`).join('');
   BRANCHES.forEach((b,bi)=>{
+    if(!PLANE_LIST.some(q=>q.branch===bi&&vis(q)))return;
     h+=`<div class="bl"><b>${b.name.toUpperCase()}</b><small>${b.desc}</small></div>`;
-    for(const t of TS){const ps=PLANE_LIST.filter(q=>q.branch===bi&&q.tier===t);
+    for(const t of TS){const ps=PLANE_LIST.filter(q=>q.branch===bi&&q.tier===t&&vis(q));
       if(!ps.length){h+='<div></div>';continue;}
       const first=!PLANE_LIST.some(q=>q.branch===bi&&q.tier<t),lit=ps.some(p=>p.prevs.some(id=>save.owned[id]));
       h+=`<div class="cell ${first?'first':''} ${lit?'lit':''}">`;
@@ -2700,6 +2883,7 @@ document.addEventListener('click',e=>{
   if(d.buycos){const it=PATTERNS.find(x=>x.id===d.buycos)||DECALS.find(x=>x.id===d.buycos);if(it&&it.cr&&save.cr>=it.cr&&!save.cos.own[it.id]){save.cr-=it.cr;save.cos.own[it.id]=true;persist();SFX.init();SFX.play('buy');toast(it.name+' unlocked');renderWallet();renderHangar();}return;}
   if(d.decal){const id=save.selected,pt=save.paint[id]=save.paint[id]||{};if(d.decal==='none')delete pt.decal;else if(cosOwned(d.decal))pt.decal=d.decal;persist();renderHangar();return;}
   if(d.paintreset){delete save.paint[save.selected];persist();renderHangar();return;}
+  if(d.nat){ui.nat=d.nat;SFX.play('ui');renderTree();return;}
   if(d.tree){ui.treeSel=d.tree;renderTree();return;}
   if(d.research){const p=PLANES[d.research];if(save.rp>=p.rp&&planeStatus(p)==='avail'){save.rp-=p.rp;save.researched[p.id]=true;persist();SFX.init();SFX.play('buy');toast(`${p.name} researched`);renderWallet();renderTree();}return;}
   if(d.buy){const p=PLANES[d.buy];if(save.cr>=p.cr&&planeStatus(p)==='res'){save.cr-=p.cr;save.owned[p.id]=true;persist();SFX.init();SFX.play('buy');toast(`${p.name} added to your hangar`);renderWallet();renderTree();}return;}
