@@ -303,7 +303,7 @@ nav button .badge{display:inline-block;min-width:16px;margin-left:6px;padding:0 
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()}}; // PORTAL-HOOK: no ads in the personal build
-const VERSION='3.4';
+const VERSION='3.5';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -861,9 +861,10 @@ function geom(def){
     const half=fwk==='b2'?[[h*0.98,0],[tipx,sp],[tipx-tc,sp],[-h,sp*0.56],[-h*0.55,sp*0.28],[-h*1.05,0]]
       :fwk==='kite'?[[h,0],[h*0.05,sp*0.36],[tipx,sp],[tipx-tc,sp],[-h*0.9,sp*0.36],[-h*0.55,0]]
       :[[h,0],[h*0.35,sp*0.22],[tipx,sp*0.97],[tipx-tc*0.8,sp],[-h*0.95,sp*0.82],[-h*0.6,sp*0.35],[-h,0]];
-    for(const sy of [-1,1])addPoly(wings,half.map(q=>[q[0],q[1]*sy]));
+    for(const sy of [-1,1])addPoly(wings,half.map(q=>[q[0],q[1]*sy]));var wingHalf=half;
     le=h;c=h*1.9;so=h-tipx;wx=0;
-  }else if(heli)pair(wings,le-c*0.15,c*0.6,tc*0.6,so,sp,wr);else pair(wings,le,c,tc,so,sp,wr);
+  }else{var wingHalf=[[le,wr],[le-so,sp],[le-so-tc,sp],[le-c,wr]];}
+  if(fwk);else if(heli)pair(wings,le-c*0.15,c*0.6,tc*0.6,so,sp,wr);else pair(wings,le,c,tc,so,sp,wr);
   if(lx&&!fwk&&!heli)for(const sy of [-1,1])addPoly(wings,[[h*(0.12+0.22*lx),sy*w*0.42],[le,sy*(wr+(sp-wr)*0.08*lx+1)],[le-c*0.3,sy*wr]]);
   const tails=new Path2D();
   if(!fwk&&s.tail!==false){const tsp=(s.tspan||s.span*0.36)/2,tch=s.tchord||c*0.45,tso=(s.tsweep??s.sweep)*tsp;const tle=-h+tch*(s.tt?0.85:1.15);pair(tails,tle,tch,tch*0.55,tso,tsp,wr*0.7);}
@@ -904,7 +905,11 @@ function geom(def){
   else if(fwk)cps=[{x:h*0.6,rx:L*0.05,ry:w*0.16,dark:true}];
   else cps=[{x:s.type==='prop'?h*0.02:h*0.48,rx:s.type==='prop'?L*0.09:L*0.085,ry:w*0.28}];
   const g={h,w,sp,c,tc,so,wx,le,body,fus,wings,fins,noz,detail,dark,props,fwk,cp:cps[0],cps,
-    mx:fwk?-h*0.15:le-so*mf-mch*0.5,my:fwk?sp*0.55:sp*mf,mr:clamp(mch*0.28,1.6,fwk?4.2:3.4)};
+    mx:0,my:0,mr:2};
+  {// centre the insignia on the wing's real chord at ~half span
+    const y=fwk?sp*0.5:wr+(sp-wr)*(tc<c*0.25?0.42:0.5);let xs=[];
+    for(let i=0;i<wingHalf.length;i++){const a=wingHalf[i],b=wingHalf[(i+1)%wingHalf.length];if((a[1]-y)*(b[1]-y)<=0&&a[1]!==b[1])xs.push(a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]));}
+    const x0=Math.min(...xs),x1=Math.max(...xs);g.mx=(x0+x1)/2;g.my=y;g.mr=clamp(Math.min((x1-x0)*0.3,(sp-(fwk?0:wr))*0.17),1.3,fwk?4:3.2);}
   if(heli){const R=L*0.43;g.heli={R,bw:R*0.075,rx:h*0.08,nb:ART.blades[id]||4,coax:id==='ka50',
     eng:[-1,1].map(sy=>({x:-h*0.04,y:sy*w*0.26,rx:h*0.17,ry:w*0.17})),tr:{x:-h*0.94,y:w*0.13+0.9,r:L*0.085},skids:!!ART.skids[id]};
     g.mx=-h*0.6;g.my=0;g.mr=Math.max(1.4,w*0.15);}
@@ -915,11 +920,11 @@ function drawInsignia(X,nat,r){
   const star=(rr,c)=>{X.fillStyle=c;X.beginPath();for(let k=0;k<10;k++){const a=k*Math.PI/5,q=k%2?rr*0.4:rr;X.lineTo(Math.cos(a)*q,Math.sin(a)*q);}X.closePath();X.fill();};
   nat=(nat||'').replace(' (concept)','');
   switch(nat){
-    case 'USA':X.fillStyle='#f2f2f2';X.fillRect(-r*0.34,-r*1.95,r*0.68,r*3.9);X.fillStyle='#b8282e';X.fillRect(-r*0.12,-r*1.85,r*0.24,r*3.7);X.fillStyle='#24346f';X.fillRect(-r*0.4,-r*2.0,r*0.8,0.35);X.fillRect(-r*0.4,r*2.0-0.35,r*0.8,0.35);disc(r,'#24346f');star(r*0.95,'#f2f2f2');break;
+    case 'USA':X.fillStyle='#f2f2f2';X.fillRect(-r*0.32,-r*1.7,r*0.64,r*3.4);X.fillStyle='#b8282e';X.fillRect(-r*0.1,-r*1.62,r*0.2,r*3.24);disc(r,'#24346f');star(r*0.95,'#f2f2f2');break;
     case 'USSR':star(r*1.25,'#f2f2f2');star(r*1.0,'#c3242b');break;
     case 'Russia':star(r*1.35,'#2a4a9a');star(r*1.18,'#f2f2f2');star(r*0.98,'#c3242b');break;
     case 'UK':disc(r,'#26356f');disc(r*0.66,'#f2f2f2');disc(r*0.36,'#c3242b');break;
-    case 'France':disc(r,'#26356f');disc(r*0.66,'#f2f2f2');disc(r*0.34,'#c3242b');break;
+    case 'France':disc(r,'#c3242b');disc(r*0.66,'#f2f2f2');disc(r*0.34,'#26356f');break;
     case 'Germany':X.fillStyle='#f2f2f2';X.fillRect(-r,-r*0.36,r*2,r*0.72);X.fillRect(-r*0.36,-r,r*0.72,r*2);X.fillStyle='#151515';X.fillRect(-r*0.84,-r*0.2,r*1.68,r*0.4);X.fillRect(-r*0.2,-r*0.84,r*0.4,r*1.68);break;
     case 'Sweden':disc(r,'#2457a6');X.fillStyle='#f3c623';for(let k=0;k<3;k++){const a=k*TAU/3;X.beginPath();X.arc(Math.cos(a)*r*0.45,Math.sin(a)*r*0.45,r*0.24,0,TAU);X.fill();}break;
     case 'Europe':disc(r,'#26356f');X.fillStyle='#f3c623';for(let k=0;k<8;k++){const a=k*TAU/8;X.beginPath();X.arc(Math.cos(a)*r*0.62,Math.sin(a)*r*0.62,r*0.14,0,TAU);X.fill();}break;
@@ -1060,7 +1065,7 @@ function drawPlane(X,def,paint,o){
   X.lineWidth=0.7;X.strokeStyle='rgba(0,0,0,0.55)';X.stroke(g.body);
   // team colour on the wingtips (or tail boom), real national insignia on the wings
   if(o.mark){X.save();if(g.heli){X.clip(g.fus);X.fillStyle=o.mark;X.fillRect(-g.h-1,-g.w,g.h*0.16,g.w*2);}else{X.clip(g.wings);X.fillStyle=o.mark;X.fillRect(-g.h*3,-g.sp-3,g.h*6,g.sp*0.17+3);X.fillRect(-g.h*3,g.sp*0.83,g.h*6,g.sp*0.17+3);}X.restore();}
-  {const nat=def.nation,us=/USA/.test(nat||'');for(const sy of (g.heli?[0]:us?[-1]:[-1,1])){X.save();X.translate(g.mx,g.my*sy);X.rotate(0);if(def.tier>=6)X.globalAlpha*=0.8;drawInsignia(X,nat,g.mr);X.restore();}}
+  {const nat=def.nation,us=/USA/.test(nat||'');for(const sy of (g.heli?[0]:[-1,1])){X.save();X.translate(g.mx,g.my*sy);X.rotate(0);if(def.tier>=6)X.globalAlpha*=0.8;drawInsignia(X,nat,g.mr);X.restore();}}
   X.lineCap='round';X.strokeStyle=shade(paint.c1,-0.4);X.lineWidth=Math.max(1.3,g.w*0.2);
   for(const f of g.fins){X.beginPath();X.moveTo(f[0],f[1]);X.lineTo(f[2],f[3]);X.stroke();}
   if(o.stores&&o.storesTop)drawStores(X,def,o.stores);
