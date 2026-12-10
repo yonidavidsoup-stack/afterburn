@@ -303,7 +303,7 @@ nav button .badge{display:inline-block;min-width:16px;margin-left:6px;padding:0 
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()}}; // PORTAL-HOOK: no ads in the personal build
-const VERSION='3.0';
+const VERSION='3.1';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -2612,6 +2612,20 @@ document.getElementById('dev').addEventListener('click',e=>{const k=e.target.dat
 const gifted=loadSave()==='gift2k';SFX.vol=clamp(+save.settings.vol||0,0,1);
 $('#mute-btn').textContent='Sound: '+(save.settings.mute?'Off':'On');
 resize();renderMenu();if(gifted){toast("+2,000 CR gift");console.log("+2,000 CR gift");}
+// first-time players skip the menus: one click or key puts them straight into a match with the tutorial
+if(!(save.stats&&save.stats.matches)){
+  const q=document.createElement('div');q.id='quickstart';
+  q.style.cssText='position:fixed;inset:0;z-index:98;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 40%,#1b2a3dee,#070b12f8);color:#e8eef5;font-family:inherit;text-align:center;cursor:pointer';
+  q.innerHTML='<div style="font-size:clamp(40px,8vw,88px);font-weight:800;letter-spacing:.12em">AFTER<span style="color:#ffb02e">BURN</span></div>'+
+    '<div style="font-size:18px;opacity:.8">Dogfight from WWII props to near-future jets</div>'+
+    '<button class="btn primary" style="font-size:24px;padding:16px 48px;margin-top:10px">▶ FLY NOW</button>'+
+    '<div style="font-size:14px;opacity:.6">Press any key or click · A/D turn · Space fire</div>'+
+    '<a href="#" id="qs-hangar" style="font-size:13px;color:#9fd0ff;opacity:.8">or explore the hangar first</a>';
+  document.body.appendChild(q);
+  const go=e=>{if(!document.getElementById('quickstart'))return;if(e&&e.target&&e.target.id==='qs-hangar'){e.preventDefault();q.remove();return;}
+    q.remove();removeEventListener('keydown',go,true);$('#launch').click();};
+  q.addEventListener('click',go);addEventListener('keydown',go,true);
+}
 </script>
 </body>
 </html>
