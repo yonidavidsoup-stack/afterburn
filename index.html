@@ -303,7 +303,7 @@ nav button .badge{display:inline-block;min-width:16px;margin-left:6px;padding:0 
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()}}; // PORTAL-HOOK: no ads in the personal build
-const VERSION='3.1';
+const VERSION='3.2';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -1390,7 +1390,7 @@ function controlRows(){
     ['Minimap click','Pick a target on the map (optional)'],
     ['C','Flares — dodge incoming missiles'],
     ['G / Z','Drones (Tier VII): attack my target / defend me'],
-    ['Tab · H · Esc','Scoreboard · help card · pause'],
+    ['Tab · H · P','Scoreboard · help card · pause'],
   ]:[
     ['Mouse','Steer — the jet turns toward your cursor'],
     ['Left click','Fire guns'],
@@ -1402,7 +1402,7 @@ function controlRows(){
     ['R  /  V','Barrel roll  /  180° reverse'],
     ['Space','Flares — dodge incoming missiles'],
     ['G / Z','Drones (Tier VII): attack my target / defend me'],
-    ['Tab · H · Esc','Scoreboard · help card · pause'],
+    ['Tab · H · P','Scoreboard · help card · pause'],
   ];
 }
 function renderControls(listSel,segSel){
@@ -1439,7 +1439,7 @@ function drawTut(){
     ['STEP 2 / 4 · LEAD THE TARGET',`Bullets take time to arrive: aim at the small yellow circle ahead of an enemy, then fire guns (${kb?'Space':'left click'}).`],
     ['STEP 3 / 4 · LOCK AND FIRE',`Select a missile (Q / E), keep the enemy inside your nose until the diamond turns solid red, then fire (${kb?'F':'right click'}).`],
     ['STEP 4 / 4 · FIRST KILL','Stay behind an enemy and keep firing at the yellow lead circle. Turn near the green speed to keep your energy.'],
-    ['FIRST KILL!','Training complete. Press H any time to show the controls card, Esc to pause.'],
+    ['FIRST KILL!','Training complete. Press H any time to show the controls card, P to pause.'],
   ][T.step];
   const w=Math.min(680,CW-40),x=CW/2-w/2,y=CH*0.68;ctx.globalAlpha=T.step===4?clamp(6-T.t,0,1):1;
   panel(x,y,w,54);ctx.fillStyle='#f2a531';ctx.fillRect(x,y+8,3,38);
