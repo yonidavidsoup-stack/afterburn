@@ -1,0 +1,4 @@
+# Only the playable game is published. Everything else stays local.
+/*
+!index.html
+!.gitignore
