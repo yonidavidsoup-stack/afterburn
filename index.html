@@ -98,7 +98,11 @@ aside.owned{border-right:1px solid var(--line);padding:16px;overflow:auto}
 #tab-tree.on{display:grid;grid-template-columns:1fr 360px}
 .tree-wrap{overflow:auto;padding:18px 22px}
 .perk{display:inline-block;margin-top:6px;font-size:12px;color:#9fd0ff;line-height:1.35}.perk b{color:#ffd08a}
-.tgrid{display:grid;grid-template-columns:150px repeat(6,minmax(150px,1fr));gap:12px 22px;min-width:1150px}
+.tgrid{display:grid;grid-template-columns:150px repeat(7,minmax(138px,1fr));gap:12px 22px;min-width:1260px}
+.tree-wrap .bl{position:sticky;left:0;z-index:2;background:linear-gradient(90deg,#0c131a 85%,transparent)}
+.thead{position:sticky;top:-18px;z-index:3;background:#0c131a}
+.cell{flex-direction:column;gap:6px}
+.card .alt{position:absolute;top:6px;right:8px;font-size:9px;letter-spacing:.1em;color:var(--dim)}
 .thead{text-align:center;padding-bottom:4px;border-bottom:1px solid var(--line)}
 .thead b{display:block;font-size:20px;color:var(--accent);letter-spacing:.1em}
 .thead small{color:var(--dim);font-size:11px;letter-spacing:.08em}
@@ -212,8 +216,9 @@ nav button .badge{display:inline-block;min-width:16px;margin-left:6px;padding:0 
       <button data-tab="tree">Tech Tree</button>
       <button data-tab="play">Play</button>
     </nav>
+    <button class="btn small primary" id="upd-btn" style="display:none"></button>
     <div class="wallet">
-      <div><small>PILOT LEVEL</small><b id="w-lv">1</b></div>
+      <div><small id="w-rank">PILOT LEVEL</small><b id="w-lv">1</b></div>
       <div><small>RESEARCH</small><b id="w-rp" class="rp">0</b></div>
       <div><small>CREDITS</small><b id="w-cr" class="cr">0</b></div>
     </div>
@@ -257,7 +262,9 @@ nav button .badge{display:inline-block;min-width:16px;margin-left:6px;padding:0 
         <div class="opt"><label>Auto-pause</label><div class="seg" id="o-ap"><button data-v="1">When window loses focus</button><button data-v="0">Off</button></div></div>
         <div class="opt"><label>Progress</label><button class="btn" id="reset-prog" style="width:100%">Reset all progress…</button></div>
       </div>
-      <h3>Career</h3>
+      <h3>Daily challenges</h3>
+      <div id="daily"></div>
+      <h3 style="margin-top:18px">Career</h3>
       <div class="career" id="career"></div>
       <p class="note" id="career-note"></p>
     </div>
@@ -296,6 +303,7 @@ nav button .badge{display:inline-block;min-width:16px;margin-left:6px;padding:0 
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()}}; // PORTAL-HOOK: no ads in the personal build
+const VERSION='3.0';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -338,6 +346,11 @@ const GUNS={
   hisp4:{name:'4× Hispano 20 mm gun pack',dmg:16,rof:22,speed:880,range:620,spread:0.03},
   m3x20:{name:'4× 20 mm cannons',dmg:16,rof:17,speed:1000,range:640,spread:0.028},
   gian30:{name:'GIAT 30M791 30 mm',dmg:24,rof:30,speed:1100,range:780,spread:0.018},
+  m134:{name:'2× M134 miniguns',dmg:7,rof:36,speed:900,range:560,spread:0.04,ground:1.5},
+  m197:{name:'M197 20 mm turret',dmg:12,rof:12,speed:1000,range:640,spread:0.03,ground:1.7},
+  yakb:{name:'YakB-12.7 turret',dmg:9,rof:20,speed:950,range:600,spread:0.035,ground:1.5},
+  m230:{name:'M230 30 mm chain gun',dmg:18,rof:10,speed:850,range:660,spread:0.03,ground:2.0},
+  a42:{name:'2A42 30 mm cannon',dmg:20,rof:9,speed:950,range:660,spread:0.028,ground:2.0},
   gau8:{name:'GAU-8/A Avenger 30 mm',dmg:22,rof:38,speed:1100,range:780,spread:0.03,ground:1.8},
 };
 const CAT_NAME={rocket:'Rockets',bomb:'Bombs',gbomb:'Guided bombs',irm:'IR missiles',rdm:'Radar missiles',agm:'Air-to-ground missiles'};
@@ -387,6 +400,14 @@ const W={
   brim:{name:'Brimstone (×3 rack)',short:'BRIM',cat:'agm',tier:6,bloc:'W',count:3,dmg:240,splash:45,speed:700,life:5,turn:3.5,lockRange:1700,cone:0.6,lockTime:0.6},
   kh38:{name:'Kh-38ML',short:'KH-38',cat:'agm',tier:6,bloc:'E',dmg:520,splash:80,speed:700,life:5.5,turn:3,lockRange:1900,cone:0.5,lockTime:0.8},
   aim54:{name:'AIM-54A Phoenix',short:'AIM-54',cat:'rdm',tier:4,bloc:'W',dmg:240,splash:44,speed:1100,life:9,turn:1.9,lockRange:3200,cone:0.4,lockTime:1.6,cm:0.55},
+  tow:{name:'BGM-71 TOW (×2)',short:'TOW',cat:'agm',tier:3,bloc:'W',count:2,dmg:260,splash:40,speed:430,life:4,turn:2.6,lockRange:1300,cone:0.45,lockTime:0.7},
+  shturm:{name:'9M114 Shturm (×2)',short:'SHTURM',cat:'agm',tier:4,bloc:'E',count:2,dmg:280,splash:42,speed:460,life:4.2,turn:2.6,lockRange:1400,cone:0.45,lockTime:0.7},
+  hellfire:{name:'AGM-114 Hellfire (×4)',short:'HELLFIRE',cat:'agm',tier:5,bloc:'W',count:4,dmg:300,splash:44,speed:560,life:5,turn:3.4,lockRange:1800,cone:0.6,lockTime:0.5,multi:true},
+  ataka:{name:'9M120 Ataka (×4)',short:'ATAKA',cat:'agm',tier:5,bloc:'E',count:4,dmg:310,splash:44,speed:550,life:5,turn:3.2,lockRange:1750,cone:0.55,lockTime:0.55,multi:true},
+  lrx:{name:'LRX-9 Lancehead long-range missile',short:'LRX-9',cat:'rdm',tier:7,dmg:220,splash:42,speed:1300,life:8,turn:3.8,lockRange:2800,cone:0.55,lockTime:0.9,cm:0.84},
+  hx1:{name:'HX-1 Spearpoint hypersonic missile',short:'HX-1',cat:'rdm',tier:7,dmg:230,splash:44,speed:1500,life:6,turn:2.3,lockRange:2600,cone:0.45,lockTime:1.1,cm:0.75},
+  irx:{name:'IRX-7 Wasp dogfight missile',short:'IRX-7',cat:'irm',tier:7,dmg:180,speed:1080,life:4.2,turn:7.6,lockRange:1350,cone:1.2,lockTime:0.45,cm:0.86},
+  hgs:{name:'HGS-4 Thunderlance glide missile',short:'HGS-4',cat:'agm',tier:7,dmg:640,splash:90,speed:1000,life:6,turn:3.2,lockRange:3800,cone:0.8,lockTime:0.6},
   mk84:{name:'Mk 84 2000 lb bomb',short:'MK84',cat:'bomb',tier:3,dmg:680,splash:185},
   // internal bomb bays (bombers only) — dropped in quick sticks
   bay500:{name:'Bomb bay: 6× 500 lb',short:'BAY 500',cat:'bomb',bay:true,tier:1,count:6,dmg:270,splash:100},
@@ -407,6 +428,9 @@ const BRANCHES=[
   {name:'Multirole',desc:'Balanced airframes that swing between air and ground roles.'},
   {name:'Bomber',desc:'Heavy hitters with bomb bays. Slow, tough, and defended by tail gunners.'},
   {name:'Naval',desc:'Carrier fighters: rugged airframes, big airbrakes, long-range missiles.'},
+  {name:'Helicopters',desc:'Gunships: hover, turn on the spot, wreck ground targets. Easy prey for jets. Needs any Tier II aircraft.'},
+  {name:'Drones / UCAV',desc:'Unmanned strikers: hard to lock, endless afterburner, fragile. Needs any Tier III aircraft.'},
+  {name:'Prototypes',desc:'Experimental one-offs that never entered service. Each starts its line from any aircraft of the tier below.'},
 ];
 const ROLES={
   fighter:{name:'Fighter',perk:'+8% turn rate · maneuvers recharge 30% faster'},
@@ -415,24 +439,29 @@ const ROLES={
   multirole:{name:'Multirole',perk:'Repairs and rearms twice as fast at base · +2 flares'},
   bomber:{name:'Bomber',perk:'Tail gunner (tiers I–III) or automatic flares (IV–VI) · +25% bomb damage · best in Ground Strike'},
   carrier:{name:'Carrier Fighter',perk:'+15% durability · powerful airbrake for tight turns'},
+  gunship:{name:'Gunship',perk:'Hovers (throttle to 0) · turns at any speed · +30% damage to ground targets · takes 25% less ground fire'},
+  ucav:{name:'UCAV',perk:'Unmanned: enemy locks take 30% longer · unlimited afterburner · −15% durability'},
 };
 const CLS={p51:'fighter',f86:'fighter',f104:'interceptor',f4e:'multirole',f15c:'fighter',f22:'fighter',
   fw190:'fighter',mig15:'interceptor',mig21:'interceptor',mig23:'interceptor',su27:'fighter',su57:'fighter',
   p47:'attacker',f84:'attacker',a4:'attacker',a7:'attacker',a10:'attacker',f35:'multirole',
-  me262:'interceptor',hunter:'fighter',mirage3:'interceptor',f16a:'fighter',m2000:'multirole',typhoon:'multirole'};
-const ERAS=['','1944–45','1947–55','1958–66','1970–82','1985–2000','2005+'];
-const ROMAN=['','I','II','III','IV','V','VI'];
-const COST={1:[300,500],2:[800,1200],3:[2000,2800],4:[4000,5500],5:[7000,9500],6:[11000,15000]};
+  me262:'interceptor',hunter:'fighter',mirage3:'interceptor',f16a:'fighter',m2000:'multirole',typhoon:'multirole',
+  j35:'interceptor',j29:'fighter',aj37:'attacker',gripenc:'multirole',gripene:'multirole',ax70:'fighter',ax72:'fighter',kr80:'interceptor',sk75:'fighter',as77:'attacker',mr70:'multirole',n77:'carrier',
+  ho229:'interceptor',xf91:'interceptor',yf12:'interceptor',x29:'fighter',yf23:'fighter',su47:'fighter',xr7:'interceptor'};
+const ERAS=['','1944–45','1947–55','1958–66','1970–82','1985–2000','2005–20','2035+'];
+const ROMAN=['','I','II','III','IV','V','VI','VII'];
+const MAXT=7;
+const COST={1:[300,500],2:[800,1200],3:[2000,2800],4:[4000,5500],5:[7000,9500],6:[11000,15000],7:[17000,24000]};
 const PLANES={},PLANE_LIST=[];
 function P(o){
   o.rp=o.rp??COST[o.tier][0];o.cr=o.cr??COST[o.tier][1];
-  o.cm=o.cm??[0,2,2,4,6,8,10][o.tier];
-  o.ab=o.ab??(o.shape.type==='prop'?1.1:o.tier<=2?1.14:1.3);
-  o.minSpeed=o.minSpeed??Math.round(o.speed*0.4);
+  o.cm=o.cm??[0,2,2,4,6,8,10,12][o.tier];
+  o.ab=o.ab??(o.heli?1.08:o.shape.type==='prop'?1.1:o.tier<=2?1.14:1.3);
+  o.minSpeed=o.minSpeed??(o.heli?0:Math.round(o.speed*0.4));
   o.accel=o.accel??Math.round(o.speed*0.33);
   o.hp=Math.round(o.hp*2*(1+0.1*(o.tier-1)));o.gunId=o.gun;o.gun=GUNS[o.gun];o.bloc=o.bloc||'W';
   o.shape.fins=o.shape.fins??1;
-  o.cls=o.cls||CLS[o.id]||(o.branch===4?'bomber':o.branch===5?'carrier':'fighter');
+  o.cls=o.cls||CLS[o.id]||(o.branch===4?'bomber':o.branch===5?'carrier':o.branch===6?'gunship':o.branch===7?'ucav':'fighter');
   if(o.cls==='bomber'){o.gunner=o.tier<=3;if(o.tier>=4)o.autoFlare=true;}
   PLANES[o.id]=o;PLANE_LIST.push(o);
 }
@@ -550,18 +579,123 @@ P({id:'f18c',name:'F/A-18C Hornet',branch:5,tier:5,nation:'USA',role:'Do-it-all 
 P({id:'rafale',name:'Rafale M',branch:5,tier:6,nation:'France',role:'Naval canard-delta omnirole fighter. Agile, fast, heavily armed.',speed:515,turn:3.1,hp:400,gun:'gian30',
   shape:{type:'jet',len:50,span:34,chord:26,tip:3,sweep:0.85,wx:-6,w:9,eng:2,tail:false,canard:true},
   pylons:[{f:-1,allow:'I'},{f:1,allow:'I'},{f:-0.7,allow:'IA'},{f:0.7,allow:'IA'},{f:-0.45,allow:'ABGR'},{f:0.45,allow:'ABGR'},{f:-0.2,allow:'ABG'},{f:0.2,allow:'ABG'}],paint:{c1:'#8f989f',c2:'#6f7980',pat:'two'}});
-// prerequisites: previous tier in same branch
-for(const b of BRANCHES.keys()){const l=PLANE_LIST.filter(p=>p.branch===b).sort((a,c)=>a.tier-c.tier);l.forEach((p,i)=>p.prev=i?l[i-1].id:null);}
+// ---- Branch 0–5 alternates: a Swedish line fills gaps
+P({id:'j35',name:'J 35F Draken',branch:0,tier:3,nation:'Sweden',role:'Swedish double-delta interceptor. Quick, light and surprisingly agile.',speed:430,turn:2.15,hp:285,gun:'aden',
+  shape:{type:'jet',len:50,span:30,chord:30,tip:3,sweep:0.95,wx:-5,w:6.5,tail:false},
+  pylons:[{f:-0.3,allow:'IAB'},{f:0.3,allow:'IAB'},{f:-0.62,allow:'IR'},{f:0.62,allow:'IR'}],paint:{c1:'#7d8a6a',c2:'#3f4c35',pat:'splinter'}});
+P({id:'j29',name:'J 29F Tunnan',branch:3,tier:2,nation:'Sweden',role:'The "flying barrel": stubby, fast, and armed with four 20 mm cannons.',speed:330,turn:2.4,hp:295,gun:'m3x20',
+  shape:{type:'jet',len:36,span:34,chord:12,tip:6,sweep:0.45,w:8,tspan:14,tchord:6,tsweep:0.45},
+  pylons:[{f:-0.4,allow:'BR'},{f:0.4,allow:'BR'},{f:-0.65,allow:'R'},{f:0.65,allow:'R'}],paint:{c1:'#a2a89a',c2:'#3b4a6b',pat:'nose'}});
+P({id:'aj37',name:'AJ 37 Viggen',branch:2,tier:4,nation:'Sweden',role:'Canard-delta attack jet built to fly from roads. Rockets, bombs and AGMs.',speed:455,turn:2.1,hp:380,gun:'aden',
+  shape:{type:'jet',len:56,span:34,chord:24,tip:4,sweep:0.8,wx:-6,w:9,tail:false,canard:true},
+  pylons:[{f:0,allow:'B'},{f:-0.25,allow:'BRG'},{f:0.25,allow:'BRG'},{f:-0.5,allow:'BRG'},{f:0.5,allow:'BRG'},{f:-0.8,allow:'I'},{f:0.8,allow:'I'}],paint:{c1:'#7e8a5c',c2:'#4d5a3a',pat:'splinter'}});
+P({id:'gripenc',name:'JAS 39C Gripen',branch:3,tier:5,nation:'Sweden',role:'Small, cheap to fly and hard to catch. Excellent turn and fast turnarounds.',speed:480,turn:2.95,hp:340,gun:'bk27',
+  shape:{type:'jet',len:48,span:30,chord:22,tip:3,sweep:0.82,wx:-5,w:7,tail:false,canard:true},
+  pylons:[{f:-1,allow:'I'},{f:1,allow:'I'},{f:-0.65,allow:'IA'},{f:0.65,allow:'IA'},{f:-0.35,allow:'ABGR'},{f:0.35,allow:'ABGR'},{f:0,allow:'B'}],paint:{c1:'#8e979e',c2:'#757f86',pat:'two'}});
+P({id:'gripene',name:'JAS 39E Gripen',branch:3,tier:6,nation:'Sweden',role:'Bigger engine, new radar and ten hardpoints. A ramjet-missile sniper.',speed:515,turn:3.05,hp:370,gun:'bk27',pref:['meteor'],
+  shape:{type:'jet',len:50,span:31,chord:23,tip:3,sweep:0.82,wx:-5,w:7.5,tail:false,canard:true},
+  pylons:[{f:-1,allow:'I'},{f:1,allow:'I'},{f:-0.7,allow:'IA'},{f:0.7,allow:'IA'},{f:-0.45,allow:'ABGR'},{f:0.45,allow:'ABGR'},{f:-0.2,allow:'ABG'},{f:0.2,allow:'ABG'}],paint:{c1:'#8e979e',c2:'#6c767d',pat:'two'}});
+// ---- Tier VII: near-future concepts (original designs and names)
+P({id:'ax70',name:'AX-70 Sovereign',branch:0,tier:7,nation:'USA (concept)',role:'Tailless sixth-generation air-dominance fighter. Deep stealth, a laser point-defence turret and one loyal-wingman drone.',speed:560,turn:3.15,hp:440,gun:'m61',stealth:2,laser:true,drones:1,
+  shape:{type:'jet',len:60,span:46,chord:34,tip:4,sweep:0.75,wx:-6,w:12,eng:2,tail:false,fins:0},
+  pylons:[{f:-0.08,allow:'A'},{f:0.08,allow:'A'},{f:-0.16,allow:'A'},{f:0.16,allow:'A'},{f:-0.26,allow:'AI'},{f:0.26,allow:'AI'},{f:-0.5,allow:'I'},{f:0.5,allow:'I'}],paint:{c1:'#5f666d',c2:'#4f565c',pat:'two'}});
+P({id:'ax72',name:'AX-72 Paragon',branch:0,tier:7,nation:'UK (concept)',role:'Canard-delta agility fighter: the best turn rate in the game, a laser turret and very-long-range missiles.',speed:550,turn:3.4,hp:420,gun:'bk27',stealth:1,laser:true,pref:['lrx'],
+  shape:{type:'jet',len:56,span:38,chord:30,tip:3,sweep:0.85,wx:-7,w:10,eng:2,tail:false,canard:true,fins:2},
+  pylons:[{f:-0.12,allow:'A'},{f:0.12,allow:'A'},{f:-0.3,allow:'AI'},{f:0.3,allow:'AI'},{f:-0.6,allow:'I'},{f:0.6,allow:'I'},{f:-0.9,allow:'I'},{f:0.9,allow:'I'}],paint:{c1:'#6c747b',c2:'#596168',pat:'splinter'}});
+P({id:'kr80',name:'Kr-80 Zarnitsa',branch:1,tier:7,nation:'Russia (concept)',bloc:'E',role:'Hypersonic stealth interceptor. Blistering speed and hypersonic missiles; turns like a brick.',speed:610,turn:2.6,hp:460,gun:'gsh30',stealth:1,laser:true,pref:['hx1'],ab:1.35,
+  shape:{type:'jet',len:70,span:36,chord:36,tip:3,sweep:0.9,wx:-8,w:12,eng:2,tail:false,canard:true,fins:2},
+  pylons:[{f:-0.1,allow:'A'},{f:0.1,allow:'A'},{f:-0.22,allow:'A'},{f:0.22,allow:'A'},{f:-0.5,allow:'IA'},{f:0.5,allow:'IA'}],paint:{c1:'#8d9aa8',c2:'#5f6e7e',pat:'splinter'}});
+P({id:'sk75',name:'Sk-75 Polyarnik',branch:1,tier:7,nation:'Russia (concept)',bloc:'E',role:'Heavy stealth fighter that controls two loyal-wingman drones.',speed:545,turn:3.0,hp:470,gun:'gsh30',stealth:1,drones:2,
+  shape:{type:'jet',len:64,span:46,chord:30,tip:5,sweep:0.68,wx:-6,w:13,eng:2,fins:2,canard:true,tspan:20,tchord:9,tsweep:0.5},
+  pylons:[{f:-0.08,allow:'AB'},{f:0.08,allow:'AB'},{f:-0.16,allow:'AB'},{f:0.16,allow:'AB'},{f:-0.32,allow:'I'},{f:0.32,allow:'I'},{f:-0.6,allow:'IAG'},{f:0.6,allow:'IAG'}],paint:{c1:'#a3b2bf',c2:'#71849a',pat:'splinter'}});
+P({id:'as77',name:'AS-77 Hammerfall',branch:2,tier:7,nation:'USA (concept)',role:'Hypersonic strike jet. Outruns everything to the target and lobs glide missiles from far outside SAM range.',speed:640,turn:2.25,hp:520,gun:'gau22',stealth:1,ab:1.35,pref:['hgs'],
+  shape:{type:'jet',len:68,span:34,chord:34,tip:3,sweep:0.88,wx:-8,w:12,eng:2,tail:false,fins:2},
+  pylons:[{f:-0.1,allow:'BG'},{f:0.1,allow:'BG'},{f:-0.24,allow:'BG'},{f:0.24,allow:'BG'},{f:-0.45,allow:'BGI'},{f:0.45,allow:'BGI'},{f:-0.6,allow:'I'},{f:0.6,allow:'I'}],paint:{c1:'#3a3f45',c2:'#2c3035',pat:'two'}});
+P({id:'mr70',name:'MR-70 Halcyon',branch:3,tier:7,nation:'Europe (concept)',role:'Loyal-wingman carrier: flies with two combat drones, a laser turret and a deep weapons bay.',speed:545,turn:3.15,hp:430,gun:'bk27',stealth:1,laser:true,drones:2,
+  shape:{type:'jet',len:58,span:44,chord:32,tip:4,sweep:0.72,wx:-6,w:11,eng:2,tail:false,fins:2},
+  pylons:[{f:-0.1,allow:'ABG'},{f:0.1,allow:'ABG'},{f:-0.22,allow:'ABG'},{f:0.22,allow:'ABG'},{f:-0.45,allow:'IA'},{f:0.45,allow:'IA'},{f:-0.7,allow:'I'},{f:0.7,allow:'I'}],paint:{c1:'#7b848b',c2:'#636c73',pat:'two'}});
+P({id:'b77',name:'B-77 Eventide',branch:4,tier:7,nation:'USA (concept)',role:'Next-generation stealth bomber with a laser defence turret and an escort drone. No gun.',speed:520,turn:1.95,hp:980,gun:'none',stealth:2,laser:true,drones:1,accel:140,
+  shape:{type:'jet',len:48,span:88,chord:42,tip:4,sweep:0.66,wx:4,w:14,eng:2,tail:false,fins:0},
+  pylons:[{f:-0.12,allow:'Y'},{f:0.12,allow:'Y'},{f:-0.4,allow:'IG'},{f:0.4,allow:'IG'}],paint:{c1:'#4f5459',c2:'#3f4449',pat:'two'}});
+P({id:'n77',name:'N-77 Seawraith',branch:5,tier:7,nation:'USA (concept)',role:'Stealth naval fighter: folding cranked-kite wing, laser point defence and a wingman drone.',speed:545,turn:3.1,hp:440,gun:'gau22',stealth:2,laser:true,drones:1,
+  shape:{type:'jet',len:58,span:42,chord:30,tip:4,sweep:0.7,wx:-6,w:12,eng:2,fins:2,tail:false},
+  pylons:[{f:-0.1,allow:'AB'},{f:0.1,allow:'AB'},{f:-0.2,allow:'ABG'},{f:0.2,allow:'ABG'},{f:-0.45,allow:'IA'},{f:0.45,allow:'IA'},{f:-0.7,allow:'I'},{f:0.7,allow:'I'}],paint:{c1:'#55606c',c2:'#46505b',pat:'two'}});
+// ---- Branch 6: Helicopters / gunships (hover: throttle to 0 and they stop)
+P({id:'uh1c',name:'UH-1C Huey Gunship',branch:6,tier:3,nation:'USA',role:'Door guns and rocket pods. Slow and fragile against jets, deadly to trucks and tanks.',speed:150,turn:3.0,hp:300,gun:'m134',heli:true,
+  shape:{type:'heli',len:46,span:16,chord:6,tip:5,sweep:0.05,w:9,tspan:10,tchord:4,tsweep:0.3,rotor:30},
+  pylons:[{f:-0.8,allow:'R'},{f:0.8,allow:'R'}],paint:{c1:'#55603f',c2:'#3d4530',pat:'solid'}});
+P({id:'ah1s',name:'AH-1S Cobra',branch:6,tier:4,nation:'USA',role:'Slim attack helicopter with a 20 mm turret and wire-guided anti-tank missiles.',speed:175,turn:3.1,hp:320,gun:'m197',heli:true,
+  shape:{type:'heli',len:48,span:18,chord:6,tip:5,sweep:0.05,w:6,tspan:10,tchord:4,tsweep:0.3,rotor:30},
+  pylons:[{f:-0.5,allow:'RG'},{f:0.5,allow:'RG'},{f:-0.9,allow:'RG'},{f:0.9,allow:'RG'}],paint:{c1:'#4f5838',c2:'#3c432b',pat:'two'}});
+P({id:'mi24d',name:'Mi-24D Hind',branch:6,tier:4,nation:'USSR',bloc:'E',role:'Flying tank: heavy armour, a 12.7 mm turret, rockets and anti-tank missiles.',speed:195,turn:2.5,hp:430,gun:'yakb',heli:true,
+  shape:{type:'heli',len:56,span:26,chord:8,tip:6,sweep:0.05,w:10,tspan:12,tchord:5,tsweep:0.3,rotor:34},
+  pylons:[{f:-0.4,allow:'RB'},{f:0.4,allow:'RB'},{f:-0.7,allow:'RG'},{f:0.7,allow:'RG'},{f:-1,allow:'G'},{f:1,allow:'G'}],paint:{c1:'#8a8059',c2:'#55603f',pat:'splinter'}});
+P({id:'ah64a',name:'AH-64A Apache',branch:6,tier:5,nation:'USA',role:'The tank-killer: a 30 mm chain gun and racks of laser-guided anti-tank missiles.',speed:180,turn:3.1,hp:390,gun:'m230',heli:true,
+  shape:{type:'heli',len:52,span:22,chord:7,tip:6,sweep:0.05,w:9,tspan:12,tchord:5,tsweep:0.2,rotor:32},
+  pylons:[{f:-0.45,allow:'RG'},{f:0.45,allow:'RG'},{f:-0.8,allow:'RG'},{f:0.8,allow:'RG'},{f:-1,allow:'I'},{f:1,allow:'I'}],paint:{c1:'#3f4636',c2:'#2f3429',pat:'solid'}});
+P({id:'ka50',name:'Ka-50 Black Shark',branch:6,tier:5,nation:'Russia',bloc:'E',role:'Single-seat coaxial-rotor attack helicopter. Fast, agile, 30 mm cannon and tube-launched missiles.',speed:200,turn:3.3,hp:380,gun:'a42',heli:true,
+  shape:{type:'heli',len:50,span:22,chord:7,tip:6,sweep:0.05,w:8,tspan:12,tchord:5,tsweep:0.2,rotor:30},
+  pylons:[{f:-0.45,allow:'RG'},{f:0.45,allow:'RG'},{f:-0.8,allow:'RG'},{f:0.8,allow:'RG'}],paint:{c1:'#2e3234',c2:'#4a4f52',pat:'two'}});
+P({id:'tigerhad',name:'Tiger HAD',branch:6,tier:6,nation:'Europe',role:'Modern European attack helicopter: low signature, 30 mm turret, anti-tank and air-to-air missiles.',speed:205,turn:3.35,hp:400,gun:'gian30',heli:true,
+  shape:{type:'heli',len:50,span:22,chord:7,tip:6,sweep:0.05,w:7,tspan:12,tchord:5,tsweep:0.2,rotor:30},
+  pylons:[{f:-0.45,allow:'RG'},{f:0.45,allow:'RG'},{f:-0.8,allow:'RGI'},{f:0.8,allow:'RGI'}],paint:{c1:'#5b6450',c2:'#454c3d',pat:'splinter'}});
+P({id:'ah70',name:'AH-70 Harrow',branch:6,tier:7,nation:'USA (concept)',role:'Compound gunship with a pusher prop: fast for a helicopter, laser point defence and an escort drone.',speed:265,turn:3.3,hp:440,gun:'m230',heli:true,laser:true,drones:1,
+  shape:{type:'heli',len:54,span:24,chord:8,tip:6,sweep:0.05,w:9,tspan:14,tchord:5,tsweep:0.2,rotor:32},
+  pylons:[{f:-0.45,allow:'RG'},{f:0.45,allow:'RG'},{f:-0.8,allow:'RG'},{f:0.8,allow:'RG'},{f:-1,allow:'I'},{f:1,allow:'I'}],paint:{c1:'#4a5048',c2:'#383d36',pat:'two'}});
+// ---- Branch 7: Drones / UCAV (unmanned: enemies lock them slower, unlimited afterburner)
+P({id:'mq1',name:'MQ-1 Predator',branch:7,tier:4,nation:'USA',role:'Slow propeller drone with two anti-tank missiles. Lives on patience, dies to fighters.',speed:220,turn:2.0,hp:230,gun:'none',
+  shape:{type:'prop',len:34,span:52,chord:6,tip:3,sweep:0.02,w:5,tspan:12,tchord:4,tsweep:0.3},
+  pylons:[{f:-0.4,allow:'G'},{f:0.4,allow:'G'}],paint:{c1:'#9aa1a6',c2:'#7e858a',pat:'solid'}});
+P({id:'mq9',name:'MQ-9 Reaper',branch:7,tier:5,nation:'USA',role:'Hunter-killer drone: four missiles and two laser-guided bombs, long loiter.',speed:260,turn:2.05,hp:270,gun:'none',
+  shape:{type:'prop',len:38,span:60,chord:7,tip:3,sweep:0.02,w:6,tspan:14,tchord:4,tsweep:0.3},
+  pylons:[{f:-0.25,allow:'BG'},{f:0.25,allow:'BG'},{f:-0.5,allow:'G'},{f:0.5,allow:'G'},{f:-0.7,allow:'G'},{f:0.7,allow:'G'}],paint:{c1:'#8f969b',c2:'#767d82',pat:'solid'}});
+P({id:'x47b',name:'X-47B',branch:7,tier:6,nation:'USA',role:'Carrier-capable stealth flying-wing combat drone with an internal bay.',speed:470,turn:2.35,hp:340,gun:'none',stealth:true,
+  shape:{type:'jet',len:36,span:56,chord:30,tip:4,sweep:0.6,wx:2,w:10,tail:false,fins:0},
+  pylons:[{f:-0.12,allow:'Y'},{f:0.12,allow:'Y'},{f:-0.3,allow:'IG'},{f:0.3,allow:'IG'}],paint:{c1:'#8a9095',c2:'#71777c',pat:'two'}});
+P({id:'ucx9',name:'UCX-9 Ghostkite',branch:7,tier:7,nation:'USA (concept)',role:'Autonomous stealth combat drone that can dogfight: a 25 mm gun, missiles and AGMs.',speed:565,turn:3.2,hp:360,gun:'gau22',stealth:2,
+  shape:{type:'jet',len:40,span:42,chord:26,tip:3,sweep:0.75,wx:-3,w:9,tail:false,fins:2},
+  pylons:[{f:-0.15,allow:'AG'},{f:0.15,allow:'AG'},{f:-0.4,allow:'IG'},{f:0.4,allow:'IG'},{f:-0.7,allow:'I'},{f:0.7,allow:'I'}],paint:{c1:'#50575e',c2:'#40474e',pat:'two'}});
+// ---- Branch 8: Prototypes / experimental (one-offs that never entered service)
+P({id:'ho229',name:'Ho 229 V3',branch:8,tier:1,nation:'Germany',role:'Flying-wing jet prototype. Fast and slippery, heavy 30 mm cannons.',speed:300,turn:2.05,hp:250,gun:'mk108',ab:1.08,accel:64,
+  shape:{type:'jet',len:30,span:50,chord:24,tip:5,sweep:0.5,wx:2,w:7,tail:false,fins:0},
+  pylons:[{f:-0.3,allow:'B'},{f:0.3,allow:'B'}],paint:{c1:'#7b8463',c2:'#5d6648',pat:'splinter'}});
+P({id:'xf91',name:'XF-91 Thunderceptor',branch:8,tier:2,nation:'USA',role:'Rocket-boosted interceptor with an inverse-taper wing. Huge afterburner, short fuel.',speed:355,turn:2.25,hp:275,gun:'m3x20',ab:1.3,
+  shape:{type:'jet',len:44,span:34,chord:9,tip:13,sweep:0.55,w:6,tspan:15,tchord:6,tsweep:0.5},
+  pylons:[{f:-0.4,allow:'RB'},{f:0.4,allow:'RB'},{f:-0.7,allow:'R'},{f:0.7,allow:'R'}],paint:{c1:'#c9cdd1',c2:'#8a1d1d',pat:'nose'}});
+P({id:'yf12',name:'YF-12A',branch:8,tier:3,nation:'USA',role:'Mach-3 interceptor prototype with internal radar missiles. Unmatched speed, barely turns.',speed:480,turn:1.6,hp:330,gun:'m61',
+  shape:{type:'jet',len:70,span:34,chord:34,tip:3,sweep:0.88,wx:-6,w:7,tail:false,nacelles:0.45,fins:2},
+  pylons:[{f:-0.1,allow:'A'},{f:0.1,allow:'A'},{f:0,allow:'A'}],paint:{c1:'#25282b',c2:'#3a3e42',pat:'solid'}});
+P({id:'x29',name:'X-29A',branch:8,tier:4,nation:'USA',role:'Forward-swept-wing demonstrator: unstable by design and incredibly nimble.',speed:445,turn:3.05,hp:300,gun:'m61',
+  shape:{type:'jet',len:48,span:28,chord:14,tip:7,sweep:-0.45,wx:-4,w:7,canard:true,tail:false},
+  pylons:[{f:-0.4,allow:'IA'},{f:0.4,allow:'IA'},{f:-0.8,allow:'I'},{f:0.8,allow:'I'}],paint:{c1:'#e4e6e8',c2:'#2a3f8a',pat:'stripes'}});
+P({id:'yf23',name:'YF-23 Black Widow II',branch:8,tier:5,nation:'USA',role:'The stealth fighter that lost the contest: faster and stealthier, with a deep missile bay.',speed:525,turn:2.7,hp:400,gun:'m61',stealth:true,
+  shape:{type:'jet',len:62,span:42,chord:32,tip:5,sweep:0.7,wx:-6,w:12,eng:2,fins:2,tail:false},
+  pylons:[{f:-0.08,allow:'A'},{f:0.08,allow:'A'},{f:-0.16,allow:'A'},{f:0.16,allow:'A'},{f:-0.3,allow:'AI'},{f:0.3,allow:'AI'}],paint:{c1:'#6d7378',c2:'#5a6065',pat:'two'}});
+P({id:'su47',name:'Su-47 Berkut',branch:8,tier:6,nation:'Russia',bloc:'E',role:'Forward-swept heavy demonstrator. Extreme agility at low speed.',speed:520,turn:3.15,hp:430,gun:'gsh30',
+  shape:{type:'jet',len:64,span:42,chord:20,tip:9,sweep:-0.35,wx:-4,w:13,eng:2,fins:2,canard:true,tspan:20,tchord:9,tsweep:0.4},
+  pylons:[{f:-0.15,allow:'AB'},{f:0.15,allow:'AB'},{f:-0.4,allow:'AI'},{f:0.4,allow:'AI'},{f:-0.75,allow:'I'},{f:0.75,allow:'I'}],paint:{c1:'#3e4a59',c2:'#2a3440',pat:'two'}});
+P({id:'xr7',name:'XR-7 Starlance',branch:8,tier:7,nation:'USA (concept)',role:'Hypersonic research jet turned interceptor. The fastest thing in the sky, with hypersonic missiles.',speed:660,turn:2.4,hp:420,gun:'gau22',stealth:1,ab:1.35,pref:['hx1'],
+  shape:{type:'jet',len:72,span:30,chord:40,tip:2,sweep:0.95,wx:-8,w:10,eng:2,tail:false,fins:2},
+  pylons:[{f:-0.1,allow:'A'},{f:0.1,allow:'A'},{f:-0.3,allow:'AI'},{f:0.3,allow:'AI'}],paint:{c1:'#2b2f33',c2:'#b5bcc2',pat:'nose'}});
+// loyal-wingman drone (spawns with Tier VII jets that carry one; not in the tech tree)
+P({id:'wingdrone',name:'Wingman drone',branch:0,tier:7,nation:'—',role:'',speed:565,turn:3.0,hp:170,gun:'gau22',cls:'ucav',rp:0,cr:0,
+  shape:{type:'jet',len:30,span:28,chord:16,tip:3,sweep:0.7,wx:-2,w:6,tail:false,fins:2},
+  pylons:[{f:-0.3,allow:'I'},{f:0.3,allow:'I'}],paint:{c1:'#6a7076',c2:'#4f565c',pat:'two'}});
+const DRONE=PLANE_LIST.pop();DRONE.hidden=true;
+// prerequisites: any aircraft at the nearest lower tier of the same branch (alternates at a tier share them)
+for(const b of BRANCHES.keys()){const l=PLANE_LIST.filter(p=>p.branch===b);for(const p of l){const lo=l.filter(q=>q.tier<p.tier);const t=lo.length?Math.max(...lo.map(q=>q.tier)):0;p.prevs=lo.filter(q=>q.tier===t).map(q=>q.id);p.prev=p.prevs[0]||null;}}
+function prereqOK(p){if(p.prevs.length)return p.prevs.some(id=>save.owned[id]);return p.tier<=1||PLANE_LIST.some(q=>save.owned[q.id]&&q.tier>=p.tier-1);}
 // ---- guided-weapon revamp: tier-scaled reach, motor burn time, seeker type, lethal warheads
-{const hpT={};for(let t=1;t<=6;t++){const l=PLANE_LIST.filter(p=>p.tier===t&&p.cls!=='bomber'&&p.cls!=='attacker');hpT[t]=l.reduce((s,p)=>s+p.hp,0)/l.length;}
+{const hpT={};for(let t=1;t<=7;t++){const l=PLANE_LIST.filter(p=>p.tier===t&&!['bomber','attacker','gunship','ucav'].includes(p.cls));hpT[t]=l.reduce((s,p)=>s+p.hp,0)/l.length;}
   // radar missiles: [lock range, speed, life, motor burn]; Tier V+ are active (fire-and-forget), III–IV semi-active
   const RD={aim7e:[1900,1060,5.4,2],r3r:[1500,980,4.4,1.8],aim7m:[2500,1120,6.4,2.2],r27:[3200,1120,7.2,2.4],aim54:[4800,1180,10.5,3],
-    aim120:[4000,1300,8.2,2.4],r77:[3800,1280,8,2.3],meteor:[5400,1450,10.5,4],r77m:[5100,1420,10,3.2]};
-  for(const k in RD){const w=W[k],r=RD[k];w.lockRange=r[0];w.speed=r[1];w.life=r[2];w.burn=r[3];w.active=w.tier>=5;w.sarh=!w.active;w.cone+=0.05;w.splash=42;}
+    aim120:[4000,1300,8.2,2.4],r77:[3800,1280,8,2.3],meteor:[5400,1450,10.5,4],r77m:[5100,1420,10,3.2],lrx:[6400,1600,11,4.5],hx1:[5200,2500,6.5,3]};
+  for(const k in RD){const w=W[k],r=RD[k];w.lockRange=r[0];w.speed=Math.round(r[1]*0.55);w.life=+(r[2]*1.35).toFixed(2);w.burn=r[3]*1.25;w.bmul=0.55;w.active=w.tier>=5;w.sarh=!w.active;w.cone+=0.05;w.splash=42;}
+  W.hx1.bmul=1; // hypersonic: keeps its full launch speed
   for(const k in W){const w=W[k];
-    if(w.cat==='irm'){w.lockRange=Math.round(w.lockRange*1.3);w.speed=Math.round(w.speed*1.06);w.life=+(w.life*1.25).toFixed(2);w.burn=w.life*0.55;w.splash=36;}
+    if(w.cat==='irm'){w.cm=+(w.cm*0.8).toFixed(2);w.lockRange=Math.round(w.lockRange*1.3);w.speed=Math.round(w.speed*1.06);w.life=+(w.life*1.25).toFixed(2);w.burn=w.life*0.55;w.splash=36;}
     // a good hit on a same-tier fighter kills it or leaves it burning (airframe upgrades and proximity misses decide which)
-    if(w.cat==='irm'||w.cat==='rdm')w.dmg=Math.round(hpT[w.tier]*(w.cat==='rdm'?(w.tier>=5?0.95:0.85):0.8));}
+    if(w.cat==='irm'||w.cat==='rdm')w.dmg=Math.round(hpT[w.tier]*(w.cat==='rdm'?0.65:0.55));}
   // AGMs: long standoff, wide seeker, fire-and-forget; Brimstone racks spread across targets
   Object.assign(W.agm65,{lockRange:2400,speed:720,life:6.2,cone:0.6,lockTime:0.8,dmg:420});
   Object.assign(W.kh29,{lockRange:2200,speed:700,life:6,cone:0.55,lockTime:0.9,dmg:480});
@@ -582,12 +716,13 @@ const GT={
   depot:{name:'Fuel Depot',hp:700,r:26,score:120,armor:0.25},
   radar:{name:'Radar Station',hp:500,r:20,score:110,armor:0.3},
 };
-const CALLSIGNS=['Raven','Talon','Nomad','Specter','Cobra','Lynx','Havoc','Saber','Onyx','Rook','Ember','Vortex','Kestrel','Wraith','Atlas','Banshee','Cinder','Drifter','Falcon','Gale','Hornet','Ironside','Jackal','Kodiak','Lancer','Mantis','Nightjar','Orca','Pike','Quasar','Riptide','Scythe','Tempest','Umbra','Vandal','Warden','Yeti','Zephyr','Bishop','Corsair'];
+const ACES=['Yellow 13','Scarlet Baron','Gray Ghost','Lodestar 9','Black Lace 4','Iron Lotus','Viper Zero','Golden Hawk','Night Owl 1','Crimson 7','Snowfox','Saber Prime'];
+const CALLSIGNS=['Raven','Talon','Nomad','Specter','Cobra','Lynx','Havoc','Saber','Onyx','Rook','Ember','Vortex','Kestrel','Wraith','Atlas','Banshee','Cinder','Drifter','Falcon','Gale','Hornet','Ironside','Jackal','Kodiak','Lancer','Mantis','Nightjar','Orca','Pike','Quasar','Riptide','Scythe','Squall','Umbra','Vandal','Warden','Yeti','Zephyr','Bishop','Brigand'];
 const DIFF={
   // upg: bot upgrade level offset range relative to the player's average upgrade level on the plane they fly
-  easy:{name:'Easy',aimTol:0.12,skill:0.35,turnUse:0.78,wobble:0.14,react:0.9,flareDist:300,upg:[-2,0],mul:0.75,spread:2.6,bvr:0.45},
-  normal:{name:'Normal',aimTol:0.08,skill:0.6,turnUse:0.9,wobble:0.08,react:0.5,flareDist:420,upg:[-1,1],mul:1,spread:1.9,bvr:0.6},
-  hard:{name:'Hard',aimTol:0.06,skill:0.85,turnUse:1,wobble:0.04,react:0.25,flareDist:520,upg:[0,2],mul:1.2,spread:1.35,bvr:0.72},
+  easy:{name:'Easy',aimTol:0.12,skill:0.35,turnUse:0.78,wobble:0.14,react:0.6,flareDist:330,upg:-0.6,mul:0.9,spread:2.6,bvr:0.6},
+  normal:{name:'Normal',aimTol:0.08,skill:0.6,turnUse:0.9,wobble:0.08,react:0.3,flareDist:450,upg:0,mul:1,spread:1.9,bvr:0.75},
+  hard:{name:'Hard',aimTol:0.06,skill:0.85,turnUse:1,wobble:0.04,react:0.15,flareDist:540,upg:0.6,mul:1.1,spread:1.35,bvr:0.85},
 };
 const UPS=[
   {k:'engine',name:'Engine',desc:'+3.5% top speed and +6% acceleration per level'},
@@ -597,15 +732,19 @@ const UPS=[
   {k:'ordnance',name:'Ordnance & Seekers',desc:'+6% ordnance damage, faster locks, better missile tracking'},
   {k:'cm',name:'Countermeasures',desc:'+2 flares per sortie per level'},
 ];
-const PATTERNS=[{id:'solid',name:'Solid',lv:1},{id:'two',name:'Two-tone',lv:1},{id:'nose',name:'Nose & Tail',lv:2},{id:'stripes',name:'Bands',lv:3},{id:'splinter',name:'Splinter Camo',lv:4},{id:'invasion',name:'Invasion Stripes',lv:5}];
+const PATTERNS=[{id:'solid',name:'Solid',lv:1},{id:'two',name:'Two-tone',lv:1},{id:'nose',name:'Nose & Tail',lv:2},{id:'stripes',name:'Bands',lv:3},{id:'splinter',name:'Splinter Camo',lv:4},{id:'invasion',name:'Invasion Stripes',lv:5},
+  {id:'tiger',name:'Tiger Stripes',lv:1,cr:3000},{id:'digital',name:'Digital Camo',lv:1,cr:4000},{id:'desert',name:'Desert Camo',lv:1,cr:2500},{id:'arctic',name:'Arctic Camo',lv:1,cr:2500}];
+const DECALS=[{id:'shark',name:'Shark mouth',cr:3000},{id:'star',name:'White star',cr:1500},{id:'skull',name:'Skull',cr:2500},{id:'bolt',name:'Lightning bolt',cr:2000},{id:'checker',name:'Checkered tail',cr:2000},{id:'tally',name:'Kill tally',cr:3500},
+  {id:'acehunter',name:'Ace hunter chevron',how:'Shoot down an enemy ace'},{id:'laurel',name:'Gold laurel',how:'Earn a prestige star'}];
+const cosOwned=id=>{const p=PATTERNS.find(x=>x.id===id);if(p&&!p.cr)return true;if(id==='laurel'&&stars(pilotLevel())>0)return true;return !!save.cos.own[id];};
 const COLORS=['#c3c7cb','#8b9aa6','#7d858c','#5b6470','#2f3742','#b9c7d6','#6b6f4b','#7b8463','#4b5a3a','#a69a74','#9b8f6a','#c46a2b','#26367a','#294a8a','#b0252a','#d2b23a','#e8e8e8','#1d1f22'];
 
 function buildStats(def,up){
   up=up||{};const e=up.engine||0,a=up.airframe||0,c=up.controls||0,g=up.guns||0,o=up.ordnance||0,m=up.cm||0,r=def.cls;
   return {speed:def.speed*(1+0.035*e)*(r==='interceptor'?1.06:1),minSpeed:def.minSpeed,accel:def.accel*(1+0.06*e),
-    turn:def.turn*(1+0.035*c)*(r==='fighter'?1.08:1),hp:Math.round(def.hp*(1+0.07*a)*(r==='carrier'?1.15:1)),
+    turn:def.turn*(1+0.035*c)*(r==='fighter'?1.08:1),hp:Math.round(def.hp*(1+0.07*a)*(r==='carrier'?1.15:r==='ucav'?0.85:1)),sig:r==='ucav'?1.3:1,
     gunDmg:1+0.07*g,gunRof:1+0.04*g,ord:1+0.06*o,seek:1+0.06*o,cm:def.cm+m*2+(r==='multirole'?2:0)+(r==='bomber'&&def.tier>=4?4:0),ab:def.ab,
-    cls:r,abFuel:r==='interceptor'?1.2:1,lockMul:r==='interceptor'?0.75:1,gndTaken:r==='attacker'?0.65:1,gndDmg:r==='attacker'?1.2:1,
+    cls:r,abFuel:r==='interceptor'?1.2:r==='ucav'?1e6:1,lockMul:r==='interceptor'?0.75:1,gndTaken:r==='attacker'?0.65:r==='gunship'?0.75:1,gndDmg:r==='attacker'?1.2:r==='gunship'?1.3:1,
     bombDmg:r==='bomber'?1.25:1,rearm:r==='multirole'?2:1,brake:r==='carrier'?1.6:1,mnvCd:r==='fighter'?0.7:1};
 }
 // flat cost curve: a full upgrade (6 stats × 5 levels) costs about 1.5× the tier's purchase price
@@ -621,7 +760,7 @@ function autoLoad(def,role,rnd){
   const STRIKE=[['gbomb','bomb','agm','rocket'],['agm','rocket','bomb','gbomb'],['rocket','bomb','agm','gbomb']];
   return def.pylons.map(py=>{
     const outer=Math.abs(py.f)>0.55,k=Math.max(0,ranks.indexOf(Math.abs(py.f).toFixed(2)));
-    let order=(role==='air'?(outer?['irm','rdm','rocket']:['rdm','irm','rocket']):(Math.abs(py.f)>0.7||!/[BG]/.test(py.allow)?['irm','rocket','bomb']:STRIKE[k%3])).concat(['bomb','rocket','irm','rdm','gbomb','agm']);
+    let order=role==='air'?(outer?['irm','rdm']:['rdm','irm']):(Math.abs(py.f)>0.7||!/[BG]/.test(py.allow)?['irm','rocket','bomb']:STRIKE[k%3]).concat(['bomb','rocket','irm','rdm','gbomb','agm']);
     if(py.allow==='Y')order=['gbomb','bomb'];
     const list=allowedW(def,py);
     const pref=(def.pref||[]).find(id=>list.some(w=>w.id===id)&&order[0]===W[id].cat);if(pref)return pref;
@@ -642,12 +781,13 @@ const SAVE_KEY='afterburn_save_v1';
 let save;
 function defaultSave(){return {rp:0,cr:600,xp:0,researched:{p51:true},owned:{p51:true},selected:'p51',loadouts:{},upgrades:{},paint:{},
   settings:{mode:'tdm',team:6,diff:'normal',minutes:6,mute:false,controls:'keyboard',vol:0.8,autoPause:true},
-  stats:{matches:0,wins:0,kills:0,deaths:0,assists:0,gkills:0,best:0,time:0}};}
+  stats:{matches:0,wins:0,kills:0,deaths:0,assists:0,gkills:0,best:0,time:0,aces:0},cos:{own:{}},daily:null};}
 function loadSave(){
   let s=null;try{s=JSON.parse(localStorage.getItem(SAVE_KEY));}catch(e){}
   save=defaultSave();
   if(s&&s.owned){Object.assign(save,s);const d=defaultSave();save.settings=Object.assign(d.settings,s.settings||{});save.stats=Object.assign(d.stats,s.stats||{});}
   if(!PLANES[save.selected]||!save.owned[save.selected])save.selected='p51';
+  save.cos=save.cos||{own:{}};save.cos.own=save.cos.own||{};
   // one-time 2,000 CR gift, added on top of existing progress in whichever browser loads it
   if(!save.gift2k){save.cr+=2000;save.gift2k=true;persist();return 'gift2k';}
 }
@@ -662,7 +802,11 @@ function getUp(id){return save.upgrades[id]||(save.upgrades[id]={engine:0,airfra
 function pilotLevel(){return Math.floor(Math.sqrt(save.xp/300))+1;}
 const lvXp=lv=>300*(lv-1)*(lv-1); // XP needed to reach a pilot level
 // pilot level now pays: +2% research and credits per level above 1, up to +20%
-const lvBonus=lv=>Math.min(0.2,0.02*(lv-1));
+const RANKS=[[1,'Cadet'],[3,'Pilot Officer'],[6,'Flying Officer'],[10,'Flight Lieutenant'],[15,'Squadron Leader'],[20,'Wing Commander'],[25,'Group Captain'],[30,'Air Commodore'],[40,'Air Marshal']];
+const MAXLV=40; // past level 40, every 5 levels is a prestige star: +1% RP/CR each (max +10%) and 2,000 CR
+const stars=lv=>lv>=MAXLV+5?Math.floor((lv-MAXLV)/5):0;
+const rankName=lv=>{let r=RANKS[0][1];for(const [l,n] of RANKS)if(lv>=l)r=n;return r;};
+const lvBonus=lv=>Math.min(0.2,0.02*(lv-1))+Math.min(0.1,0.01*stars(lv));
 
 // =====================================================================
 //  AIRCRAFT RENDERING
@@ -685,7 +829,7 @@ function geom(def){
   if(s.tipTanks){for(const sy of [-1,1])extra.ellipse(le-so-tc*0.4,sy*sp,tc*1.15,2.2,0,0,TAU,true);}
   if(s.nacelles){const ny=sp*s.nacelles,nx=le-so*s.nacelles-c*0.35;for(const sy of [-1,1]){extra.ellipse(nx,sy*ny,c*0.9,2.6,0,0,TAU,true);noz.push({x:nx-c*0.9,y:sy*ny,r:1.8});}}
   if(s.pods){for(const sy of [-1,1]){extra.ellipse(-h*0.42,sy*w*0.95,7,3.2,0,0,TAU,true);noz.push({x:-h*0.42-7,y:sy*w*0.95,r:2.4});}}
-  if(s.type!=='prop'&&!s.nacelles&&!s.pods){if(s.eng===2){noz.push({x:-h,y:-w*0.2,r:w*0.17},{x:-h,y:w*0.2,r:w*0.17});}else noz.push({x:-h,y:0,r:Math.max(1.6,w*0.24)});}
+  if(s.type==='jet'&&!s.nacelles&&!s.pods){if(s.eng===2){noz.push({x:-h,y:-w*0.2,r:w*0.17},{x:-h,y:w*0.2,r:w*0.17});}else noz.push({x:-h,y:0,r:Math.max(1.6,w*0.24)});}
   const body=new Path2D();body.addPath(wings);body.addPath(tails);body.addPath(extra);body.addPath(fus);
   const fins=[];const fl=L*0.24;
   if(s.fins===2){const fy=w*0.42;for(const sy of [-1,1])fins.push([-h+fl,sy*fy*0.85,-h+1.5,sy*fy*1.2]);}
@@ -720,7 +864,23 @@ function drawPattern(X,def,g,p){
     case 'nose':X.fillRect(h*0.6,-sp,h,sp*2);X.fillRect(-h-2,-sp,h*0.3,sp*2);break;
     case 'stripes':X.fillRect(-h*0.45,-sp,h*0.12,sp*2);X.fillRect(-h-5,-sp-2,h*2+10,sp*0.27);X.fillRect(-h-5,sp*0.75,h*2+10,sp*0.3);break;
     case 'invasion':{const band=sp*0.075;for(let k=0;k<5;k++){X.fillStyle=k%2?'#151515':'#ececec';const y0=sp*0.3+k*band;X.fillRect(-h-5,y0,h*2+10,band);X.fillRect(-h-5,-y0-band,h*2+10,band);X.fillRect(-h*0.7+k*h*0.06,-g.w,h*0.06,g.w*2);}break;}
+    case 'tiger':{X.fillStyle='#1d1f22';for(let i=-6;i<=6;i++){const x=i*h*0.16;X.beginPath();X.moveTo(x-h*0.04,-sp);X.lineTo(x+h*0.05,-sp*0.3);X.lineTo(x-h*0.02,0);X.lineTo(x+h*0.05,sp*0.3);X.lineTo(x-h*0.04,sp);X.lineTo(x+h*0.02,sp);X.lineTo(x+h*0.1,sp*0.3);X.lineTo(x+h*0.03,0);X.lineTo(x+h*0.1,-sp*0.3);X.lineTo(x+h*0.02,-sp);X.closePath();X.fill();}break;}
+    case 'digital':{const r=mulberry32(hashStr(def.id+'d')),q=Math.max(2.2,h*0.07);for(let i=0;i<260;i++){X.fillStyle=r()<0.5?p.c2:shade(p.c1,-0.25);X.fillRect(Math.round((r()*2-1)*h/q)*q,Math.round((r()*2-1)*sp/q)*q,q*(1+(r()*2|0)),q);}break;}
+    case 'desert':case 'arctic':{const r=mulberry32(hashStr(def.id+p.pat)),cs=p.pat==='desert'?['#c8a96e','#9c7b4a','#e0cfa0']:['#f1f3f5','#c9d0d6','#9aa3ab'];X.fillStyle=cs[2];X.fillRect(-h-5,-sp-5,h*2+10,sp*2+10);for(let i=0;i<16;i++){X.fillStyle=cs[i%2];X.beginPath();X.ellipse(-h+r()*h*2,(r()*2-1)*sp,h*(0.12+r()*0.2),sp*(0.08+r()*0.15),r()*3,0,TAU);X.fill();}break;}
     case 'splinter':{const r=mulberry32(hashStr(def.id));for(let i=0;i<11;i++){const cx=-h+r()*h*2,cy=(r()*2-1)*sp,s=h*(0.25+r()*0.35);X.beginPath();X.moveTo(cx+(r()-0.5)*s,cy-s*0.6);X.lineTo(cx+s*0.7,cy+(r()-0.5)*s);X.lineTo(cx+(r()-0.5)*s,cy+s*0.6);X.lineTo(cx-s*0.7,cy+(r()-0.5)*s*0.5);X.closePath();X.fill();}break;}
+  }
+}
+function drawDecal(X,def,g,d){
+  const h=g.h,w=g.w,sp=g.sp;
+  switch(d){
+    case 'shark':{X.fillStyle='#b0252a';X.beginPath();X.ellipse(h*0.66,0,h*0.13,w*0.42,0,0,TAU);X.fill();X.fillStyle='#f4f4f4';for(let i=-3;i<=3;i++){X.beginPath();X.moveTo(h*0.56+Math.abs(i)*0.6,i*w*0.11);X.lineTo(h*0.7,i*w*0.11+w*0.05);X.lineTo(h*0.7,i*w*0.11-w*0.05);X.closePath();X.fill();}X.fillStyle='#111';X.beginPath();X.arc(h*0.8,-w*0.28,0.9,0,TAU);X.arc(h*0.8,w*0.28,0.9,0,TAU);X.fill();break;}
+    case 'star':{X.fillStyle='#f4f4f4';const r=Math.max(2.5,w*0.4),cx=-h*0.45;X.beginPath();for(let k=0;k<10;k++){const a=k*Math.PI/5-Math.PI/2,rr=k%2?r*0.42:r;X.lineTo(cx+Math.cos(a)*rr,Math.sin(a)*rr);}X.closePath();X.fill();break;}
+    case 'skull':{const cx=-h*0.35,r=Math.max(2.2,w*0.32);X.fillStyle='#f4f4f4';X.beginPath();X.arc(cx,0,r,0,TAU);X.fill();X.fillStyle='#111';X.beginPath();X.arc(cx+r*0.15,-r*0.38,r*0.26,0,TAU);X.arc(cx+r*0.15,r*0.38,r*0.26,0,TAU);X.fill();break;}
+    case 'bolt':{X.fillStyle='#ffd23f';X.beginPath();X.moveTo(h*0.5,-w*0.1);X.lineTo(0,w*0.3);X.lineTo(-h*0.05,-w*0.05);X.lineTo(-h*0.6,w*0.2);X.lineTo(-h*0.1,-w*0.3);X.lineTo(-h*0.05,0);X.closePath();X.fill();break;}
+    case 'checker':{const q=Math.max(2,sp*0.12);for(let x=-h-4,i=0;x<-h*0.7;x+=q,i++)for(let y=-sp,j=0;y<sp;y+=q,j++)if((i+j)%2){X.fillStyle='#111';X.fillRect(x,y,q,q);}else{X.fillStyle='#f4f4f4';X.fillRect(x,y,q,q);}break;}
+    case 'tally':{const n=clamp(Math.floor((save&&save.stats?save.stats.kills:0)/50),1,12);X.fillStyle='#d23b2f';for(let i=0;i<n;i++)X.fillRect(h*0.3-i*2.6,-w*0.42,1.6,w*0.25);break;}
+    case 'acehunter':{X.fillStyle='#ffd700';for(const s of [-1,1]){X.beginPath();X.moveTo(-h*0.2,0);X.lineTo(-h*0.55,s*sp*0.45);X.lineTo(-h*0.45,s*sp*0.45);X.lineTo(-h*0.12,0);X.closePath();X.fill();}break;}
+    case 'laurel':{X.strokeStyle='#ffd700';X.lineWidth=Math.max(1,w*0.1);X.beginPath();X.arc(-h*0.1,0,w*0.6,0.6,Math.PI-0.6);X.stroke();X.beginPath();X.arc(-h*0.1,0,w*0.6,Math.PI+0.6,TAU-0.6);X.stroke();break;}
   }
 }
 function drawStores(X,def,stores){
@@ -765,6 +925,7 @@ function drawPlane(X,def,paint,o){
   }
   X.fillStyle=paint.c1;X.fill(g.body);
   if(paint.pat&&paint.pat!=='solid'){X.save();X.clip(g.body);drawPattern(X,def,g,paint);X.restore();}
+  if(paint.decal){X.save();X.clip(g.body);drawDecal(X,def,g,paint.decal);X.restore();}
   // sun-direction shading (o.light = light angle in the aircraft's local frame)
   const la=o.light??-2.35,lx=Math.cos(la),ly=Math.sin(la),R=Math.max(g.h,g.sp);
   const sg=X.createLinearGradient(lx*R,ly*R,-lx*R,-ly*R);sg.addColorStop(0,'rgba(255,255,255,0.24)');sg.addColorStop(0.45,'rgba(255,255,255,0.02)');sg.addColorStop(1,'rgba(0,0,0,0.32)');
@@ -790,6 +951,9 @@ function drawPlane(X,def,paint,o){
     if(spin){X.strokeStyle='rgba(20,20,20,0.6)';X.lineWidth=1.1;const ph=o.t*47+pr.y;for(let k=0;k<2;k++){const L=pr.r*Math.cos(ph+k*Math.PI/2);X.beginPath();X.moveTo(pr.x+0.6,pr.y-L);X.lineTo(pr.x+0.6,pr.y+L);X.stroke();}}
     else{X.strokeStyle='rgba(20,20,20,0.75)';X.lineWidth=1.2;X.beginPath();X.moveTo(pr.x+0.6,pr.y-pr.r*0.9);X.lineTo(pr.x+0.6,pr.y+pr.r*0.9);X.stroke();}
   }
+  if(s.type==='heli'){const R=s.rotor||30,rx=g.h*0.12;X.save();X.fillStyle='rgba(40,44,48,0.16)';X.beginPath();X.arc(rx,0,R,0,TAU);X.fill();
+    X.strokeStyle='rgba(25,28,30,0.75)';X.lineWidth=2;const ph=o.t!=null?o.t*28:0.6;for(let k=0;k<(def.id==='ka50'?4:2);k++){const a=ph+k*Math.PI/(def.id==='ka50'?2:1);X.beginPath();X.moveTo(rx-Math.cos(a)*R,-Math.sin(a)*R);X.lineTo(rx+Math.cos(a)*R,Math.sin(a)*R);X.stroke();}
+    X.fillStyle='#2a2d30';X.beginPath();X.arc(rx,0,2.6,0,TAU);X.fill();X.strokeStyle='rgba(25,28,30,0.6)';X.lineWidth=1.2;X.beginPath();X.moveTo(-g.h+2,-7);X.lineTo(-g.h+2,7);X.stroke();X.restore();}
   if(o.muz){const gx=s.type==='prop'&&!g.props.length?0:g.h;X.save();X.globalCompositeOperation='lighter';X.drawImage(SPR.glowY,g.h-4,-7,14,14);X.restore();}
   if(o.lights){const tipx=g.le-g.so-g.tc*0.35;X.save();X.globalCompositeOperation='lighter';
     X.drawImage(SPR.glowR,tipx-4,-g.sp-4,8,8);X.drawImage(SPR.glowG,tipx-4,g.sp-4,8,8);
@@ -875,13 +1039,14 @@ const SFX={c:null,m:null,muted:false,vol:0.8,last:{},
       case 'whoosh':this.noise(0.55,900,0.5,0.28*vol,'bandpass');this.noise(0.4,2400,0.7,0.1*vol,'bandpass',0.08);break;
       case 'crit':this.tone(240,0.18,0.12*vol,'sawtooth',0.5);this.noise(0.2,1200,0.6,0.2*vol);break;
       case 'lockon':this.tone(1250,0.07,0.07,'square');this.tone(1650,0.14,0.07,'square',1,0.08);break;
+      case 'rwr':for(let k=0;k<3;k++)this.tone(k%2?1900:1500,0.09,0.09,'square',1,k*0.11);break;
       case 'rearm':this.tone(660,0.06,0.06,'square');this.tone(990,0.08,0.05,'square',1,0.06);break;
     }
   },
   tick(){
     if(!this.c)return;const t=this.c.currentTime,p=player;
     const alive=!!(G&&!G.paused&&!G.over&&p&&p.alive);
-    const thr=alive?(p.boosting?1.3:p.in.throttle):0,prop=alive&&p.def.shape.type==='prop';
+    const thr=alive?(p.boosting?1.3:p.in.throttle):0,prop=alive&&p.def.shape.type!=='jet';
     this.eg.gain.setTargetAtTime(alive?(prop?0.05:0.012)*(0.6+thr*0.4):0,t,0.1);
     this.eo.frequency.setTargetAtTime(prop?55+thr*35:40+thr*20,t,0.2);
     this.eng.gain.setTargetAtTime(alive?(prop?0.02:0.06)*(0.4+thr*0.6):0,t,0.15);
@@ -897,23 +1062,30 @@ function sfxAt(n,x,y){if(!G)return;const d=Math.hypot(x-G.cam.x,y-G.cam.y);SFX.p
 //  WORLD GENERATION
 // =====================================================================
 let TERRAIN=null,CLOUD_SPR=null;const TS=0.4;
-function makeTerrain(){
-  const N=Math.round(WORLD*TS),c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');
-  const r=mulberry32(1337);g.scale(TS,TS);
-  g.fillStyle='#5f7d41';g.fillRect(0,0,WORLD,WORLD);
-  const tones=['95,125,65','80,110,55','112,132,72','124,126,76','70,98,50','88,104,60'];
+// map biomes: palette per biome; the coastal map adds open sea to the north and south (the Naval line finally sees water)
+const BIOMES={
+  green:{name:'Farmland',base:'#5f7d41',tones:['95,125,65','80,110,55','112,132,72','124,126,76','70,98,50','88,104,60'],fields:['#87944c','#a19c58','#6d8a3b','#b09a5f','#7d9a48','#9aa864','#8c7d4e','#a8a46a','#c2b273','#6f8f45'],hedge:['#3c5a2c','#2f4b26'],trees:['#2f4b26','#35532a','#2a4422','#3a5a2d'],bank:'#3e5a30',sand:'#a69a70',water:['#1f4a63','#2a5f7e']},
+  desert:{name:'Desert',base:'#c4a468',tones:['201,169,107','185,150,95','214,186,128','170,135,85','222,196,140','190,160,110'],fields:['#b89a5e','#a8894f','#c9ad72','#9c8a55','#8f9a55','#b5a066'],hedge:['#8a7450','#7a6644'],trees:['#6b6a3a','#7a7442','#5f5e33','#807a48'],bank:'#8a7a50',sand:'#d8c48e',water:['#1f5a6e','#2a6f86']},
+  snow:{name:'Arctic',base:'#d9e1e6',tones:['230,236,240','210,220,228','240,244,247','200,210,218','222,230,236','215,222,230'],fields:['#e8edf0','#d5dde3','#cfd8de','#e2e8ec','#c9d3da'],hedge:['#9aa8b2','#8796a1'],trees:['#3e5248','#45594d','#36493f','#4d6256'],bank:'#b9c6cf',sand:'#cfd9df',water:['#8fb0c4','#a9c6d6']},
+  coastal:{name:'Coast',sea:true,base:'#5f7d41',tones:['95,125,65','80,110,55','112,132,72','124,126,76','70,98,50','88,104,60'],fields:['#87944c','#a19c58','#6d8a3b','#b09a5f','#7d9a48','#9aa864','#a8a46a','#6f8f45'],hedge:['#3c5a2c','#2f4b26'],trees:['#2f4b26','#35532a','#2a4422','#3a5a2d'],bank:'#3e5a30',sand:'#d6c79a',water:['#1f4a63','#2a5f7e']},
+};
+function makeTerrain(seed,B){
+  B=B||BIOMES.green;const N=Math.round(WORLD*TS),c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');
+  const r=mulberry32(seed??1337);g.scale(TS,TS);
+  g.fillStyle=B.base;g.fillRect(0,0,WORLD,WORLD);
+  const tones=B.tones;
   for(let i=0;i<260;i++){const x=r()*WORLD,y=r()*WORLD,rad=200+r()*700,col=tones[(r()*tones.length)|0];
     const gr=g.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,`rgba(${col},0.55)`);gr.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gr;g.fillRect(x-rad,y-rad,rad*2,rad*2);}
   // relief: paired light/dark blobs read as rolling hills lit from the upper left
   for(let i=0;i<70;i++){const x=r()*WORLD,y=r()*WORLD,rad=250+r()*500;
     for(const [ox,oy,c] of [[-rad*0.25,-rad*0.25,'255,250,220,0.10'],[rad*0.25,rad*0.25,'20,35,10,0.16']]){const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,rad);gr.addColorStop(0,`rgba(${c})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x+ox-rad,y+oy-rad,rad*2,rad*2);}}
-  const fcols=['#87944c','#a19c58','#6d8a3b','#b09a5f','#7d9a48','#9aa864','#8c7d4e','#a8a46a','#c2b273','#6f8f45'];
+  const fcols=B.fields;
   for(let k=0;k<42;k++){const cx=r()*WORLD,cy=r()*WORLD,rot=r()*Math.PI,n=(5+r()*10)|0;g.save();g.translate(cx,cy);g.rotate(rot);
     for(let i=0;i<n;i++){const fw=140+r()*260,fh=90+r()*200,fx=(r()-0.5)*800,fy=(r()-0.5)*800;g.globalAlpha=0.85;g.fillStyle=fcols[(r()*fcols.length)|0];g.fillRect(fx,fy,fw,fh);
       g.globalAlpha=0.16;g.strokeStyle='#3b4a26';g.lineWidth=2;g.beginPath();for(let l=6;l<fh;l+=10){g.moveTo(fx,fy+l);g.lineTo(fx+fw,fy+l);}g.stroke();
       // hedgerows
-      g.globalAlpha=0.55;g.strokeStyle='#3c5a2c';g.lineWidth=5;g.strokeRect(fx,fy,fw,fh);
-      g.globalAlpha=0.5;g.fillStyle='#2f4b26';for(let t=0;t<fw;t+=26+r()*30){g.beginPath();g.arc(fx+t,fy,4+r()*4,0,TAU);g.fill();}}
+      g.globalAlpha=0.55;g.strokeStyle=B.hedge[0];g.lineWidth=5;g.strokeRect(fx,fy,fw,fh);
+      g.globalAlpha=0.5;g.fillStyle=B.hedge[1];for(let t=0;t<fw;t+=26+r()*30){g.beginPath();g.arc(fx+t,fy,4+r()*4,0,TAU);g.fill();}}
     g.restore();}
   g.globalAlpha=1;
   // fine speckle so the ground never looks flat up close
@@ -922,18 +1094,18 @@ function makeTerrain(){
   // river down the middle
   const pts=[];let y=-200,x=WORLD*0.5;while(y<WORLD+400){pts.push([x,y]);y+=300+r()*250;x+=(r()-0.5)*700;x=clamp(x,WORLD*0.38,WORLD*0.62);}
   const river=()=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length-1;i++){const mx=(pts[i][0]+pts[i+1][0])/2,my=(pts[i][1]+pts[i+1][1])/2;g.quadraticCurveTo(pts[i][0],pts[i][1],mx,my);}g.stroke();};
-  g.strokeStyle='#3e5a30';g.lineWidth=150;river();g.strokeStyle='#a69a70';g.lineWidth=100;river();g.strokeStyle='#1f4a63';g.lineWidth=80;river();
-  g.strokeStyle='#2a5f7e';g.lineWidth=58;river();g.strokeStyle='rgba(150,200,225,0.22)';g.lineWidth=22;river();g.setLineDash([30,60]);g.strokeStyle='rgba(255,255,255,0.12)';g.lineWidth=4;river();g.setLineDash([]);
+  g.strokeStyle=B.bank;g.lineWidth=150;river();g.strokeStyle=B.sand;g.lineWidth=100;river();g.strokeStyle=B.water[0];g.lineWidth=80;river();
+  g.strokeStyle=B.water[1];g.lineWidth=58;river();g.strokeStyle='rgba(150,200,225,0.22)';g.lineWidth=22;river();g.setLineDash([30,60]);g.strokeStyle='rgba(255,255,255,0.12)';g.lineWidth=4;river();g.setLineDash([]);
   for(let i=0;i<6;i++){const lx=r()*WORLD,ly=r()*WORLD;if(Math.abs(lx-WORLD/2)<600||Math.abs(ly-WORLD/2)<500&&(lx<1600||lx>WORLD-1600))continue;
-    const rx=120+r()*220,ry=80+r()*160,rot=r()*3;g.fillStyle='#3e5a30';g.beginPath();g.ellipse(lx,ly,rx+30,ry+30,rot,0,TAU);g.fill();g.fillStyle='#a69a70';g.beginPath();g.ellipse(lx,ly,rx+12,ry+12,rot,0,TAU);g.fill();
-    const lg=g.createRadialGradient(lx,ly,0,lx,ly,Math.max(rx,ry));lg.addColorStop(0,'#1d4760');lg.addColorStop(1,'#2d6585');g.fillStyle=lg;g.beginPath();g.ellipse(lx,ly,rx,ry,rot,0,TAU);g.fill();}
+    const rx=120+r()*220,ry=80+r()*160,rot=r()*3;g.fillStyle=B.bank;g.beginPath();g.ellipse(lx,ly,rx+30,ry+30,rot,0,TAU);g.fill();g.fillStyle=B.sand;g.beginPath();g.ellipse(lx,ly,rx+12,ry+12,rot,0,TAU);g.fill();
+    const lg=g.createRadialGradient(lx,ly,0,lx,ly,Math.max(rx,ry));lg.addColorStop(0,B.water[0]);lg.addColorStop(1,B.water[1]);g.fillStyle=lg;g.beginPath();g.ellipse(lx,ly,rx,ry,rot,0,TAU);g.fill();}
   // roads: dark verge, asphalt, center dashes
   const roads=[];for(let k=0;k<9;k++){const pts=[[r()*WORLD,r()*WORLD]];for(let s=0;s<6;s++){const l=pts[pts.length-1];pts.push([l[0]+(r()-0.5)*1600,l[1]+(r()-0.5)*1600]);}roads.push(pts);}
   const drawRoads=()=>{for(const pts of roads){g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(const q of pts.slice(1))g.lineTo(q[0],q[1]);g.stroke();}
     g.beginPath();g.moveTo(1000,WORLD/2);g.bezierCurveTo(2400,WORLD/2-700,4600,WORLD/2+700,WORLD-1000,WORLD/2);g.stroke();};
   g.strokeStyle='rgba(40,45,30,0.5)';g.lineWidth=20;drawRoads();g.strokeStyle='#8f8670';g.lineWidth=13;drawRoads();g.setLineDash([16,22]);g.strokeStyle='rgba(235,230,200,0.45)';g.lineWidth=1.6;drawRoads();g.setLineDash([]);
   // forests
-  const tcol=['#2f4b26','#35532a','#2a4422','#3a5a2d'];
+  const tcol=B.trees;
   for(let k=0;k<75;k++){const cx=r()*WORLD,cy=r()*WORLD,n=(20+r()*60)|0,spr=120+r()*320;
     for(let i=0;i<n;i++){const tx=cx+(r()-0.5)*spr*2,ty=cy+(r()-0.5)*spr*2,tr=14+r()*22;g.fillStyle='rgba(10,22,8,0.4)';g.beginPath();g.arc(tx+6,ty+8,tr,0,TAU);g.fill();
       g.fillStyle=tcol[(r()*4)|0];g.beginPath();g.arc(tx,ty,tr,0,TAU);g.fill();
@@ -942,6 +1114,14 @@ function makeTerrain(){
   for(let k=0;k<14;k++){const cx=r()*WORLD,cy=r()*WORLD;for(let i=0;i<14;i++){const hx=cx+(r()-0.5)*300,hy=cy+(r()-0.5)*300,rot=r()*0.4;g.save();g.translate(hx,hy);g.rotate(rot);
     g.fillStyle='rgba(0,0,0,0.3)';g.fillRect(-8,-4,22,16);g.fillStyle=r()<0.5?'#9c5a44':r()<0.5?'#8a8173':'#6f5a4a';g.fillRect(-12,-9,22,16);g.fillStyle='rgba(255,255,255,0.16)';g.fillRect(-12,-9,22,8);
     g.strokeStyle='rgba(0,0,0,0.35)';g.lineWidth=1;g.beginPath();g.moveTo(-12,-1);g.lineTo(10,-1);g.stroke();g.restore();}}
+  // open sea along the north and south edges, with beaches and a few islands
+  if(B.sea){for(const side of [0,1]){const pts=[];for(let x=-200;x<=WORLD+200;x+=250)pts.push([x,side?WORLD-1250-r()*350:1250+r()*350]);
+    const coast=(w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();};
+    const fill=col=>{g.fillStyle=col;g.beginPath();g.moveTo(-200,side?WORLD+200:-200);pts.forEach(p=>g.lineTo(p[0],p[1]));g.lineTo(WORLD+200,side?WORLD+200:-200);g.closePath();g.fill();};
+    coast(140,B.sand);fill('#1f5878');const sg=g.createLinearGradient(0,side?WORLD-1300:1300,0,side?WORLD:0);sg.addColorStop(0,'rgba(60,140,180,0.5)');sg.addColorStop(1,'rgba(10,40,70,0.6)');g.fillStyle=sg;g.fillRect(-200,side?WORLD-1700:-200,WORLD+400,1900);
+    coast(26,'rgba(220,240,250,0.35)');
+    for(let i=0;i<4;i++){const ix=500+r()*(WORLD-1000),iy=side?WORLD-400-r()*500:400+r()*500,ir=90+r()*160;g.fillStyle=B.sand;g.beginPath();g.ellipse(ix,iy,ir+25,ir*0.7+25,r()*3,0,TAU);g.fill();g.fillStyle='#4f7040';g.beginPath();g.ellipse(ix,iy,ir,ir*0.7,r()*3,0,TAU);g.fill();}}
+    g.globalAlpha=0.08;g.strokeStyle='#fff';g.lineWidth=3;for(let i=0;i<500;i++){const x=r()*WORLD,y=r()<0.5?r()*1100:WORLD-r()*1100;g.beginPath();g.moveTo(x,y);g.lineTo(x+20+r()*30,y);g.stroke();}g.globalAlpha=1;}
   // airbases
   for(const bx of [1000,WORLD-1000]){const by=WORLD/2,side=bx<WORLD/2?1:-1;g.fillStyle='rgba(150,150,128,0.42)';g.beginPath();g.ellipse(bx,by,540,580,0,0,TAU);g.fill();
     g.fillStyle='rgba(0,0,0,0.25)';g.fillRect(bx-49,by-904,98,1808);g.fillStyle='#4e5356';g.fillRect(bx-45,by-900,90,1800);
@@ -976,28 +1156,30 @@ addEventListener('resize',resize);
 function makePlane(def,team,name,isPlayer,load,up,paint){
   const st=buildStats(def,up);
   return {id:++uid,def,team,name,isPlayer,st,load:load.slice(),paint,x:0,y:0,a:0,v:0,vx:0,vy:0,hp:st.hp,alive:false,respawn:0,
-    kills:0,deaths:0,assists:0,gkills:0,score:0,pts:{kill:0,assist:0,ground:0},dmgBy:{},gunCd:0,heat:0,overheat:false,abFuel:1,cm:0,cmCd:0,secCd:0,
+    kills:0,deaths:0,assists:0,gkills:0,score:0,pts:{kill:0,assist:0,ground:0},kc:{},kAA:0,dmgBy:{},gunCd:0,heat:0,overheat:false,abFuel:1,cm:0,cmCd:0,secCd:0,
     lockT:0,lockTgt:null,locked:false,lockNeed:1,sel:0,groups:[],pyl:[],inv:0,boosting:false,bank:0,smokeT:0,oob:0,lastSide:1,
     mods:{eng:0,ctl:0,fuel:0},mnv:null,mnvCd:0,tgCd:0,trail:[],trailT:0,rearmT:0,rearmAcc:0,inZone:false,stall:false,muz:0,
     in:{desired:0,throttle:0.8,boost:false,gun:false,sec:false,flare:false,brake:false,mnv:null,mnvDir:0,turnMul:1},ai:null};
 }
-function newAI(role,D){return Object.assign({role,target:null,t:0,misCd:rand(2,5),flareCd:0,breakT:0,breakDir:1,extendT:0},D);}
+function newAI(role,D){const a=Object.assign({role,target:null,t:0,misCd:rand(2,5),flareCd:0,breakT:0,breakDir:1,extendT:0,dogT:0,sepT:0},D);a.em=Math.random()<D.skill;return a;}
 let uid=0;
 // bots: same tier weighted 6, one tier down 2, one tier up 1 (never above Tier I or in a pilot's first 3 matches)
 function pickBotPlane(tier,filter){
   const noUp=tier<=1||save.stats.matches<3,c=[];
-  for(const p of PLANE_LIST){if(filter&&!filter(p))continue;const d=p.tier-tier,n=d===0?6:d===-1?2:d===1&&!noUp?1:0;for(let k=0;k<n;k++)c.push(p);}
+  for(const p of PLANE_LIST){if(filter&&!filter(p))continue;const d=p.tier-tier,n=(d===0?6:d===-1?2:d===1&&!noUp?1:0)*(p.branch>=6?0.34:1);for(let k=0;k<Math.ceil(n);k++)c.push(p);}
   return c.length?pick(c):pickBotPlane(tier);
 }
-const forcedStrike=def=>def.cls==='bomber'||def.gun.none;
+const forcedStrike=def=>def.cls==='bomber'||def.gun.none||!!def.heli||def.branch===7;
 function startMatch(){Portal.ad(()=>{startMatchNow();Portal.start();});}
 function startMatchNow(){
   const S=save.settings,D=DIFF[S.diff];
-  if(!TERRAIN){TERRAIN=makeTerrain();CLOUD_SPR=makeClouds();}
+  if(!CLOUD_SPR)CLOUD_SPR=makeClouds();
+  const pdef0=PLANES[save.selected],bk=pdef0.branch===5&&Math.random()<0.6?'coastal':pick(Object.keys(BIOMES));
+  TERRAIN=makeTerrain((Math.random()*1e9)|0,BIOMES[bk]);const tod=save.stats.matches<2?'day':pick(['day','day','day','dusk','night']);
   const pdef=PLANES[save.selected];const team=S.mode!=='ffa';
   G={mode:S.mode,diff:S.diff,D,time:S.minutes*60,total:S.minutes*60,t:0,planes:[],bullets:[],missiles:[],bombs:[],flares:[],parts:[],wrecks:[],decals:[],ground:[],
-    feed:[],msgs:[],delayed:[],score:[0,0],over:false,paused:false,cam:{x:0,y:0},zoom:1,hurt:0,hitT:0,shake:0,tier:pdef.tier,samOn:pdef.tier>=3,
-    target:S.mode==='tdm'?S.team*9:S.mode==='ffa'?12:0,teamSize:S.team,gpts:[0,0],clouds:[],warn:false,endT:0,winner:null};
+    feed:[],msgs:[],delayed:[],beams:[],score:[0,0],over:false,paused:false,cam:{x:0,y:0},zoom:1,hurt:0,hitT:0,shake:0,tier:pdef.tier,samOn:pdef.tier>=3,
+    target:S.mode==='tdm'?S.team*9:S.mode==='ffa'?12:0,teamSize:S.team,gpts:[0,0],clouds:[],biome:bk,tod,warn:false,endT:0,winner:null};
   const cr=mulberry32((Math.random()*1e9)|0);
   for(let i=0;i<60;i++)G.clouds.push({x:cr()*WORLD*1.25,y:cr()*WORLD*1.25,s:1.3+cr()*2.4,v:(cr()*4)|0,a:0.35+cr()*0.3});
   const pup=getUp(pdef.id);
@@ -1014,20 +1196,28 @@ function startMatchNow(){
       else{def=pickBotPlane(pdef.tier,d=>!forcedStrike(d));role='air';}}
     else{def=pickBotPlane(pdef.tier);role=forcedStrike(def)?'strike':hasGround(def)&&Math.random()<(def.branch===2?sp*1.8:sp)?'strike':'air';}
     // bot upgrades track the player's own average upgrade level on this aircraft
-    const lv=clamp(pAvg+randi(D.upg[0],D.upg[1]),0,5);const up={engine:lv,airframe:lv,controls:lv,guns:lv,ordnance:lv,cm:lv};
+    const lv=clamp(Math.round(upAvg(pup)*0.6+D.upg+rand(-0.5,0.5)),0,5);const up={engine:lv,airframe:lv,controls:lv,guns:lv,ordnance:lv,cm:lv};
     const b=makePlane(def,tm,names[i%names.length]+'-'+randi(1,9),false,autoLoad(def,role,true),up,def.paint);b.ai=newAI(role,D);G.planes.push(b);
   }
+  // loyal-wingman drones fly with any aircraft that carries them (player and bots alike)
+  for(const L of G.planes.slice())for(let k=0;k<(L.def.drones||0);k++){const u=L.isPlayer?pup:{};const lv=L.isPlayer?Math.round(upAvg(pup)):0;const du={engine:lv,airframe:lv,controls:lv,guns:lv,ordnance:lv,cm:lv};
+    const d=makePlane(DRONE,L.team,(L.isPlayer?'Your drone':L.name.split('-')[0]+' drone')+' '+(k+1),false,autoLoad(DRONE,'air',false),du,{c1:L.paint.c1,c2:L.paint.c2,pat:'two'});
+    d.isDrone=true;d.leader=L;d.slot=k?1:-1;d.ai=newAI('wing',L.isPlayer?DIFF.normal:D);G.planes.push(d);}
+  for(const L of G.planes)if(L.def.drones)L.droneMode='attack';
   setupGround();
   for(const p of G.planes)spawn(p);
   G.cam.x=player.x;G.cam.y=player.y;
   steerMode='mouse';input.mx=CW*0.75;input.my=CH/2;G.help=true;G.helpT=15;
   // first-time pilots: step-by-step prompts and a help card that stays up until the first kill
+  if(save.stats.matches>=3&&Math.random()<0.2){const c=G.planes.filter(q=>!q.isPlayer&&!q.isDrone&&q.team!==player.team&&!forcedStrike(q.def));if(c.length){const b=pick(c),lv=Math.min(5,Math.round(upAvg(pup)*0.6)+2);
+    b.ace=true;b.name=pick(ACES);b.st=buildStats(b.def,{engine:lv,airframe:lv,controls:lv,guns:lv,ordnance:lv,cm:lv});b.hp=b.st.hp;b.ai=newAI('air',DIFF.hard);b.ai.em=true;b.paint={c1:'#d4a017',c2:'#1d1f22',pat:'nose'};G.ace=b;
+    G.feed.push({sys:true,text:`ACE IN THE AREA: ${b.name} (${b.def.name}) · bounty +300 RP / +400 CR`,col:'#ffd700',t:3});}}
   G.tut=save.stats.matches===0?{step:0,turn:0,t:0}:null;if(G.tut)G.helpT=1e9;
   G.bannerT=7;
 }
 function setupGround(){
   // Strike objectives scale with team size (more attackers → tougher base)
-  const objMul=0.6+0.12*G.teamSize;
+  const objMul=0.5+0.1*G.teamSize;
   const add=(type,x,y,team,o)=>{o=o||{};const T=GT[type],hp=Math.round(T.hp*(T.r>20?1+0.35*(G.tier-1):1)*(o.obj?objMul:1));G.ground.push({id:++uid,isGround:true,type,name:T.name,x,y,team,hp,maxHp:hp,r:T.r,a:rand(0,TAU),ta:rand(0,TAU),
     alive:true,cd:rand(0,3),obj:!!o.obj,respawns:!o.obj,rt:0,hitAt:-99,home:{x:o.hx??x,y:o.hy??y},roam:o.roam||0,wp:null,vx:0,vy:0});};
   if(G.mode!=='ffa'){
@@ -1051,6 +1241,7 @@ function setupGround(){
 function spawn(p){
   if(G.mode!=='ffa'){const left=p.team===0;p.x=left?rand(250,650):rand(WORLD-650,WORLD-250);p.y=WORLD/2+rand(-1700,1700);p.a=left?0:Math.PI;}
   else{const ang=rand(0,TAU),R=WORLD*0.42;p.x=WORLD/2+Math.cos(ang)*R;p.y=WORLD/2+Math.sin(ang)*R;p.a=ang+Math.PI+rand(-0.4,0.4);}
+  if(p.isDrone&&p.leader.alive){const L=p.leader,ca=Math.cos(L.a),sa=Math.sin(L.a);p.x=L.x-ca*110-sa*p.slot*80;p.y=L.y-sa*110+ca*p.slot*80;p.a=L.a;}
   p.alive=true;p.hp=p.st.hp;p.v=p.st.speed*0.8;p.in.throttle=0.8;p.in.desired=p.a;p.abFuel=1;p.heat=0;p.overheat=false;p.cm=p.st.cm;p.inv=2.5;
   p.pyl=p.load.map(w=>w&&W[w]?{w,ammo:W[w].count}:null);p.groups=[...new Set(p.load.filter(w=>w&&W[w]))];p.sel=0;
   p.mods={eng:0,ctl:0,fuel:0};p.mnv=null;p.mnvCd=0;p.trail=[];p.rearmT=0;p.stall=false;
@@ -1061,6 +1252,7 @@ const hitR=q=>q.def._hr||(q.def._hr=(q.def.shape.len+q.def.shape.span)*0.2);
 const groupAmmo=(p,w)=>{let n=0;for(const s of p.pyl)if(s&&s.w===w)n+=s.ammo;return n;};
 const hostile=(a,b)=>a.team!==b.team;
 const isTeam=()=>G.mode!=='ffa';
+const pilots=()=>G.planes.filter(q=>!q.isDrone);
 
 // =====================================================================
 //  INPUT
@@ -1079,6 +1271,8 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyM')toggleMute();
   if(/^Digit[1-9]$/.test(e.code)){const i=+e.code.slice(5)-1;if(i<player.groups.length&&i!==player.sel){player.sel=i;player.lockT=0;player.lockTgt=null;player.locked=false;SFX.play('ui');}}
   if(e.code==='KeyT')cycleTarget();
+  if(e.code==='KeyG')droneCmd('attack');
+  if(e.code==='KeyZ')droneCmd('defend');
   if(e.code==='KeyH'){G.help=!G.help;G.helpT=1e9;}
   if(e.code==='KeyR')input.mnvReq='roll';
   if(e.code==='KeyV')input.mnvReq='flip';
@@ -1137,7 +1331,8 @@ function toggleMute(){save.settings.mute=!save.settings.mute;SFX.mute(save.setti
 // =====================================================================
 function update(dt){
   G.t+=dt;
-  if(!G.over){G.time-=dt;if(G.time<=0){G.time=0;endMatch('time');}}
+  if(!G.over){G.time-=dt;if(G.time<=0){G.time=0;endMatch('time');}
+    if(G.mode==='strike'&&!G.exposed&&G.time<=90){G.exposed=true;SFX.play('crit');G.feed.push({sys:true,text:'FINAL PHASE — BASES EXPOSED: no repairs, +40% damage',col:'#ffd36b',t:G.t});msg('BASES EXPOSED — FINISH THEM','#ffd36b');}}
   playerInput(dt);
   {const D=player.desig;if(D&&(!D.alive||!player.alive)){player.desig=null;if(player.alive&&!D.isGround)msg('TARGET DOWN','#9fd0ff');}}
   for(const p of G.planes)if(p.ai&&p.alive)botThink(p,dt);
@@ -1145,6 +1340,7 @@ function update(dt){
   updBullets(dt);updMissiles(dt);updBombs(dt);updFlares(dt);updGround(dt);updParts(dt);
   if(G.tut&&!G.over)updTut(dt);
   for(let i=G.delayed.length-1;i>=0;i--){const d=G.delayed[i];d.t-=dt;if(d.t<=0){G.delayed.splice(i,1);d.fn();}}
+  for(let i=G.beams.length-1;i>=0;i--){G.beams[i].t-=dt;if(G.beams[i].t<=0)G.beams.splice(i,1);}
   G.hurt=Math.max(0,G.hurt-dt*1.2);G.hitT=Math.max(0,G.hitT-dt);G.shake=Math.max(0,G.shake-dt*2.2);
   G.warn=false;for(const m of G.missiles)if(m.target===player&&m.wd.cat!=='rocket'){G.warn=true;break;}
   G.feed=G.feed.filter(f=>G.t-f.t<7);G.msgs=G.msgs.filter(m=>G.t-m.t<2.6);
@@ -1193,6 +1389,7 @@ function controlRows(){
     ['T','Select target — cycles nearest / most-centered in radar range'],
     ['Minimap click','Pick a target on the map (optional)'],
     ['C','Flares — dodge incoming missiles'],
+    ['G / Z','Drones (Tier VII): attack my target / defend me'],
     ['Tab · H · Esc','Scoreboard · help card · pause'],
   ]:[
     ['Mouse','Steer — the jet turns toward your cursor'],
@@ -1204,6 +1401,7 @@ function controlRows(){
     ['Shift','Afterburner / WEP boost'],
     ['R  /  V','Barrel roll  /  180° reverse'],
     ['Space','Flares — dodge incoming missiles'],
+    ['G / Z','Drones (Tier VII): attack my target / defend me'],
     ['Tab · H · Esc','Scoreboard · help card · pause'],
   ];
 }
@@ -1254,7 +1452,7 @@ function drawBanner(){
     :G.mode==='tdm'?['TEAM DEATHMATCH',`First team to ${G.target} points wins.`,'Air kills score 1 point · every 150 pts of enemy ground units destroyed scores 1 more.']
     :['FREE-FOR-ALL',`First pilot to ${G.target} kills wins.`,'Everyone is hostile — including the neutral AA nests.'];
   ctx.globalAlpha=a;const w=Math.min(640,CW-40),x=CW/2-w/2,y=CH*0.22;panel(x,y,w,78);
-  txt(B[0],CW/2,y+26,18,'#ffd08a','center',700);txt(B[1],CW/2,y+48,12,'rgba(255,255,255,0.85)','center',500);txt(B[2],CW/2,y+66,12,'rgba(255,255,255,0.65)','center',400);
+  txt(B[0]+'  ·  '+BIOMES[G.biome].name.toUpperCase()+(G.tod!=='day'?' · '+G.tod.toUpperCase():''),CW/2,y+26,18,'#ffd08a','center',700);txt(B[1],CW/2,y+48,12,'rgba(255,255,255,0.85)','center',500);txt(B[2],CW/2,y+66,12,'rgba(255,255,255,0.65)','center',400);
   ctx.globalAlpha=1;
 }
 // gentle aim assist for keyboard flying: nudges gun bullets toward the lead point of a target near the nose
@@ -1266,7 +1464,8 @@ function aimAssist(p,a){
   return best==null?a:a+best*0.85;
 }
 // energy fighting: turn rate peaks around "corner speed" (~70% of top speed); too slow or too fast turns worse
-const turnCurve=vr=>vr<0.7?0.58+0.47*vr/0.7:Math.max(0.68,1.05-0.55*(vr-0.7));
+// sharper than before: ~0.75× at 50% speed, 1.1× at corner, ~0.75× at top speed, 0.55× on afterburner
+const turnCurve=vr=>vr<0.7?Math.max(0.4,0.4+0.7*(vr-0.3)/0.4):Math.max(0.55,1.1-1.15*(vr-0.7));
 const MODN={eng:'ENGINE',ctl:'CONTROLS',fuel:'FUEL TANK'};
 function baseZone(team){return G.mode==='ffa'?{x:WORLD/2,y:WORLD/2,r:420}:{x:team===0?1000:WORLD-1000,y:WORLD/2,r:480};}
 function startMnv(p,type,dir){
@@ -1284,7 +1483,7 @@ function damageModule(q,mod,src){
   else if(src&&src.isPlayer)msg('ENEMY '+MODN[mod]+' HIT','#ffd08a');
 }
 function updPlane(p,dt){
-  if(!p.alive){if(!G.over){p.respawn-=dt;if(p.respawn<=0)spawn(p);}return;}
+  if(!p.alive){if(!G.over){p.respawn-=dt;if(p.respawn<=0&&(!p.isDrone||p.leader.alive))spawn(p);}return;}
   const st=p.st,I=p.in,md=p.mods;p.inv=Math.max(0,p.inv-dt);p.mnvCd-=dt;p.muz=Math.max(0,p.muz-dt);
   const sMax=st.speed*(md.eng?0.8:1);
   if(I.mnv){if(!p.mnv&&p.mnvCd<=0)startMnv(p,I.mnv,I.mnvDir);I.mnv=null;}
@@ -1295,7 +1494,7 @@ function updPlane(p,dt){
     if(m.t>=m.T)p.mnv=null;
   }else{
     const d=angDiff(p.a,I.desired),vr=p.v/st.speed;
-    let tr=st.turn*turnCurve(vr)*(I.turnMul||1)*(md.ctl?0.75:1);
+    let tr=st.turn*(p.def.heli?1:turnCurve(vr))*(I.turnMul||1)*(md.ctl?0.75:1);
     if(I.brake)tr*=1+0.12*st.brake;
     const tm=tr*dt;turn=clamp(d,-tm,tm);p.a+=turn;
   }
@@ -1309,13 +1508,13 @@ function updPlane(p,dt){
   else p.v=Math.max(target,p.v-acc*0.6*dt);
   // hard turns bleed energy — keep your speed near the corner (green) or you'll lose the fight
   const rate=p.mnv?0:Math.abs(turn/dt)/st.turn;
-  p.v-=rate*st.speed*0.26*dt;p.v=Math.max(p.v,st.minSpeed*0.9);
-  p.stall=p.v<st.minSpeed*1.1&&rate>0.45;
+  if(!p.def.heli){p.v-=rate*st.speed*0.26*dt;p.v=Math.max(p.v,st.minSpeed*0.9);}
+  p.stall=!p.def.heli&&p.v<st.minSpeed*1.1&&rate>0.45;
   p.vx=Math.cos(p.a)*p.v;p.vy=Math.sin(p.a)*p.v;p.x+=p.vx*dt;p.y+=p.vy*dt;
   // vapor / contrail history for rendering
   p.trailT-=dt;if(p.trailT<=0){p.trailT=0.035;const g=geom(p.def),ca=Math.cos(p.a),sa=Math.sin(p.a),sp=g.sp*0.96,tx=g.le-g.so-g.tc*0.5;
     p.trail.push({x:p.x-ca*g.h*0.9,y:p.y-sa*g.h*0.9,lx:p.x+tx*ca+sp*sa,ly:p.y+tx*sa-sp*ca,rx:p.x+tx*ca-sp*sa,ry:p.y+tx*sa+sp*ca,t:G.t,
-      vap:(rate>0.55&&p.v>st.speed*0.55)||(p.mnv&&p.mnv.type==='flip')?Math.min(1,rate):0,con:p.def.shape.type!=='prop'&&p.v>st.speed*0.82?1:0,ab:p.boosting});
+      vap:(rate>0.55&&p.v>st.speed*0.55)||(p.mnv&&p.mnv.type==='flip')?Math.min(1,rate):0,con:p.def.shape.type==='jet'&&p.v>st.speed*0.82?1:0,ab:p.boosting});
     while(p.trail.length&&G.t-p.trail[0].t>1.3)p.trail.shift();}
   // repair & rearm over your own airbase (slow down to land on it)
   const z=baseZone(p.team);p.inZone=d2(p,z)<z.r*z.r;
@@ -1329,8 +1528,11 @@ function updPlane(p,dt){
   if(p.def.gunner){p.tgCd-=dt;if(p.tgCd<=0){p.tgCd=0.1;let best=null,bd=660*660;
     for(const q of G.planes){if(!q.alive||q.team===p.team)continue;const dd=d2(q,p);if(dd>bd)continue;if(Math.abs(angDiff(p.a+Math.PI,Math.atan2(q.y-p.y,q.x-p.x)))>1.55)continue;bd=dd;best=q;}
     if(best){const tti=Math.sqrt(bd)/950,a=Math.atan2(best.y+(best.vy-p.vy)*tti-p.y,best.x+(best.vx-p.vx)*tti-p.x)+rand(-1,1)*0.04,g=geom(p.def);
-      G.bullets.push({x:p.x-Math.cos(p.a)*g.h*0.9,y:p.y-Math.sin(p.a)*g.h*0.9,vx:p.vx+Math.cos(a)*950,vy:p.vy+Math.sin(a)*950,life:0.7,life0:0.7,dmg:10+p.def.tier*4,owner:p,team:p.team,gm:1,big:false});
+      G.bullets.push({x:p.x-Math.cos(p.a)*g.h*0.9,y:p.y-Math.sin(p.a)*g.h*0.9,vx:p.vx+Math.cos(a)*950,vy:p.vy+Math.sin(a)*950,life:0.7,life0:0.7,dmg:10+p.def.tier*4,owner:p,team:p.team,gm:1,big:false,wn:TGW});
       if(G.t%0.3<0.12)sfxAt('gun',p.x,p.y);}}}
+  if(p.def.laser){p.lzCd=(p.lzCd||0)-dt;if(p.lzCd<=0){let best=null,bd=650*650;for(const m of G.missiles){if(m.team===p.team||m.target!==p||m.wd.cat==='rocket')continue;const dd=d2(m,p);if(dd<bd){bd=dd;best=m;}}
+    if(best){G.missiles.splice(G.missiles.indexOf(best),1);G.beams.push({x1:p.x,y1:p.y,x2:best.x,y2:best.y,t:0.2});fx(best.x,best.y,0.45,false);p.lzCd=7;
+      if(p.isPlayer)msg('LASER — INCOMING MISSILE DESTROYED','#9fe8ff');else if(best.owner&&best.owner.isPlayer)msg('YOUR MISSILE WAS LASERED','#ffd36b');}}}
   if(p.def.autoFlare&&p.cm>0&&p.cmCd<=0){for(const m of G.missiles)if(m.target===p&&m.wd.cat!=='rocket'&&d2(m,p)<480*480){deployFlares(p);break;}}
   if(p.x<0||p.y<0||p.x>WORLD||p.y>WORLD){p.oob+=dt;if(p.oob>5)damage(p,p.st.hp*0.25*dt,null);}else p.oob=0;
   // damage smoke
@@ -1354,7 +1556,7 @@ function fireGun(p){
   const sp=g.speed+p.v,gm=geom(p.def);p.barrel=-(p.barrel||1);
   const off=p.def.shape.type==='prop'&&!/mg151/.test(p.def.gunId)?gm.sp*0.35*p.barrel:gm.w*0.25*p.barrel;
   const ca=Math.cos(p.a),sa=Math.sin(p.a),nx=gm.h*0.8;
-  G.bullets.push({x:p.x+ca*nx-sa*off,y:p.y+sa*nx+ca*off,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:g.range/g.speed,life0:g.range/g.speed,dmg:g.dmg*p.st.gunDmg,owner:p,team:p.team,gm:g.ground||1,big:g.dmg>=20});
+  G.bullets.push({x:p.x+ca*nx-sa*off,y:p.y+sa*nx+ca*off,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:g.range/g.speed,life0:g.range/g.speed,dmg:g.dmg*p.st.gunDmg,owner:p,team:p.team,gm:g.ground||1,big:g.dmg>=20,wn:g.wn||(g.wn={name:g.name,short:'GUN',cat:'gun'})});
   if(p.isPlayer)SFX.play(g.dmg>=20?'cannon':'gun');else if(G.t%0.1<0.03)sfxAt(g.dmg>=20?'cannon':'gun',p.x,p.y);
 }
 function updateLock(p,dt){
@@ -1373,14 +1575,14 @@ function updateLock(p,dt){
     else{const R=wd.lockRange;for(const e of air?G.planes:G.ground){const o=lockOK(p,wd,e,auto);if(o===false)continue;const s=o/auto+0.6*Math.sqrt(d2(e,p))/R;if(s<bs){bs=s;cand=e;}}}
   }else{const t=p.ai.target;if(t&&lockOK(p,wd,t,auto)!==false)cand=t;}
   if(cand&&cand===p.lockTgt)p.lockT+=dt;else{p.lockTgt=cand;p.lockT=0;}
-  p.lockNeed=(wd.lockTime||0.8)*(cand&&cand.def&&cand.def.stealth?1.7:1)/p.st.seek*(wd.cat==='rdm'?p.st.lockMul:1);
+  p.lockNeed=(wd.lockTime||0.8)*(cand&&cand.def&&cand.def.stealth?(cand.def.stealth===2?2:1.7):1)*(cand&&cand.st?cand.st.sig||1:1)/p.st.seek*(wd.cat==='rdm'?p.st.lockMul:1);
   const was=p.locked;p.locked=!!cand&&p.lockT>=p.lockNeed;
   if(p.isPlayer&&p.locked&&!was)SFX.play('lockon');
 }
 // can p's weapon wd lock e within the given cone? returns the off-nose angle, or false
 function lockOK(p,wd,e,cone){
   if(!e.alive||e.team===p.team||e===p)return false;const gnd=!!e.isGround;if(gnd!==isGndW(wd))return false;
-  let r=wd.lockRange*(0.9+0.1*p.st.seek);if(e.def&&e.def.stealth)r*=0.62;const dd=d2(e,p);if(dd>r*r)return false;
+  let r=wd.lockRange*(0.9+0.1*p.st.seek);if(e.def&&e.def.stealth)r*=e.def.stealth===2?0.5:0.62;const dd=d2(e,p);if(dd>r*r)return false;
   const ang=Math.atan2(e.y-p.y,e.x-p.x),off=Math.abs(angDiff(p.a,ang));if(off>cone)return false;
   if(wd.cat==='gbomb'&&Math.sqrt(dd)*Math.cos(off)<130)return false; // too close / underneath: can't glide back to it
   if(wd.rear&&Math.abs(angDiff(e.a,ang))>1.1)return false;return off;
@@ -1409,6 +1611,7 @@ function fireSecondary(p){
     let tg=seek&&p.locked?p.lockTgt:null;if(tg&&wd.multi)tg=spreadTgt(p,wd,tg);
     const m={x,y,a,v:p.v+60,base:p.v,wd,owner:p,team:p.team,t:0,life:wd.life,target:tg,seek,lost:false,dmg:wd.dmg*ord,turn:(wd.turn||0)*(0.85+0.15*p.st.seek),trail:0,
       active:!!wd.active||wd.cat==='agm'||isR,sarh:!!wd.sarh};
+    if(tg&&tg.isPlayer&&!isR&&wd.cat!=='agm'){SFX.play('rwr');msg((wd.cat==='rdm'?'LAUNCH — RADAR MISSILE':'LAUNCH — IR MISSILE')+' FROM '+p.name.toUpperCase(),'#ff5b4f');}
     G.missiles.push(m);p.secCd=isR?0.09:wd.cat==='agm'?(wd.multi?0.35:0.8):0.65;if(p.isPlayer&&G.tut&&!isR&&wd.cat!=='agm')G.tut.fired=1;
     if(p.isPlayer)SFX.play(isR?'rocket':'launch');else sfxAt(isR?'rocket':'launch',x,y);
   }
@@ -1444,7 +1647,7 @@ function updBullets(dt){
       // gun convergence: bullets hit hardest around the pipper distance; tail shots can knock out engines, side shots controls
       const f=1-b.life/(b.life0||1),conv=b.aa?1:f<0.22?0.72:f<0.68?1:1-0.45*(f-0.68)/0.32;
       const asp=Math.abs(angDiff(hit.a,Math.atan2(b.vy,b.vx)));
-      damage(hit,b.dmg*conv*(asp>2.5?1.1:1)*0.85,b.owner);
+      DMGW=b.wn||null;damage(hit,b.dmg*conv*(asp>2.5?1.1:1)*0.85,b.owner);DMGW=null;
       if(hit.alive&&Math.random()<0.035*Math.min(2.2,b.dmg/12))damageModule(hit,asp<0.8?(Math.random()<0.6?'eng':'fuel'):asp<2.3?'ctl':(Math.random()<0.5?'eng':'ctl'),b.owner);
       addPart('spark',b.x,b.y,rand(-80,80),rand(-80,80),0.2,2);if(Math.random()<0.3)addPart('debris',b.x,b.y,hit.vx*0.5+rand(-60,60),hit.vy*0.5+rand(-60,60),0.6,1.6);
       B[i]=B[B.length-1];B.pop();continue;}
@@ -1466,7 +1669,7 @@ function updMissiles(dt){
   for(let i=M.length-1;i>=0;i--){
     const m=M[i],wd=m.wd;m.t+=dt;m.life-=dt;
     // motor burns, then the missile coasts and bleeds energy: late in its flight it turns worse and can be out-run or out-turned
-    const vmax=m.base+wd.speed,burn=wd.burn??(wd.cat==='rocket'?99:wd.life*0.6);
+    const vmax=m.base*(wd.bmul||1)+wd.speed,burn=wd.burn??(wd.cat==='rocket'?99:wd.life*0.6);
     if(m.t<burn)m.v=Math.min(vmax,m.v+wd.speed*2.2*dt);else m.v-=m.v*0.17*dt;
     const ef=m.t<burn?1:clamp((m.v-250)/(vmax-250),0.25,1);
     if(m.t>burn&&m.v<420&&wd.cat!=='rocket')m.life=Math.min(m.life,0);
@@ -1474,14 +1677,15 @@ function updMissiles(dt){
       if(m.target&&!m.target.alive)m.target=null;
       if(!m.target&&!m.lost&&m.t>0.15&&m.t<(m.active?3:1.2))m.target=acquire(m);
       const T=m.target;
-      if(T&&!T.isFlare&&!T.isGround&&wd.cat==='rdm'){const far=d2(m,T)>550*550;
+      if(T&&!T.isFlare&&!T.isGround&&wd.cat==='rdm'){const dmT=d2(m,T),far=dmT>550*550;
         // semi-active radar: the launching jet must keep the target within ~65° of its nose until the missile is close
         if(m.sarh&&far){const o=m.owner;if(!o.alive||Math.abs(angDiff(o.a,Math.atan2(T.y-o.y,T.x-o.x)))>1.15||d2(o,T)>(wd.lockRange*1.3)**2){m.target=null;m.lost=true;if(o.isPlayer)msg('MISSILE LOST GUIDANCE — keep the target near your nose','#ffd36b');}}
         // notching: a target flying 90° across the missile's line of sight hides in the radar's clutter
-        if(m.target&&far){const beam=Math.abs(Math.cos(angDiff(T.a,Math.atan2(T.y-m.y,T.x-m.x))));
-          if(beam<0.35){m.notch=(m.notch||0)+dt;if(m.notch>0.8+1.2*(wd.cm??0.5)){m.target=null;m.lost=true;if(T.isPlayer)msg('NOTCHED — MISSILE LOST TRACK','#5bd38b');}}
+        if(m.target&&dmT>400*400){const beam=Math.abs(Math.cos(angDiff(T.a,Math.atan2(T.y-m.y,T.x-m.x))));
+          if(beam<0.35){m.notch=(m.notch||0)+dt;if(m.notch>0.7){m.target=null;m.lost=true;if(T.isPlayer)msg('NOTCHED — MISSILE LOST TRACK','#5bd38b');}}
           else m.notch=Math.max(0,(m.notch||0)-dt*0.5);}}
-      if(m.target){const T=m.target,dist=Math.hypot(T.x-m.x,T.y-m.y),tti=dist/m.v;
+      // IR seekers uncage 0.25 s after launch: close-range snap shots fly straight at first and can miss a turning target
+      if(m.target&&!(wd.cat==='irm'&&m.t<0.25)){const T=m.target,dist=Math.hypot(T.x-m.x,T.y-m.y),tti=dist/m.v;
         const tx=T.x+(T.vx||0)*tti*0.85,ty=T.y+(T.vy||0)*tti*0.85,want=Math.atan2(ty-m.y,tx-m.x),d=angDiff(m.a,want);
         // ground seekers get a terminal boost so they don't orbit a slow target
         const tr=m.turn*(T.isGround?1+2*clamp(1-dist/380,0,1):ef);
@@ -1499,7 +1703,7 @@ function updMissiles(dt){
     }
     if(hit){// detonate at the closest point of this frame's path to what was hit
       const dx=m.x-px,dy=m.y-py,l=dx*dx+dy*dy,u=l?clamp(((hit.x-px)*dx+(hit.y-py)*dy)/l,0,1):1;
-      explode(px+dx*u,py+dy*u,m.dmg,wd.splash,m.owner,m.team,{air,ground:gnd});M.splice(i,1);continue;}
+      explode(px+dx*u,py+dy*u,m.dmg,wd.splash,m.owner,m.team,{air,ground:gnd,wd});M.splice(i,1);continue;}
     if(m.life<=0){if(gnd)explode(m.x,m.y,m.dmg,wd.splash,m.owner,m.team,{air:false,ground:true});else fx(m.x,m.y,0.45,false);M.splice(i,1);}
   }
 }
@@ -1507,6 +1711,7 @@ function updBombs(dt){
   const B=G.bombs;
   for(let i=B.length-1;i>=0;i--){
     const b=B[i];b.t+=dt;const k=Math.exp(-0.5*dt);b.vx*=k;b.vy*=k;
+    if(b.tgt&&!b.wd.gps&&b.t<b.T-0.15){const o=b.owner;if(!o.alive||Math.abs(angDiff(o.a,Math.atan2(b.tgt.y-o.y,b.tgt.x-o.x)))>1.05){if(o.isPlayer)msg('LASER LOST — keep the target within 60° of your nose','#ffd36b');b.tgt=null;b.lost=true;}}
     if(b.tgt&&b.tgt.alive&&b.t<b.T){const rem=Math.max(0.05,b.T-b.t);const nvx=(b.tgt.x-b.x)/rem,nvy=(b.tgt.y-b.y)/rem,f=Math.min(1,dt*3);b.vx+=(nvx-b.vx)*f;b.vy+=(nvy-b.vy)*f;}
     b.x+=b.vx*dt;b.y+=b.vy*dt;
     if(b.t>=b.T){
@@ -1516,30 +1721,44 @@ function updBombs(dt){
     }
   }
 }
+// point defence: SAM and AA sites get one shot at each incoming AGM / glide bomb (SAM 40% inside 900, AA 25% inside 560)
+function intercept(g,dt){
+  g.icd=(g.icd||0)-dt;if(g.icd>0||(g.type==='sam'&&!G.samOn))return;const sam=g.type==='sam',R=sam?900:560;
+  const kill=(o,list,i,what)=>{list.splice(i,1);fx(o.x,o.y,0.5,false);g.icd=sam?1.4:0.8;g.ta=Math.atan2(o.y-g.y,o.x-g.x);
+    if(sam)sfxAt('launch',g.x,g.y);else sfxAt('flak',g.x,g.y);if(o.owner&&o.owner.isPlayer)msg(what+' SHOT DOWN BY '+(sam?'SAM':'AA'),'#ffd36b');};
+  for(let i=G.missiles.length-1;i>=0;i--){const m=G.missiles[i];if(m.wd.cat!=='agm'||m.team===g.team||m.pd&&m.pd.has(g.id))continue;if(d2(m,g)>R*R)continue;
+    (m.pd=m.pd||new Set()).add(g.id);if(Math.random()<(sam?0.4:0.25)){kill(m,G.missiles,i,'AGM');return;}}
+  for(let i=G.bombs.length-1;i>=0;i--){const b=G.bombs[i];if(b.wd.cat!=='gbomb'||b.team===g.team||!b.tgt||b.pd&&b.pd.has(g.id))continue;if(d2(b,g)>R*R)continue;
+    (b.pd=b.pd||new Set()).add(g.id);if(Math.random()<(sam?0.35:0.2)){kill(b,G.bombs,i,'GUIDED BOMB');return;}}
+}
 function updGround(dt){
   const aaDmg=5+G.tier*2;
   for(const g of G.ground){
     if(!g.alive){if(g.respawns&&!G.over){g.rt-=dt;if(g.rt<=0){g.alive=true;g.hp=g.maxHp;}}continue;}
-    // Strike objectives slowly repair (0.5%/s) once they've gone 8 s without taking damage
-    if(g.obj&&!G.over&&g.hp<g.maxHp&&G.t-g.hitAt>8)g.hp=Math.min(g.maxHp,g.hp+g.maxHp*0.005*dt);
+    // Strike objectives slowly repair (0.25%/s) after 8 s without damage, but never once below half health or in the final 'base exposed' phase
+    if(g.obj&&!G.over&&g.hp<g.maxHp&&g.hp>g.maxHp*0.5&&!G.exposed&&G.t-g.hitAt>8)g.hp=Math.min(g.maxHp,g.hp+g.maxHp*0.0025*dt);
     const T=GT[g.type];
     if(T.speed){if(!g.wp||d2(g,g.wp)<900)g.wp={x:clamp(g.home.x+rand(-g.roam,g.roam),150,WORLD-150),y:clamp(g.home.y+rand(-g.roam,g.roam),150,WORLD-150)};
       const a=Math.atan2(g.wp.y-g.y,g.wp.x-g.x);g.a+=clamp(angDiff(g.a,a),-dt,dt);g.vx=Math.cos(g.a)*T.speed;g.vy=Math.sin(g.a)*T.speed;g.x+=g.vx*dt;g.y+=g.vy*dt;
       if(g.type==='tank')g.ta+=clamp(angDiff(g.ta,g.a),-dt*0.5,dt*0.5);}
     if(g.type==='aa'){
-      g.cd-=dt;let tgt=null,bd=560*560;for(const q of G.planes){if(!q.alive||q.team===g.team||q.inv>0)continue;const dd=d2(q,g);if(dd<bd){bd=dd;tgt=q;}}
+      intercept(g,dt);g.cd-=dt;let tgt=null,bd=560*560;for(const q of G.planes){if(!q.alive||q.team===g.team||q.inv>0)continue;const dd=d2(q,g);if(dd<bd){bd=dd;tgt=q;}}
       if(tgt){const dist=Math.sqrt(bd),tti=dist/950,la=Math.atan2(tgt.y+tgt.vy*tti-g.y,tgt.x+tgt.vx*tti-g.x);g.ta+=clamp(angDiff(g.ta,la),-dt*4,dt*4);
         if(g.cd<=0&&Math.abs(angDiff(g.ta,la))<0.3){g.cd=0.17;const a=g.ta+rand(-0.07,0.07);
-          G.bullets.push({x:g.x+Math.cos(a)*10,y:g.y+Math.sin(a)*10,vx:Math.cos(a)*950,vy:Math.sin(a)*950,life:rand(0.45,0.62),dmg:aaDmg,owner:g,team:g.team,gm:1,aa:true});
+          G.bullets.push({x:g.x+Math.cos(a)*10,y:g.y+Math.sin(a)*10,vx:Math.cos(a)*950,vy:Math.sin(a)*950,life:rand(0.45,0.62),dmg:aaDmg,owner:g,team:g.team,gm:1,aa:true,wn:AAW});
           if(Math.random()<0.3)sfxAt('flak',g.x,g.y);}}
     }else if(g.type==='sam'&&G.samOn){
       g.cd-=dt;if(g.cd<=0){let tgt=null,bd=1300*1300;for(const q of G.planes){if(!q.alive||q.team===g.team||q.inv>0)continue;const dd=d2(q,g);if(dd<bd&&dd>300*300){bd=dd;tgt=q;}}
         if(tgt){const a=Math.atan2(tgt.y-g.y,tgt.x-g.x);G.missiles.push({x:g.x,y:g.y,a,v:150,base:0,wd:SAMW,owner:g,team:g.team,t:0,life:SAMW.life,target:tgt,seek:true,lost:false,dmg:SAMW.dmg,turn:SAMW.turn,trail:0});
-          g.cd=rand(9,13);sfxAt('launch',g.x,g.y);}else g.cd=1;}
+          g.cd=rand(9,13);sfxAt('launch',g.x,g.y);if(tgt.isPlayer){SFX.play('rwr');msg('LAUNCH — SAM','#ff5b4f');}}else g.cd=1;}
+      intercept(g,dt);
     }else if(g.type==='radar')g.ta+=dt*1.5;
   }
 }
 function explode(x,y,dmg,splash,owner,team,o){
+  const pw=DMGW;DMGW=o.wd||null;try{explodeNow(x,y,dmg,splash,owner,team,o);}finally{DMGW=pw;}
+}
+function explodeNow(x,y,dmg,splash,owner,team,o){
   if(o.air!==false)for(const q of G.planes){if(!q.alive||q.team===team)continue;const r=hitR(q),d=Math.hypot(q.x-x,q.y-y);if(d<splash+r){damage(q,dmg*clamp(1-0.6*Math.max(0,d-r)/splash,0.3,1),owner);
     if(dmg>150&&Math.random()<0.45)damageModule(q,pick(['eng','ctl','fuel']),owner);}}
   if(o.ground)for(const g of G.ground){if(!g.alive||g.team===team)continue;const d=Math.hypot(g.x-x,g.y-y);if(d<splash+g.r)damage(g,dmg*clamp(1-0.6*Math.max(0,d-g.r)/splash,0.35,1),owner);}
@@ -1547,10 +1766,10 @@ function explode(x,y,dmg,splash,owner,team,o){
 }
 function damage(t,amt,src){
   if(!t.alive||G.over)return; // nothing changes once the winner is decided (slow-motion outro)
-  if(t.isGround){if(src&&src.st)amt*=src.st.gndDmg;t.hp-=amt;t.hitAt=G.t;if(src&&src.isPlayer)G.hitT=0.12;if(t.hp<=0)killGround(t,src);return;}
+  if(t.isGround){if(src&&src.st)amt*=src.st.gndDmg;if(G.exposed&&t.obj)amt*=1.4;t.hp-=amt;t.hitAt=G.t;if(src&&src.isPlayer)G.hitT=0.12;if(t.hp<=0)killGround(t,src);return;}
   if(t.inv>0)return;
   if(src&&src.isGround)amt*=t.st.gndTaken;
-  const dealt=Math.min(amt,Math.max(0,t.hp));t.hp-=amt;
+  const dealt=Math.min(amt,Math.max(0,t.hp));t.hp-=amt;if(DMGW)t.lastW=DMGW;else if(src&&src.isGround)t.lastW=src.type==='sam'?SAMW:AAW;
   // remember who did how much, for damage-share assists
   if(src&&src!==t){const e=t.dmgBy[src.id];if(e){e.t=G.t;e.dmg+=dealt;}else t.dmgBy[src.id]={t:G.t,src,dmg:dealt};}
   else t.dmgOther=(t.dmgOther||0)+dealt;
@@ -1559,18 +1778,25 @@ function damage(t,amt,src){
   if(t.hp<=0)killPlane(t,src);
 }
 function killPlane(t,src){
+  if(t.isDrone){t.alive=false;t.respawn=20;t.lockTgt=null;t.locked=false;t.dmgBy={};t.dmgOther=0;t.lastW=null;fx(t.x,t.y,1,false);
+    let k=src&&src.isDrone?src.leader:src;if(k&&!k.isGround&&k.team!==t.team){k.score+=40;k.pts.kill+=40;if(k.isPlayer)msg('+40  DRONE DOWN','#ffd08a');}
+    if(t.leader.isPlayer)msg('YOUR DRONE WAS SHOT DOWN — rebuilt in 20 s','#ff8a80');G.feed.push({k:k&&!k.isGround?k.name:null,kt:k?k.team:null,v:t.name,vt:t.team,t:G.t});return;}
   t.alive=false;t.deaths++;t.respawn=4;t.lockTgt=null;t.locked=false;
-  let k=src;
+  let k=src&&src.isDrone?src.leader:src;
   if(!k||k===t){let best=null;for(const id in t.dmgBy){const d=t.dmgBy[id];if(G.t-d.t<10&&(!best||d.t>best.t))best=d;}k=best?best.src:null;}
-  if(k&&!k.isGround&&k.team!==t.team){k.kills++;k.score+=100;k.pts.kill+=100;if(k.isPlayer){msg('+100  SHOT DOWN '+t.def.name.toUpperCase(),'#ffd08a');SFX.play('kill');}}
+  if(k&&!k.isGround&&k.team!==t.team){k.kills++;k.score+=100;k.pts.kill+=100;if(k.isPlayer){msg('+100  '+(src&&src.isDrone?'DRONE KILL — ':'SHOT DOWN ')+t.def.name.toUpperCase(),'#ffd08a');SFX.play('kill');}}
   // assists pay by damage share: round(80 × share), and need at least 15% of the damage dealt this life
   let tot=t.dmgOther||0;for(const id in t.dmgBy)tot+=t.dmgBy[id].dmg;
   for(const id in t.dmgBy){const d=t.dmgBy[id],sh=tot>0?d.dmg/tot:0;if(d.src!==k&&!d.src.isGround&&G.t-d.t<15&&d.src.team!==t.team&&sh>=0.15){
     const pts=Math.round(80*sh);d.src.assists++;d.src.score+=pts;d.src.pts.assist+=pts;if(d.src.isPlayer)msg(`+${pts}  ASSIST (${Math.round(sh*100)}%)`,'#9fd0ff');}}
   t.dmgBy={};t.dmgOther=0;
   if(isTeam())G.score[t.team===0?1:0]++;
-  G.feed.push({k:k?k.name:null,kt:k?k.team:null,v:t.name,vt:t.team,t:G.t,via:k&&k.isGround?k.name:null});
-  if(t.isPlayer){G.killer=k;}
+  G.feed.push({k:k?k.name:null,kt:k?k.team:null,v:t.name,vt:t.team,t:G.t,via:k&&k.isGround?k.name:null,w:t.lastW?t.lastW.short:null});
+  if(t.isPlayer){G.killer=k;G.killW=t.lastW||null;}
+  if(k&&k.isPlayer&&k.team!==t.team){const c=t.lastW?t.lastW.cat:'gun';k.kc[c]=(k.kc[c]||0)+1;
+    if(t.ace){G.aceKilled=true;msg('ACE DOWN! BOUNTY +300 RP · +400 CR','#ffd700');SFX.play('buy');G.feed.push({sys:true,text:`${t.name} has been shot down by you`,col:'#ffd700',t:G.t});}}
+  else if(t.ace&&k)G.feed.push({sys:true,text:`Ace ${t.name} shot down by ${k.name}`,col:'#ffd700',t:G.t});
+  t.lastW=null;
   fx(t.x,t.y,1.6,false);
   G.wrecks.push({def:t.def,paint:t.paint,x:t.x,y:t.y,vx:t.vx*0.6,vy:t.vy*0.6,a:t.a,spin:rand(-4,4),t:0,T:1.4});
   if(G.mode==='tdm'&&(G.score[0]>=G.target||G.score[1]>=G.target))endMatch('score');
@@ -1582,12 +1808,24 @@ function killGround(g,src){
   if(src&&!src.isGround&&src.team!==g.team){src.gkills++;src.score+=GT[g.type].score;src.pts.ground+=GT[g.type].score;
     // Team Deathmatch: ground kills also count toward the team score — 1 point per 150 ground score earned by the team
     let tdmPt=false;if(G.mode==='tdm'&&(src.team===0||src.team===1)){G.gpts[src.team]+=GT[g.type].score;if(G.gpts[src.team]>=150){G.gpts[src.team]-=150;G.score[src.team]++;tdmPt=true;}}
+    if(src.isPlayer&&(g.type==='aa'||g.type==='sam'))src.kAA++;
     if(src.isPlayer)msg(`+${GT[g.type].score}  ${g.name.toUpperCase()} DESTROYED${tdmPt?'  · +1 TEAM':''}`,'#ffd08a');
     if(tdmPt&&(G.score[0]>=G.target||G.score[1]>=G.target))endMatch('score');}
-  if(G.mode==='strike'&&g.obj){const left=G.ground.filter(o=>o.obj&&o.alive&&o.team===g.team).length;
+  if(G.mode==='strike'&&g.obj){if(g.team===player.team&&objFrac(player.team)<0.35&&!G.critWarn){G.critWarn=true;SFX.play('crit');msg('OUR BASE IS CRITICAL — DEFEND IT','#ff5b4f');}
+    const left=G.ground.filter(o=>o.obj&&o.alive&&o.team===g.team).length;
     if(src&&src.isPlayer||g.team===0)G.feed.push({sys:true,text:`${g.team===player.team?'Our':'Enemy'} ${g.name} destroyed — ${left} left`,col:g.team===player.team?'#ff8a80':'#9fd0ff',t:G.t});
     if(!left)endMatch('objectives');}
 }
+let DMGW=null; // weapon currently dealing damage (for the death screen and kill feed)
+const TGW={name:'Tail gunner',short:'TAIL GUN',cat:'gun'},AAW={name:'AA gun fire',short:'AA',cat:'aa'};
+function weaponLabel(w){const seek=w.cat==='rdm'?(w.id==='sam'?'radar SAM':w.active?'active radar':'semi-active radar'):w.cat==='irm'?'infrared':w.cat==='gun'?'guns':w.cat==='aa'?'flak':w.cat==='rocket'?'rockets':w.cat==='laser'?'laser':'explosive';return 'KILLED BY '+w.name.toUpperCase()+' ('+seek+')';}
+function deathTip(w){if(!w)return '';const f=isKb()?'C':'Space';
+  if(w.id==='sam')return 'Next time: stay outside ~1.3 km of SAM sites, or turn 90° to the missile to notch it.';
+  if(w.cat==='rdm')return w.active?`Next time: turn 90° to it the moment you hear the launch tone (notch), then ${f} flares + turn when it's close.`:'Next time: notch it (fly 90° across it), or turn hard so the launching jet loses its lock.';
+  if(w.cat==='irm')return `Next time: ${f} flares + a hard turn as it closes, and R roll in the last moment.`;
+  if(w.cat==='aa')return 'Next time: cross AA nests fast, or kill them with guns and rockets from range.';
+  if(w.cat==='gun')return 'Next time: when BANDIT ON YOUR SIX shows, R roll, V reverse or S airbrake to make them overshoot.';
+  return 'Next time: keep moving and watch the edge-of-screen arrows.';}
 function msg(text,col){G.msgs.push({text,col:col||'#fff',t:G.t});if(G.msgs.length>4)G.msgs.shift();}
 
 // ---------- AI
@@ -1599,16 +1837,17 @@ function botThink(p,dt){
   let threat=null,td=1e12;
   for(const m of G.missiles)if(m.target===p&&m.wd.cat!=='rocket'){const dd=d2(m,p);if(dd<td){td=dd;threat=m;}}
   if(p.x<M||p.y<M||p.x>WORLD-M||p.y>WORLD-M){I.desired=Math.atan2(cy-p.y,cx-p.x);I.throttle=0.9;if(ai.target&&!ai.target.isGround&&ai.target.alive)attackAirFire(p,ai.target);return;}
-  if(threat&&td>=900*900&&td<3000*3000&&threat.wd.cat==='rdm'&&threat.t>ai.react){
-    if(threat.aiN==null)threat.aiN=Math.random()<ai.skill*0.75;
+  if(threat&&td>=600*600&&td<4500*4500&&threat.wd.cat==='rdm'&&threat.t>ai.react){
+    if(threat.aiN==null)threat.aiN=Math.random()<ai.skill*0.8+0.15;
     if(threat.aiN){const los=Math.atan2(p.y-threat.y,p.x-threat.x),b1=los+Math.PI/2,b2=los-Math.PI/2;I.desired=Math.abs(angDiff(p.a,b1))<Math.abs(angDiff(p.a,b2))?b1:b2;I.throttle=1;return;}}
-  if(threat&&td<900*900&&threat.t>ai.react){
+  if(threat&&td<600*600&&threat.t>ai.react){
     const ma=Math.atan2(p.y-threat.y,p.x-threat.x),side=angDiff(ma,p.a)>0?1:-1;
     I.desired=ma+side*1.75;I.boost=p.abFuel>0.1;I.throttle=1;
     if(td<ai.flareDist*ai.flareDist&&ai.flareCd<=0){I.flare=Math.random()<ai.skill+0.15;ai.flareCd=0.9;}
     if(td<460*460&&p.mnvCd<=0&&Math.random()<dt*6*ai.skill){I.mnv='roll';I.mnvDir=side;}
     return;
   }
+  if(ai.role==='wing')return wingThink(p,dt);
   if(ai.brakeT>0){I.brake=true;I.throttle=0;I.desired=p.a+ai.breakDir*1.2;return;}
   if(ai.breakT<=0){
     for(const e of G.planes){if(!e.alive||e.team===p.team)continue;const dd=d2(e,p);if(dd>520*520)continue;const ang=Math.atan2(p.y-e.y,p.x-e.x);
@@ -1634,6 +1873,22 @@ function botThink(p,dt){
   if(!t){I.desired=Math.atan2(cy-p.y,cx-p.x)+Math.sin(G.t*0.3+p.id)*0.8;I.throttle=0.75;return;}
   if(t.isGround)attackGround(p,t);else attackAir(p,t,dt);
 }
+// loyal-wingman drones: 'attack' goes for the leader's target (designated / locked, or the bot leader's own target), else the nearest threat;
+// 'defend' only engages enemies near the leader and otherwise holds formation off its wing
+function wingThink(p,dt){
+  const ai=p.ai,I=p.in,L=p.leader,mode=L.droneMode||'attack';let t=null;
+  if(L.alive){
+    if(mode==='attack'){const D=L.isPlayer?(L.desig||L.lockTgt):(L.ai&&L.ai.target);if(D&&D.alive&&D.team!==p.team&&!(D.isGround&&p.def.gun.none))t=D;}
+    if(!t){let bd=(mode==='defend'?1100:1900)**2;for(const e of G.planes){if(!e.alive||e.team===p.team)continue;const thr=e.ai&&e.ai.target===L||e.lockTgt===L;const s=d2(e,L)*(thr?0.35:1);if(s<bd){bd=s;t=e;}}}
+  }else{let bd=1500*1500;for(const e of G.planes){if(!e.alive||e.team===p.team)continue;const dd=d2(e,p);if(dd<bd){bd=dd;t=e;}}}
+  ai.target=t;
+  if(t){if(t.isGround)attackGround(p,t);else attackAir(p,t,dt);return;}
+  if(!L.alive){I.desired=Math.atan2(WORLD/2-p.y,WORLD/2-p.x);I.throttle=0.7;return;}
+  const ca=Math.cos(L.a),sa=Math.sin(L.a),fx_=L.x-ca*110-sa*p.slot*80,fy_=L.y-sa*110+ca*p.slot*80,d=Math.hypot(fx_-p.x,fy_-p.y);
+  I.desired=d>40?Math.atan2(fy_-p.y,fx_-p.x):L.a;I.throttle=clamp((L.v-p.st.minSpeed)/(p.st.speed-p.st.minSpeed)+(d-60)/500,0.05,1);I.boost=d>700;
+}
+function droneCmd(mode){const p=player;if(!p||!p.alive)return;if(!p.def.drones){msg('NO DRONES — Tier VII aircraft with wingman drones only','#9fd0ff');return;}
+  p.droneMode=mode;SFX.play('ui');msg(mode==='attack'?'DRONES: ATTACK MY TARGET':'DRONES: DEFEND ME','#9fe8ff');}
 function chooseTarget(p){
   let best=null,bs=1e18;const strike=p.ai.role==='strike';
   for(const e of G.planes){if(!e.alive||e.team===p.team)continue;let s=Math.sqrt(d2(e,p))+Math.abs(angDiff(p.a,Math.atan2(e.y-p.y,e.x-p.x)))*300;
@@ -1657,6 +1912,9 @@ function attackAir(p,t,dt){
   I.desired=la+Math.sin(G.t*2.3+p.id)*ai.wobble;
   const off=Math.abs(angDiff(p.a,la));
   I.throttle=dist<380&&Math.abs(angDiff(p.a,t.a))<1?0.45:0.95;
+  if(ai.em&&off>0.45&&dist<1100){const vr=p.v/p.st.speed;I.throttle=vr>0.76?0.15:vr<0.64?1:0.6;}
+  if(ai.sepT>0){ai.sepT-=dt;I.desired=Math.atan2(p.y-t.y,p.x-t.x);I.throttle=1;I.boost=p.abFuel>0.2;return;}
+  if(dist<1000&&off>0.35){ai.dogT+=dt;if(ai.dogT>15){ai.dogT=0;ai.sepT=rand(2.5,4);}}else if(off<0.15)ai.dogT=Math.max(0,ai.dogT-dt*3);
   I.boost=(dist>1500&&p.abFuel>0.4)||(p.v<p.st.speed*0.55&&p.abFuel>0.3&&dist>300);
   if(!g.none&&dist<g.range*0.95&&off<ai.aimTol)I.gun=true;
   // target slipped behind us in a turning fight: reverse
@@ -1669,7 +1927,7 @@ function attackAir(p,t,dt){
     // long shots only inside a share of max range (by difficulty), and never stack a second missile on someone already defending one
     const wd=W[p.groups[want]];
     if(p.lockTgt===t&&p.locked&&ai.misCd<=0&&(wd.cat!=='rdm'||dist<Math.max(1000,wd.lockRange*(ai.bvr||0.6)))&&!inbound(t)){I.sec=true;ai.misCd=rand(7,13)/(0.5+ai.skill);}}
-  else if(dist<700&&off<0.05){const ri=p.groups.findIndex(w=>W[w].cat==='rocket'&&groupAmmo(p,w)>0);if(ri>=0&&Math.random()<0.05){p.sel=ri;I.sec=true;}}
+  else if(dist<700&&off<0.05){const ri=p.groups.findIndex(w=>W[w].cat==='rocket'&&!W[w].guided&&groupAmmo(p,w)>0);if(ri>=0&&Math.random()<0.05){p.sel=ri;I.sec=true;}}
 }
 const inbound=t=>G.missiles.some(m=>m.target===t&&m.team!==t.team&&m.wd.cat!=='rocket');
 function attackGround(p,g){
@@ -1679,7 +1937,7 @@ function attackGround(p,g){
   const pref={agm:4,gbomb:3,bomb:2,rocket:1};let sel=-1,sc=0;
   p.groups.forEach((w,i)=>{const s=pref[W[w].cat]||0;if(s>sc&&groupAmmo(p,w)>0){sc=s;sel=i;}});
   const wd=sel>=0?W[p.groups[sel]]:null;if(sel>=0)p.sel=sel;
-  I.throttle=0.85;I.desired=ga;const off=Math.abs(angDiff(p.a,ga));
+  I.throttle=p.def.heli&&dist<800?0.25:0.85;I.desired=ga;const off=Math.abs(angDiff(p.a,ga));
   if(wd&&(wd.cat==='bomb'||wd.cat==='gbomb')){
     const imp=predictBomb(p,wd.cat==='gbomb'?1.8:1.2);const miss=Math.hypot(imp.x-g.x,imp.y-g.y);
     if(miss<(wd.cat==='gbomb'?170:Math.max(30,wd.splash*0.45)+g.r)&&off<0.6){I.sec=true;ai.extendT=1.6;}
@@ -1689,7 +1947,7 @@ function attackGround(p,g){
     if(p.lockTgt===g&&p.locked&&ai.misCd<=0){I.sec=true;ai.misCd=rand(2,4);}
     if(dist<350)ai.extendT=1.5;
   }else{
-    if(wd&&(dist<720&&off<0.06+ai.aimTol*0.4||wd.guided&&p.lockTgt===g&&p.locked))I.sec=true;
+    if(wd&&(wd.guided?p.lockTgt===g&&p.locked:dist<720&&off<0.06+ai.aimTol*0.4))I.sec=true;
     if(!p.def.gun.none&&dist<p.def.gun.range*0.9&&off<ai.aimTol)I.gun=true;
     if(dist<170)ai.extendT=1.6;
   }
@@ -1727,7 +1985,7 @@ function endMatch(reason){
       if(reason==='objectives')G.winner=Math.abs(a-b)<0.01?-1:a>b?0:1;
       else G.winner=Math.abs(sp[0]-sp[1])<1?-1:sp[0]>sp[1]?0:1;
     }else G.winner=G.score[0]===G.score[1]?-1:G.score[0]>G.score[1]?0:1;
-  }else{const s=G.planes.slice().sort(rankSort);G.winner=s[0].team;}
+  }else{const s=pilots().sort(rankSort);G.winner=s[0].team;}
   input.lmb=input.rmb=false;
 }
 const rankSort=(a,b)=>b.kills-a.kills||b.score-a.score;
@@ -1743,14 +2001,36 @@ function calcRewards(p,bonus,part,D,lv){
 // pay out the current match exactly once (results screen, or restarting from the pause menu)
 function payout(){
   if(G.paid)return G.paid;const p=player,D=DIFF[G.diff];let win=false,place=0;
-  if(G.left){}else if(isTeam())win=G.winner===0;else{const s=G.planes.slice().sort(rankSort);place=s.indexOf(p);win=place===0;}
+  if(G.left){}else if(isTeam())win=G.winner===0;else{const s=pilots().sort(rankSort);place=s.indexOf(p);win=place===0;}
   const bonus=G.left?0:isTeam()?(win?1:G.winner===-1?0.4:0):(place===0?1:place<3?0.5:0);
   const part=G.left?clamp(G.t/G.total,0,1):1; // participation pay scales with time flown when leaving early
   const oldLv=pilotLevel(),R=calcRewards(p,bonus,part,D,oldLv),S=save.stats;
+  const ex=matchExtras(p,win,R);R.rp+=ex.rp;R.cr+=ex.cr;R.extras=ex.lines;
   save.rp+=R.rp;save.cr+=R.cr;save.xp+=R.xp;S.matches++;if(win)S.wins++;S.kills+=p.kills;
   S.deaths+=p.deaths;S.assists+=p.assists;S.gkills+=p.gkills;S.best=Math.max(S.best,p.score);S.time+=Math.round(G.t);persist();
+  const st0=stars(oldLv),st1=stars(pilotLevel());if(st1>st0){save.cr+=2000*(st1-st0);R.extras.push(['Prestige star ★'+st1,0,2000*(st1-st0)]);persist();}
   return G.paid=Object.assign(R,{win,place,bonus,oldLv,lvUp:pilotLevel()>oldLv});
 }
+// ---- daily challenges (3 a day, seeded by date) and a first-win-of-the-day bonus
+const DAILY=[
+  {id:'kills',n:8,text:'Shoot down 8 aircraft',f:p=>p.kills},{id:'ir',n:4,text:'Get 4 kills with IR missiles',f:p=>p.kc.irm||0},
+  {id:'rdm',n:3,text:'Get 3 kills with radar missiles',f:p=>p.kc.rdm||0},{id:'gun',n:6,text:'Get 6 gun kills',f:p=>p.kc.gun||0},
+  {id:'gnd',n:12,text:'Destroy 12 ground targets',f:p=>p.gkills},{id:'aa',n:3,text:'Destroy 3 AA guns or SAM sites',f:p=>p.kAA},
+  {id:'win',n:2,text:'Win 2 matches',f:(p,w)=>w?1:0},{id:'assist',n:6,text:'Earn 6 assists',f:p=>p.assists},
+  {id:'strike',n:1,text:'Win a Ground Strike match',f:(p,w)=>w&&G.mode==='strike'?1:0},{id:'ace',n:1,text:'Shoot down an enemy ace',f:()=>G.aceKilled?1:0}];
+const DAILY_RP=600,DAILY_CR=900;
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+function getDaily(){const t=today();if(!save.daily||save.daily.date!==t){const r=mulberry32(hashStr('ab'+t)),ids=DAILY.map(d=>d.id);for(let i=ids.length-1;i>0;i--){const j=(r()*(i+1))|0;[ids[i],ids[j]]=[ids[j],ids[i]];}
+  save.daily={date:t,tasks:ids.slice(0,3).map(id=>({id,p:0,done:false})),fw:false};}return save.daily;}
+function matchExtras(p,win,R){const ex={rp:0,cr:0,lines:[]};
+  if(G.aceKilled){ex.rp+=300;ex.cr+=400;ex.lines.push(['Ace bounty',300,400]);save.stats.aces=(save.stats.aces||0)+1;save.cos.own.acehunter=true;}
+  const dl=getDaily();
+  if(win&&!dl.fw){dl.fw=true;const r=Math.max(400,Math.round(R.rp*0.5)),c=Math.max(600,Math.round(R.cr*0.5));ex.rp+=r;ex.cr+=c;ex.lines.push(['First win of the day',r,c]);}
+  for(const t of dl.tasks){if(t.done)continue;const d=DAILY.find(x=>x.id===t.id);if(!d)continue;t.p=Math.min(d.n,t.p+(d.f(p,win)||0));
+    if(t.p>=d.n){t.done=true;ex.rp+=DAILY_RP;ex.cr+=DAILY_CR;ex.lines.push(['Daily: '+d.text,DAILY_RP,DAILY_CR]);}}
+  return ex;}
+function dailyHTML(){const dl=getDaily();return dl.tasks.map(t=>{const d=DAILY.find(x=>x.id===t.id);if(!d)return '';return `<div class="bd" style="margin-bottom:6px"><span style="min-width:220px">${t.done?'✔ ':''}<b>${d.text}</b></span><div class="pbar"><i style="width:${t.p/d.n*100}%;background:var(--${t.done?'green':'accent'})"></i></div><span>${t.p} / ${d.n}</span><span><b class="rp">+${DAILY_RP}</b> / <b class="cr">+${DAILY_CR}</b></span></div>`;}).join('')+
+  `<p class="note">${dl.fw?'First win of the day: claimed ✔ — new challenges tomorrow.':'<b style="color:var(--accent2)">First win of the day:</b> +50% of that match\'s rewards (at least +400 RP / +600 CR).'}</p>`;}
 function nextGoal(){
   // the next aircraft to research or buy: prefer the selected plane's line, then the cheapest
   const cur=PLANES[save.selected],c=PLANE_LIST.filter(p=>{const s=planeStatus(p);return s==='avail'||s==='res';});
@@ -1768,9 +2048,10 @@ function showResults(){
   else{title=win?'1ST PLACE':`#${place+1} PLACE`;sub=`${p.kills} kills of ${G.target} to win`;}
   const rp=R.rp,cr=R.cr,xp=R.xp,lvUp=R.lvUp;
   const bd=(k,lbl)=>{const a=Math.round(R.r[k]),b=Math.round(R.c[k]);return a||b?`<span>${lbl} <b class="rp">${fmt(a)}</b> / <b class="cr">${fmt(b)}</b></span>`:'';};
+  const exl=(R.extras||[]).map(e=>`<span>${e[0]} <b class="rp">${fmt(e[1])}</b> / <b class="cr">${fmt(e[2])}</b></span>`).join(' · ');
   const breakdown=[bd('base',G.left?'Flight time':'Flight'),bd('kill',`Kills ×${p.kills}`),bd('assist',`Assists ×${p.assists}`),bd('ground',`Ground ×${p.gkills}`),bd('win',G.left?'Win':isTeam()?(win?'Victory':'Draw'):(place===0?'1st place':'Top 3'))].filter(Boolean).join(' · ');
   const ng=nextGoal(),lvNow=pilotLevel(),xpF=clamp((save.xp-lvXp(lvNow))/(lvXp(lvNow+1)-lvXp(lvNow)),0,1);
-  const rows=G.planes.slice().sort((a,b)=>isTeam()?(a.team-b.team)||(b.score-a.score):rankSort(a,b));
+  const rows=pilots().sort((a,b)=>isTeam()?(a.team-b.team)||(b.score-a.score):rankSort(a,b));
   const tc=t=>!isTeam()?'':t===0?'color:var(--blue)':'color:var(--red)';
   document.getElementById('res-box').innerHTML=`
     <p class="res-title" style="color:${G.left?'var(--text)':win?'var(--accent)':G.winner===-1?'var(--text)':'var(--red)'}">${title}</p>
@@ -1779,10 +2060,10 @@ function showResults(){
       <div><small>RESEARCH</small><b class="rp">+${fmt(rp)}</b></div>
       <div><small>CREDITS</small><b class="cr">+${fmt(cr)}</b></div>
       <div><small>PILOT XP</small><b>+${fmt(xp)}</b></div>
-      <div><small>PILOT LEVEL</small><b>${pilotLevel()}${lvUp?' <span style="color:var(--green);font-size:13px">LEVEL UP</span>':''}</b><div class="pbar" style="margin-top:6px"><i style="width:${xpF*100}%;background:var(--text)"></i></div></div>
+      <div><small>${rankName(pilotLevel()).toUpperCase()}</small><b>${pilotLevel()}${stars(pilotLevel())?' ★'+stars(pilotLevel()):''}${lvUp?' <span style="color:var(--green);font-size:13px">LEVEL UP</span>':''}</b><div class="pbar" style="margin-top:6px"><i style="width:${xpF*100}%;background:var(--text)"></i></div></div>
     </div>
     <div class="bd"><small>REWARD BREAKDOWN (<span class="rp">RP</span> / <span class="cr">CR</span>)</small>${breakdown}
-      <span class="note">${DIFF[G.diff].name} ×${R.mul.toFixed(2)} on performance &amp; win${R.lb>1?` · pilot level +${Math.round((R.lb-1)*100)}% on everything`:''}</span></div>
+      ${exl?`<span style="width:100%;color:var(--accent2)">BONUSES: ${exl}</span>`:''}<span class="note">${DIFF[G.diff].name} ×${R.mul.toFixed(2)} on performance &amp; win${R.lb>1?` · pilot level +${Math.round((R.lb-1)*100)}% on everything`:''}</span></div>
     ${ng?`<div class="bd"><small>NEXT ${ng.buy?'PURCHASE':'RESEARCH'}</small><span><b>${ng.p.name}</b> · Tier ${ROMAN[ng.p.tier]}</span>
       <div class="pbar"><i style="width:${ng.f*100}%;background:var(--${ng.buy?'cr':'rp'})"></i></div>
       <span class="${ng.buy?'cr':'rp'}">${ng.f>=1?`Ready — ${ng.buy?'buy':'research'} it in the Tech Tree!`:`${fmt(ng.have)} / ${fmt(ng.need)} ${ng.buy?'CR':'RP'}`}</span></div>`:''}
@@ -1848,6 +2129,8 @@ function render(){
     ctx.strokeStyle='#e9ecef';ctx.lineWidth=r?1.4:2;ctx.beginPath();ctx.moveTo(-L,0);ctx.lineTo(L,0);ctx.stroke();
     if(!r){ctx.strokeStyle='#9aa0a6';ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(-L+1,-2.4);ctx.lineTo(-L+1,2.4);ctx.moveTo(L*0.35,-1.6);ctx.lineTo(L*0.35,1.6);ctx.stroke();ctx.fillStyle='#555';ctx.fillRect(L-1,-0.9,1.5,1.8);}
     ctx.globalCompositeOperation='lighter';const fs=r?10:15+Math.random()*5;ctx.drawImage(SPR.glowY,-L-fs/2,-fs/2,fs,fs);ctx.drawImage(SPR.glowW,-L-3,-3,6,6);ctx.restore();}
+  // laser beams
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';for(const b of G.beams){ctx.strokeStyle=`rgba(140,230,255,${b.t*4})`;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(b.x1,b.y1);ctx.lineTo(b.x2,b.y2);ctx.stroke();ctx.strokeStyle=`rgba(255,255,255,${b.t*4})`;ctx.lineWidth=1.4;ctx.stroke();}ctx.restore();
   // wrecks
   for(const w of G.wrecks){const s=1-w.t/w.T*0.5;ctx.save();ctx.translate(w.x,w.y);ctx.rotate(w.a);ctx.scale(s,s);ctx.globalAlpha=0.9;drawPlane(ctx,w.def,{c1:'#3a3a38',c2:'#222',pat:'solid'},{});ctx.restore();ctx.globalAlpha=1;}
   // planes
@@ -1868,9 +2151,14 @@ function render(){
   ctx.globalAlpha=1;
   // color grade: warm sun from the upper left, cool shaded corners
   if(!GRADE||GRADE.width!==Math.round(CW/2)||GRADE.height!==Math.round(CH/2))makeGrade();ctx.drawImage(GRADE,0,0,CW,CH);
+  if(G.tod!=='day'){if(!TOD||TOD.k!==G.tod+CW+'x'+CH)makeTod();ctx.drawImage(TOD,0,0,CW,CH);}
   drawHUD();
 }
-const LIGHT_A=-2.35;let GRADE=null;
+const LIGHT_A=-2.35;let GRADE=null,TOD=null;
+// dusk: warm, dim tint; night: dark with a pool of light around your aircraft (screen centre)
+function makeTod(){TOD=document.createElement('canvas');const w=TOD.width=Math.round(CW/2),h=TOD.height=Math.round(CH/2),g=TOD.getContext('2d');TOD.k=G.tod+CW+'x'+CH;
+  if(G.tod==='dusk'){g.fillStyle='rgba(70,30,60,0.28)';g.fillRect(0,0,w,h);const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'rgba(255,140,60,0.18)');gr.addColorStop(1,'rgba(20,10,40,0.25)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
+  else{const gr=g.createRadialGradient(w/2,h/2,Math.min(w,h)*0.12,w/2,h/2,Math.max(w,h)*0.62);gr.addColorStop(0,'rgba(5,10,30,0.18)');gr.addColorStop(1,'rgba(3,6,20,0.72)');g.fillStyle=gr;g.fillRect(0,0,w,h);}}
 function makeGrade(){GRADE=document.createElement('canvas');const w=GRADE.width=Math.round(CW/2),h=GRADE.height=Math.round(CH/2),g=GRADE.getContext('2d');
   let gr=g.createRadialGradient(w*0.1,h*0.05,0,w*0.1,h*0.05,Math.max(w,h)*0.9);gr.addColorStop(0,'rgba(255,214,150,0.13)');gr.addColorStop(1,'rgba(255,214,150,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);
   gr=g.createRadialGradient(w/2,h/2,Math.min(w,h)*0.45,w/2,h/2,Math.max(w,h)*0.75);gr.addColorStop(0,'rgba(5,15,25,0)');gr.addColorStop(1,'rgba(5,15,25,0.38)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
@@ -1939,7 +2227,7 @@ function drawHUD(){
   // tags & off-screen markers
   for(const q of G.planes){if(!q.alive||q===p)continue;const s=w2s(q.x,q.y),col=relColor(q.team),host=q.team!==p.team;
     if(s.x>-20&&s.x<CW+20&&s.y>-20&&s.y<CH+20){
-      txt(q.name,s.x,s.y-30,11,col,'center');txt(q.def.name,s.x,s.y-19,9,'rgba(255,255,255,0.55)','center',400);
+      txt(q.ace?'★ '+q.name+' · ACE':q.name,s.x,s.y-30,11,q.ace?'#ffd700':col,'center');txt(q.def.name,s.x,s.y-19,9,'rgba(255,255,255,0.55)','center',400);
       if(host){ctx.fillStyle='rgba(0,0,0,0.5)';ctx.fillRect(s.x-16,s.y-15,32,3);ctx.fillStyle=col;ctx.fillRect(s.x-16,s.y-15,32*clamp(q.hp/q.st.hp,0,1),3);}
     }else if(Math.hypot(q.x-p.x,q.y-p.y)<3500){
       const a=Math.atan2(s.y-CH/2,s.x-CW/2),ex=clamp(CW/2+Math.cos(a)*CW,26,CW-26),ey=clamp(CH/2+Math.sin(a)*CH,26,CH-26);
@@ -2009,8 +2297,9 @@ function drawHUD(){
   drawTopBar();drawFeed();drawMinimap();
   // messages
   G.msgs.forEach((m,i)=>{const a=clamp((2.6-(G.t-m.t))/0.5,0,1);ctx.globalAlpha=a;txt(m.text,CW/2,CH*0.2+i*24,17,m.col,'center',700);ctx.globalAlpha=1;});
-  if(!p.alive&&!G.over){panel(CW/2-190,CH*0.62,380,74);const k=G.killer;txt('SHOT DOWN',CW/2,CH*0.62+30,22,'#ff5b4f','center',700);
-    txt((k?`by ${k.name}${k.def?' · '+k.def.name:''}  —  `:'')+`respawn in ${Math.max(0,p.respawn).toFixed(1)}`,CW/2,CH*0.62+56,13,'#cfd8e0','center',400);}
+  if(!p.alive&&!G.over){const kw=G.killW,tip=deathTip(kw),pw=Math.min(CW-20,Math.max(380,tip.length*6.4+40));panel(CW/2-pw/2,CH*0.62,pw,kw?112:74);const k=G.killer;txt('SHOT DOWN',CW/2,CH*0.62+30,22,'#ff5b4f','center',700);
+    txt((k?`by ${k.name}${k.def?' · '+k.def.name:''}  —  `:'')+`respawn in ${Math.max(0,p.respawn).toFixed(1)}`,CW/2,CH*0.62+56,13,'#cfd8e0','center',400);
+    if(kw){txt(weaponLabel(kw),CW/2,CH*0.62+78,13,'#ffd08a','center',700);txt(tip,CW/2,CH*0.62+98,12,'rgba(255,255,255,0.7)','center',400);}}
   if(G.over){ctx.fillStyle='rgba(5,8,12,0.35)';ctx.fillRect(0,0,CW,CH);const win=isTeam()?G.winner===0:G.winner===p.team;
     txt(isTeam()?(G.winner===-1?'DRAW':win?'VICTORY':'DEFEAT'):(win?'YOU WIN':'MATCH OVER'),CW/2,CH/2,56,win?'#f2a531':'#ff5b4f','center',700);}
   if(!G.over){drawHelp();drawTut();drawBanner();}
@@ -2031,7 +2320,9 @@ function drawCockpit(p){
   const tag=(s,tx,col)=>{ctx.font='700 10px Bahnschrift,sans-serif';const tw=ctx.measureText(s).width+10;ctx.fillStyle=col.replace('1)','0.16)');ctx.fillRect(tx,y+110,tw,16);txt(s,tx+5,y+122,10,col,'left',700);return tx+tw+5;};
   let tx=x+14;for(const k of ['eng','ctl','fuel'])tx=tag(k==='eng'?'ENG':k==='ctl'?'CTRL':'FUEL',tx,p.mods[k]?'rgba(255,91,79,1)':'rgba(125,255,168,1)');
   const rdy=p.mnvCd<=0&&!p.mnv;tx=tag(rdy?'R/V READY':`MANEUVER ${Math.max(0,p.mnvCd).toFixed(1)}s`,tx+6,rdy?'rgba(255,208,138,1)':'rgba(160,170,180,1)');
-  if(p.in.brake)tag('AIRBRAKE',tx,'rgba(159,208,255,1)');
+  if(p.def.laser){const r=(p.lzCd||0)<=0;tx=tag(r?'LASER READY':`LASER ${p.lzCd.toFixed(0)}s`,tx,r?'rgba(140,230,255,1)':'rgba(160,170,180,1)');}
+  if(p.in.brake)tx=tag('AIRBRAKE',tx,'rgba(159,208,255,1)');
+  if(p.def.drones){const n=G.planes.filter(q=>q.isDrone&&q.leader===p&&q.alive).length;txt(`DRONES ${n}/${p.def.drones} · ${p.droneMode==='defend'?'DEFEND (Z)':'ATTACK (G)'}`,x+w-14,y+24+16,10,'#9fe8ff','right',700);}
   // weapons strip: centered at the bottom, or stacked above the cockpit panel when the window is narrow
   const n=p.groups.length,sw=(n+1)*96+n*6;let bw=96,gx=CW/2-sw/2,gy=CH-62;
   if(gx<x+w+12||gx+sw>CW-200){bw=Math.min(96,(CW-232-n*6)/(n+1));gx=16;gy=y-56;}
@@ -2051,7 +2342,7 @@ function drawTopBar(){
       ctx.fillStyle='rgba(255,255,255,0.1)';ctx.fillRect(CW/2-150,34,100,8);ctx.fillRect(CW/2+50,34,100,8);ctx.fillStyle=TEAMC[0];ctx.fillRect(CW/2-150,34,100*a,8);ctx.fillStyle=TEAMC[1];ctx.fillRect(CW/2+150-100*b,34,100*b,8);
       txt(tstr,CW/2,40,16,'#fff','center',700);txt(`POINTS ${sp[0]}–${sp[1]} · KILLS ${G.score[0]}–${G.score[1]}`,CW/2,56,9,'rgba(255,255,255,0.5)','center',500);}
   }else{
-    const s2=G.planes.slice().sort(rankSort),lead=s2[0],rank=s2.indexOf(player)+1;panel(CW/2-150,10,300,54);
+    const s2=pilots().sort(rankSort),lead=s2[0],rank=s2.indexOf(player)+1;panel(CW/2-150,10,300,54);
     txt(tstr,CW/2,34,16,'#fff','center',700);txt(`YOU ${player.kills}  ·  RANK ${rank}/${s2.length}  ·  LEADER ${lead.kills}/${G.target}`,CW/2,54,10,'rgba(255,255,255,0.7)','center',500);
   }
 }
@@ -2060,7 +2351,7 @@ function drawFeed(){
   for(const f of G.feed.slice(-6)){const a=clamp((7-(G.t-f.t))/0.6,0,1);ctx.globalAlpha=a;
     if(f.sys){txt(f.text,x,y,12,f.col,'right',600);}
     else{ctx.font=`600 12px Bahnschrift,sans-serif`;const vw=ctx.measureText(f.v).width;txt(f.v,x,y,12,relColor(f.vt),'right');
-      const mid=f.k?'  ✕  ':'  crashed';txt(mid,x-vw,y,12,'rgba(255,255,255,0.6)','right',400);
+      const mid=f.k?(f.w?`  ✕ ${f.w} ✕  `:'  ✕  '):'  crashed';txt(mid,x-vw,y,12,'rgba(255,255,255,0.6)','right',400);
       if(f.k){const mw=ctx.measureText(mid).width;txt(f.k,x-vw-mw,y,12,relColor(f.kt),'right');}}
     y+=18;ctx.globalAlpha=1;}
 }
@@ -2069,7 +2360,7 @@ function drawMinimap(){
   ctx.save();ctx.beginPath();ctx.rect(x,y,S,S);ctx.clip();ctx.globalAlpha=0.55;ctx.drawImage(TERRAIN,x,y,S,S);ctx.globalAlpha=1;
   {const z=baseZone(player.team);ctx.strokeStyle='rgba(159,208,255,0.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+z.x*k,y+(z.y-z.r)*k);ctx.lineTo(x+(z.x+z.r)*k,y+z.y*k);ctx.lineTo(x+z.x*k,y+(z.y+z.r)*k);ctx.lineTo(x+(z.x-z.r)*k,y+z.y*k);ctx.closePath();ctx.stroke();}
   for(const g of G.ground){if(!g.alive)continue;ctx.fillStyle=relColor(g.team);const s=g.r>20?4:2;ctx.fillRect(x+g.x*k-s/2,y+g.y*k-s/2,s,s);}
-  for(const q of G.planes){if(!q.alive||q===player)continue;ctx.fillStyle=relColor(q.team);ctx.beginPath();ctx.arc(x+q.x*k,y+q.y*k,2.4,0,TAU);ctx.fill();}
+  for(const q of G.planes){if(!q.alive||q===player)continue;ctx.fillStyle=relColor(q.team);ctx.beginPath();ctx.arc(x+q.x*k,y+q.y*k,q.isDrone?1.6:2.4,0,TAU);ctx.fill();if(q.ace){ctx.strokeStyle='#ffd700';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x+q.x*k,y+q.y*k,5.5,0,TAU);ctx.stroke();}}
   {const D=player.desig;if(D&&D.alive){ctx.strokeStyle='#ffb347';ctx.lineWidth=1.6;const r=5+Math.sin(G.t*6);ctx.strokeRect(x+D.x*k-r,y+D.y*k-r,r*2,r*2);}
    const L=player.lockTgt;if(L&&L.alive&&L!==D){ctx.strokeStyle=player.locked?'#ff5b4f':'#ffd08a';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x+L.x*k,y+L.y*k,5,0,TAU);ctx.stroke();}
    if(player.alive){const R=radarRange(player,false);if(R>0&&hasRadar(player)){ctx.strokeStyle='rgba(255,179,71,0.18)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x+player.x*k,y+player.y*k,R*k,0,TAU);ctx.stroke();}}}
@@ -2078,7 +2369,7 @@ function drawMinimap(){
   ctx.restore();
 }
 function drawScoreboard(){
-  const rows=isTeam()?[0,1].map(t=>G.planes.filter(q=>q.team===t).sort((a,b)=>b.score-a.score)):[G.planes.slice().sort(rankSort)];
+  const rows=isTeam()?[0,1].map(t=>pilots().filter(q=>q.team===t).sort((a,b)=>b.score-a.score)):[pilots().sort(rankSort)];
   const cw=440,w=rows.length*cw+(rows.length-1)*20,maxR=Math.max(...rows.map(r=>r.length)),h=70+maxR*22;const x0=CW/2-w/2,y0=CH/2-h/2;
   panel(x0-16,y0-10,w+32,h+20);
   rows.forEach((list,ci)=>{const x=x0+ci*(cw+20);txt(isTeam()?(ci===0?'ALLIES':'ENEMIES'):'FREE-FOR-ALL',x,y0+20,13,isTeam()?TEAMC[ci]:'#ffd08a','left',700);
@@ -2111,7 +2402,7 @@ requestAnimationFrame(frame);
 const ui={tab:'hangar',ct:'load',treeSel:'p51',hl:-1};
 const $=s=>document.querySelector(s);
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('on'),1800);}
-function renderWallet(){$('#w-lv').textContent=pilotLevel();$('#w-rp').textContent=fmt(save.rp);$('#w-cr').textContent=fmt(save.cr);
+function renderWallet(){const lv=pilotLevel();$('#w-lv').textContent=lv+(stars(lv)?' ★'+stars(lv):'');$('#w-lv').title=rankName(lv);$('#w-rank').textContent=rankName(lv).toUpperCase()+' · LEVEL';$('#w-rp').textContent=fmt(save.rp);$('#w-cr').textContent=fmt(save.cr);
   // Tech Tree badge: how many aircraft can be researched or bought right now
   const n=PLANE_LIST.filter(p=>{const s=planeStatus(p);return s==='avail'&&save.rp>=p.rp||s==='res'&&save.cr>=p.cr;}).length;
   const b=$('nav button[data-tab="tree"]');if(b)b.innerHTML='Tech Tree'+(n?`<span class="badge" title="${n} aircraft ready to research or buy">${n}</span>`:'');}
@@ -2121,7 +2412,7 @@ function renderMenu(){
   renderWallet();
   if(ui.tab==='hangar')renderHangar();else if(ui.tab==='tree')renderTree();else renderPlay();
 }
-const MAXS={speed:540*1.35*2.8,turn:3.4,hp:2700,dps:900,accel:260};
+const MAXS={speed:660*1.35*2.8,turn:3.6,hp:3000,dps:900,accel:260};
 function statRows(def,st,base){
   const dps=def.gun.dmg*def.gun.rof,dpsU=dps*st.gunDmg*st.gunRof;
   const r=[
@@ -2140,7 +2431,7 @@ function renderHangar(){
   document.querySelectorAll('[data-mini]').forEach(c=>drawPlaneFit(c,PLANES[c.dataset.mini],getPaint(c.dataset.mini),{fill:0.9}));
   const def=PLANES[save.selected],st=buildStats(def,getUp(def.id));
   $('#h-tier').textContent=`TIER ${ROMAN[def.tier]} · ${ERAS[def.tier]} · ${def.nation}`;$('#h-name').textContent=def.name;$('#h-desc').innerHTML=`${def.role}<br><span class="perk"><b>${ROLES[def.cls].name}:</b> ${ROLES[def.cls].perk}</span>`;
-  $('#h-stats').innerHTML=statRows(def,st)+`<div class="stat"><span>Guns</span><em style="grid-column:2/4;text-align:left">${def.gun.name}</em></div><div class="stat"><span>Hardpoints</span><em style="grid-column:2/4;text-align:left">${def.pylons.length} stations${def.stealth?' · stealth airframe':''}</em></div>`;
+  $('#h-stats').innerHTML=statRows(def,st)+`<div class="stat"><span>Guns</span><em style="grid-column:2/4;text-align:left">${def.gun.name}</em></div><div class="stat"><span>Hardpoints</span><em style="grid-column:2/4;text-align:left">${def.pylons.length} stations${def.stealth?(def.stealth===2?' · deep-stealth airframe':' · stealth airframe'):''}</em></div>${techLine(def,true)}`;
   document.querySelectorAll('.ctabs button').forEach(b=>b.classList.toggle('on',b.dataset.ct===ui.ct));
   drawHangarPlane();
   const body=$('#ct-body');
@@ -2159,14 +2450,15 @@ function renderHangar(){
     body.innerHTML=UPS.map(u=>{const lv=up[u.k]||0,cost=upCost(def,lv),max=lv>=5;
       return `<div class="up"><div class="up-h"><b>${u.name}</b><span style="color:var(--muted);font-size:12px">Level ${lv} / 5</span></div><div class="pips">${[0,1,2,3,4].map(i=>`<i class="${i<lv?'on':''}"></i>`).join('')}</div>
         <p>${u.desc}</p><button class="btn small ${max?'':'primary'}" data-up="${u.k}" ${max||save.cr<cost?'disabled':''}>${max?'Maxed':`Upgrade — ${fmt(cost)} CR`}</button></div>`;}).join('')+
-      `<p class="note">Upgrades are per aircraft. A full set costs about 1.5× the aircraft's price. AI pilots' upgrades follow your own average level on the aircraft you fly — a bit lower on Easy, a bit higher on Hard.</p>`;
+      `<p class="note">Upgrades are per aircraft. A full set costs about 1.5× the aircraft's price. AI pilots only partly match you: about 60% of your average level on this aircraft (a little less on Easy, a little more on Hard), so every level you buy is a real edge.</p>`;
   }else{
     const pt=getPaint(def.id),lv=pilotLevel();
     body.innerHTML=`<h3>Primary color</h3><div class="sw">${COLORS.map(c=>`<button style="background:${c}" class="${pt.c1===c?'on':''}" data-c1="${c}" title="${c}"></button>`).join('')}</div>
       <h3>Secondary color</h3><div class="sw">${COLORS.map(c=>`<button style="background:${c}" class="${pt.c2===c?'on':''}" data-c2="${c}" title="${c}"></button>`).join('')}</div>
-      <h3>Pattern</h3><div class="pats">${PATTERNS.map(p=>`<button class="btn small ${pt.pat===p.id?'on':''}" data-pat="${p.id}" ${lv<p.lv?'disabled':''}>${p.name}${lv<p.lv?` · Lv ${p.lv}`:''}</button>`).join('')}</div>
+      <h3>Pattern</h3><div class="pats">${PATTERNS.map(p=>!cosOwned(p.id)?`<button class="btn small" data-buycos="${p.id}" ${save.cr<p.cr?'disabled':''}>${p.name} · Buy ${fmt(p.cr)} CR</button>`:`<button class="btn small ${pt.pat===p.id?'on':''}" data-pat="${p.id}" ${lv<p.lv?'disabled':''}>${p.name}${lv<p.lv?` · Lv ${p.lv}`:''}</button>`).join('')}</div>
+      <h3 style="margin-top:14px">Decal &amp; nose art</h3><div class="pats"><button class="btn small ${!pt.decal?'on':''}" data-decal="none">None</button>${DECALS.map(d=>cosOwned(d.id)?`<button class="btn small ${pt.decal===d.id?'on':''}" data-decal="${d.id}">${d.name}</button>`:d.cr?`<button class="btn small" data-buycos="${d.id}" ${save.cr<d.cr?'disabled':''}>${d.name} · Buy ${fmt(d.cr)} CR</button>`:`<button class="btn small" disabled title="${d.how}">${d.name} · ${d.how}</button>`).join('')}</div>
       <div class="row" style="margin-top:14px"><button class="btn small" data-paintreset="1">Factory finish</button></div>
-      <p class="note">Patterns unlock as your pilot level rises. Team roundels are added automatically in battle.</p>`;
+      <p class="note">Patterns unlock as your pilot level rises. Bought camos and decals are yours on every aircraft. Team roundels are added automatically in battle.</p>`;
   }
 }
 function drawHangarPlane(){const def=PLANES[save.selected];drawPlaneFit($('#h-canvas'),def,getPaint(def.id),{up:true,stores:getLoad(def.id),marks:ui.ct==='load',hl:ui.hl,shadow:true,fill:0.82,mark:'#3a63b8'});}
@@ -2177,20 +2469,26 @@ function loadSummary(def,load){
     return `<div class="wsum"><div><span class="cat">${CAT_TAG[w.cat]}</span>${w.name}</div><span>×${c[k]} · ${d}</span></div>`;}).join('');
 }
 function renderTree(){
-  let h='<div></div>'+[1,2,3,4,5,6].map(t=>`<div class="thead"><b>${ROMAN[t]}</b><small>${ERAS[t]}</small></div>`).join('');
+  const TS=[...Array(MAXT).keys()].map(i=>i+1);
+  let h='<div class="thead"></div>'+TS.map(t=>`<div class="thead"><b>${ROMAN[t]}</b><small>${ERAS[t]}</small></div>`).join('');
   BRANCHES.forEach((b,bi)=>{
     h+=`<div class="bl"><b>${b.name.toUpperCase()}</b><small>${b.desc}</small></div>`;
-    for(let t=1;t<=6;t++){const p=PLANE_LIST.find(q=>q.branch===bi&&q.tier===t);
-      if(!p){h+='<div></div>';continue;}
-      const st=planeStatus(p);const lit=p.prev&&save.owned[p.prev];
+    for(const t of TS){const ps=PLANE_LIST.filter(q=>q.branch===bi&&q.tier===t);
+      if(!ps.length){h+='<div></div>';continue;}
+      const first=!PLANE_LIST.some(q=>q.branch===bi&&q.tier<t),lit=ps.some(p=>p.prevs.some(id=>save.owned[id]));
+      h+=`<div class="cell ${first?'first':''} ${lit?'lit':''}">`;
+      for(const p of ps){const st=planeStatus(p);
       const label=st==='owned'?'Owned':st==='res'?`Buy — ${fmt(p.cr)} CR`:st==='avail'?`Research — ${fmt(p.rp)} RP`:`Locked — ${fmt(p.rp)} RP`;
-      h+=`<div class="cell ${t===1?'first':''} ${lit?'lit':''}"><button class="card ${st} ${ui.treeSel===p.id?'sel':''}" data-tree="${p.id}"><canvas data-tmini="${p.id}"></canvas><b>${p.name}</b><small>${label}</small></button></div>`;}
+      h+=`<button class="card ${st} ${ui.treeSel===p.id?'sel':''}" data-tree="${p.id}"><span class="alt">${p.nation.replace(' (concept)','').toUpperCase()}</span><canvas data-tmini="${p.id}"></canvas><b>${p.name}</b><small>${label}</small></button>`;}
+      h+='</div>';}
   });
   $('#tree').innerHTML=h;
   document.querySelectorAll('[data-tmini]').forEach(c=>drawPlaneFit(c,PLANES[c.dataset.tmini],getPaint(c.dataset.tmini),{fill:0.92}));
   renderTreeDetail();
 }
-function planeStatus(p){if(save.owned[p.id])return 'owned';if(save.researched[p.id])return 'res';if(!p.prev||save.owned[p.prev])return 'avail';return 'locked';}
+function techLine(p,stat){const t=[];if(p.drones)t.push(`${p.drones} loyal-wingman drone${p.drones>1?'s':''} (G attack my target · Z defend me)`);if(p.laser)t.push('laser point defence: shoots down one incoming missile every 7 s');if(p.stealth===2)t.push('deep stealth: enemy lock range −50%, lock time ×2');if(p.heli)t.push('hovers: throttle to 0 to stop');
+  if(!t.length)return '';return stat?`<div class="stat"><span>Tech</span><em style="grid-column:2/4;text-align:left">${t.join(' · ')}</em></div>`:`<div class="kv"><span>Tech</span><b style="text-align:right">${t.join('<br>')}</b></div>`;}
+function planeStatus(p){if(save.owned[p.id])return 'owned';if(save.researched[p.id])return 'res';if(prereqOK(p))return 'avail';return 'locked';}
 function renderTreeDetail(){
   const p=PLANES[ui.treeSel],st=planeStatus(p),el=$('#tree-detail');
   const counts={};p.pylons.forEach(py=>[...py.allow].forEach(l=>counts[l]=(counts[l]||0)+1));
@@ -2198,10 +2496,10 @@ function renderTreeDetail(){
   if(st==='owned')act=`<button class="btn primary" data-fly="${p.id}">${save.selected===p.id?'Selected — go to Hangar':'Fly this aircraft'}</button>`;
   else if(st==='res')act=`<button class="btn primary" data-buy="${p.id}" ${save.cr<p.cr?'disabled':''}>Purchase — ${fmt(p.cr)} CR</button>${save.cr<p.cr?`<p class="note">You need ${fmt(p.cr-save.cr)} more credits.</p>`:''}`;
   else if(st==='avail')act=`<button class="btn primary" data-research="${p.id}" ${save.rp<p.rp?'disabled':''}>Research — ${fmt(p.rp)} RP</button>${save.rp<p.rp?`<p class="note">You need ${fmt(p.rp-save.rp)} more research points. Earn RP by playing matches.</p>`:''}`;
-  else act=`<button class="btn" disabled>Locked</button><p class="note">Own the ${PLANES[p.prev].name} to research this aircraft.</p>`;
+  else act=`<button class="btn" disabled>Locked</button><p class="note">${p.prevs.length?`Own the ${p.prevs.map(id=>PLANES[id].name).join(' or the ')} to research this aircraft.`:`Own any Tier ${ROMAN[p.tier-1]} aircraft to open this line.`}</p>`;
   el.innerHTML=`<span class="tierbadge">TIER ${ROMAN[p.tier]} · ${ERAS[p.tier]}</span><h2>${p.name}</h2><p class="note" style="margin:0">${p.role}</p><canvas id="td-canvas"></canvas>
     <div class="kv"><span>Nation</span><b>${p.nation}</b></div><div class="kv"><span>Line</span><b>${BRANCHES[p.branch].name}</b></div><div class="kv"><span>Role</span><b>${ROLES[p.cls].name}</b></div><p class="perk">${ROLES[p.cls].perk}</p>
-    <div class="kv"><span>Guns</span><b>${p.gun.name}</b></div><div class="kv"><span>Hardpoints</span><b>${p.pylons.length}${p.stealth?' · stealth':''}</b></div>
+    <div class="kv"><span>Guns</span><b>${p.gun.name}</b></div><div class="kv"><span>Hardpoints</span><b>${p.pylons.length}${p.stealth?(p.stealth===2?' · deep stealth':' · stealth'):''}</b></div>${techLine(p)}
     <div class="kv"><span>Stations accept</span><b style="text-align:right">${Object.keys(counts).map(l=>`${LETTER_NAME[l]} ${counts[l]}`).join(', ')}</b></div>
     <div class="kv"><span>Cost</span><b><span class="rp">${fmt(p.rp)} RP</span> · <span class="cr">${fmt(p.cr)} CR</span></b></div>
     <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">${statRows(p,buildStats(p,{}))}</div>${act}`;
@@ -2238,7 +2536,8 @@ function renderPlay(){
   const st=save.stats,lv=pilotLevel(),nx=lvXp(lv+1),pat=PATTERNS.find(p=>p.lv>lv);
   $('#career').innerHTML=[['Matches',fmt(st.matches)],['Wins',`${fmt(st.wins)}${st.matches?` <small style="display:inline;letter-spacing:0">(${Math.round(st.wins/st.matches*100)}%)</small>`:''}`],['Kills',fmt(st.kills)],['K / D',st.deaths?(st.kills/st.deaths).toFixed(2):'—'],
     ['Assists',fmt(st.assists)],['Ground kills',fmt(st.gkills)],['Best score',fmt(st.best)],['Time flown',`${Math.floor(st.time/3600)}h ${Math.floor(st.time%3600/60)}m`]].map(c=>`<div><small>${c[0].toUpperCase()}</small><b>${c[1]}</b></div>`).join('');
-  $('#career-note').innerHTML=`Pilot level ${lv} · ${fmt(save.xp)} / ${fmt(nx)} XP to level ${lv+1}. Each level above 1 adds <b>+2% RP and CR</b> to every match (now +${Math.round(lvBonus(lv)*100)}%, max +20%)${pat?` · next paint pattern (${pat.name}) at level ${pat.lv}`:''}.`;
+  $('#daily').innerHTML=dailyHTML();
+  $('#career-note').innerHTML=`<b>${rankName(lv)}</b>${stars(lv)?' ★'+stars(lv):''} · aces downed ${st.aces||0} · Pilot level ${lv} · ${fmt(save.xp)} / ${fmt(nx)} XP to level ${lv+1}. Each level above 1 adds <b>+2% RP and CR</b> to every match (now +${Math.round(lvBonus(lv)*100)}%, max +20%; past level ${MAXLV} every 5 levels adds a prestige star: +1% more and 2,000 CR)${pat?` · next paint pattern (${pat.name}) at level ${pat.lv}`:''}.`;
 }
 // ---- menu events
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ui.tab=b.dataset.tab;SFX.play('ui');renderMenu();});
@@ -2251,6 +2550,8 @@ document.addEventListener('click',e=>{
   if(d.auto){const def=PLANES[save.selected];save.loadouts[def.id]=d.auto==='clear'?def.pylons.map(()=>null):autoLoad(def,d.auto,false);persist();if(ui.tab==='play'){renderPlay();toast(d.auto==='strike'?'Strike loadout fitted':'Air-to-air loadout fitted');}else renderHangar();return;}
   if(d.up){const def=PLANES[save.selected],up=getUp(def.id),cost=upCost(def,up[d.up]||0);if(save.cr>=cost&&(up[d.up]||0)<5){save.cr-=cost;up[d.up]=(up[d.up]||0)+1;persist();SFX.init();SFX.play('buy');renderWallet();renderHangar();}return;}
   if(d.c1||d.c2||d.pat){const id=save.selected,pt=save.paint[id]=save.paint[id]||{};if(d.c1)pt.c1=d.c1;if(d.c2)pt.c2=d.c2;if(d.pat)pt.pat=d.pat;persist();renderHangar();return;}
+  if(d.buycos){const it=PATTERNS.find(x=>x.id===d.buycos)||DECALS.find(x=>x.id===d.buycos);if(it&&it.cr&&save.cr>=it.cr&&!save.cos.own[it.id]){save.cr-=it.cr;save.cos.own[it.id]=true;persist();SFX.init();SFX.play('buy');toast(it.name+' unlocked');renderWallet();renderHangar();}return;}
+  if(d.decal){const id=save.selected,pt=save.paint[id]=save.paint[id]||{};if(d.decal==='none')delete pt.decal;else if(cosOwned(d.decal))pt.decal=d.decal;persist();renderHangar();return;}
   if(d.paintreset){delete save.paint[save.selected];persist();renderHangar();return;}
   if(d.tree){ui.treeSel=d.tree;renderTree();return;}
   if(d.research){const p=PLANES[d.research];if(save.rp>=p.rp&&planeStatus(p)==='avail'){save.rp-=p.rp;save.researched[p.id]=true;persist();SFX.init();SFX.play('buy');toast(`${p.name} researched`);renderWallet();renderTree();}return;}
@@ -2300,15 +2601,13 @@ document.getElementById('dev').addEventListener('click',e=>{const k=e.target.dat
   if(k==='cr'){save.cr+=100000;toast('+100,000 CR');}
   if(k==='rp'){save.rp+=100000;toast('+100,000 RP');}
   persist();renderMenu();});/*/DEV*/
-/*AUTOUPDATE*/ // hosted copy checks for a newer version every 2 min and applies it next time you're on the menu (saves are kept)
+/*AUTOUPDATE*/ // hosted copy checks for a newer VERSION every 2 min and offers a Reload button on the menu (never reloads by itself; saves are kept)
 (()=>{if(!location.protocol.startsWith('http')||(['localhost','127.0.0.1'].includes(location.hostname)&&!new URLSearchParams(location.search).has('au')))return;
-  const h=t=>{let x=0;for(let i=0;i<t.length;i++)x=(x*31+t.charCodeAt(i))|0;return x;};
   const get=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).catch(()=>null);
-  const onMenu=()=>document.getElementById('menu').classList.contains('on');
-  let base=null,pending=false;get().then(t=>{if(t)base=h(t);});
-  window.__abUpdate=async()=>{if(pending){if(onMenu())location.reload();return;}const t=await get();
-    if(t&&base!==null&&h(t)!==base){pending=true;toast('New version downloaded: it loads when you are back on the menu');if(onMenu())setTimeout(()=>location.reload(),1500);}};
-  setInterval(window.__abUpdate,120000);setInterval(()=>{if(pending&&onMenu())location.reload();},3000);})();
+  let shown=false;
+  window.__abUpdate=async()=>{if(shown)return;const t=await get();const m=t&&/const VERSION='([^']+)'/.exec(t);
+    if(m&&m[1]!==VERSION){shown=true;const b=document.getElementById('upd-btn');b.style.display='';b.textContent='New version '+m[1]+' — Reload';b.onclick=()=>location.reload();toast('A new version is ready: press Reload on the menu when convenient');}};
+  setInterval(window.__abUpdate,120000);})();
 /*/AUTOUPDATE*/
 const gifted=loadSave()==='gift2k';SFX.vol=clamp(+save.settings.vol||0,0,1);
 $('#mute-btn').textContent='Sound: '+(save.settings.mute?'Off':'On');
