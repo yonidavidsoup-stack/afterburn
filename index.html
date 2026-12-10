@@ -303,7 +303,7 @@ nav button .badge{display:inline-block;min-width:16px;margin-left:6px;padding:0 
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()}}; // PORTAL-HOOK: no ads in the personal build
-const VERSION='3.2';
+const VERSION='3.3';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -923,6 +923,7 @@ function drawPlane(X,def,paint,o){
         X.drawImage(SPR.glowO,n.x-n.r*6,n.y-n.r*6,n.r*12,n.r*12);}}
     X.restore();
   }
+  if(o.stores&&!o.storesTop)drawStores(X,def,o.stores);
   X.fillStyle=paint.c1;X.fill(g.body);
   if(paint.pat&&paint.pat!=='solid'){X.save();X.clip(g.body);drawPattern(X,def,g,paint);X.restore();}
   if(paint.decal){X.save();X.clip(g.body);drawDecal(X,def,g,paint.decal);X.restore();}
@@ -937,7 +938,7 @@ function drawPlane(X,def,paint,o){
   if(o.mark){for(const sy of [-1,1]){X.beginPath();X.arc(g.mx,g.my*sy,g.mr,0,TAU);X.fillStyle=o.mark;X.fill();X.beginPath();X.arc(g.mx,g.my*sy,g.mr*0.42,0,TAU);X.fillStyle='#f4f4f4';X.fill();}}
   X.lineCap='round';X.strokeStyle=shade(paint.c1,-0.4);X.lineWidth=Math.max(1.3,g.w*0.2);
   for(const f of g.fins){X.beginPath();X.moveTo(f[0],f[1]);X.lineTo(f[2],f[3]);X.stroke();}
-  if(o.stores)drawStores(X,def,o.stores);
+  if(o.stores&&o.storesTop)drawStores(X,def,o.stores);
   const cp=g.cp;const cg=X.createLinearGradient(cp.x+cp.rx,-cp.ry,cp.x-cp.rx,cp.ry);
   cg.addColorStop(0,'#bfe3f7');cg.addColorStop(0.4,'#2c5170');cg.addColorStop(1,'#0a131c');
   X.fillStyle=cg;X.beginPath();X.ellipse(cp.x,0,cp.rx,cp.ry,0,0,TAU);X.fill();
@@ -981,7 +982,7 @@ function drawPlaneFit(cvs,def,paint,opt){
   const sc=Math.min(w*(opt.fill||0.86)/ext.x,h*(opt.fill||0.86)/ext.y);
   X.save();X.translate(w/2,h/2);X.scale(sc,sc);if(up)X.rotate(-Math.PI/2);
   if(opt.shadow){X.save();X.translate(-3,4);drawPlane(X,def,paint,{shadow:true});X.restore();}
-  drawPlane(X,def,paint,{stores:opt.stores,mark:opt.mark,light:up?-2.35+Math.PI/2:-2.35});
+  drawPlane(X,def,paint,{stores:opt.stores,storesTop:true,mark:opt.mark,light:up?-2.35+Math.PI/2:-2.35});
   if(opt.marks){
     def.pylons.forEach((py,i)=>{const pp=pylonPos(def,py.f);X.save();X.translate(pp.x,pp.y);X.rotate(up?Math.PI/2:0);
       const r=5.5/sc*1.6;X.beginPath();X.arc(0,0,r,0,TAU);X.fillStyle=opt.hl===i?'rgba(242,165,49,0.95)':'rgba(10,15,20,0.75)';X.fill();
@@ -2139,7 +2140,7 @@ function render(){
     if(p.mnv){const f=p.mnv.t/p.mnv.T;if(p.mnv.type==='roll')sy=Math.cos(f*TAU)*0.85+0.15*Math.sign(Math.cos(f*TAU)||1);else{const k=Math.sin(f*Math.PI);sx=1-k*0.55;sy=1+k*0.12;}}
     ctx.scale(sx*(p.mnv&&p.mnv.type==='flip'?1+Math.sin(p.mnv.t/p.mnv.T*Math.PI)*0.18:1),sy);
     if(p.inv>0)ctx.globalAlpha=0.55+0.45*Math.sin(G.t*20);
-    drawPlane(ctx,p.def,p.paint,{boost:p.boosting,throttle:p.in.throttle,stores:p.pyl.map(s=>s&&s.ammo>0?s.w:null),mark:isTeam()?TEAMC[p.team]:p.isPlayer?'#4fa8ff':'#c9483e',
+    drawPlane(ctx,p.def,p.paint,{boost:p.boosting,throttle:p.in.throttle,stores:p.pyl.map(s=>s&&s.ammo>0?s.w:null),storesTop:sy<0,mark:isTeam()?TEAMC[p.team]:p.isPlayer?'#4fa8ff':'#c9483e',
       light:LIGHT_A-p.a,t:G.t+p.id,lights:true,muz:p.muz>0});
     ctx.restore();ctx.globalAlpha=1;}
   drawParts(true,inView);
