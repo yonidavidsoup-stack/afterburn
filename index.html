@@ -348,6 +348,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
       <div class="opts">
         <div class="opt"><label>Volume</label><div class="rangeval" id="o-vol-v"></div><input type="range" id="o-vol" min="0" max="100"></div>
         <div class="opt"><label>Music</label><div class="seg" id="o-mus-on"><button data-v="1">On</button><button data-v="0">Off</button></div><div class="rangeval" id="o-mus-v"></div><input type="range" id="o-mus" min="0" max="100" aria-label="Music volume"></div>
+        <div class="opt"><label>Missile choice</label><div class="seg" id="o-simple"><button data-v="1">Simple: picks for you</button><button data-v="0">Manual</button></div></div>
         <div class="opt"><label>Auto-pause</label><div class="seg" id="o-ap"><button data-v="1">When window loses focus</button><button data-v="0">Off</button></div></div>
         <div class="opt"><label>Progress</label><button class="btn" id="reset-prog" style="width:100%">Reset all progress…</button></div>
       </div>
@@ -394,7 +395,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()},canReward:false,rewarded(ok,fail){if(fail)fail();}}; // PORTAL-HOOK: no ads in the personal build (canReward false hides every rewarded-ad button)
-const VERSION='4.1';
+const VERSION='4.2';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -2132,7 +2133,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyQ')cycleWeapon(-1);
   if(e.code==='KeyE')cycleWeapon(1);
   if(e.code==='KeyM')toggleMute();
-  if(/^Digit[1-9]$/.test(e.code)){const i=+e.code.slice(5)-1;if(i<player.groups.length&&i!==player.sel){player.sel=i;player.lockT=0;player.lockTgt=null;player.locked=false;SFX.play('ui');}}
+  if(/^Digit[1-9]$/.test(e.code)){const i=+e.code.slice(5)-1;if(i<player.groups.length)player.simpHold=8;if(i<player.groups.length&&i!==player.sel){player.sel=i;player.lockT=0;player.lockTgt=null;player.locked=false;SFX.play('ui');}}
   if(e.code==='KeyT')cycleTarget(1);
   if(e.code==='KeyY')cycleTarget(-1); // Shift is the afterburner, so "previous" gets its own key
   if(e.code==='KeyN')targetAttacker();
@@ -2205,10 +2206,26 @@ function touchInput(p,I,dt){
 }
 // HUD scale: on touch devices the HUD shrinks to fit small landscape phones (desktop stays 1:1)
 const hudScale=()=>TOUCH.on?clamp(Math.min(CW/1100,CH/620),0.55,1):1;
-function cycleWeapon(d){const p=player;if(!p||!p.groups.length)return;p.sel=(p.sel+d+p.groups.length)%p.groups.length;p.lockT=0;p.lockTgt=null;p.locked=false;SFX.play('ui');}
+// ---- simple weapons (default on): the jet picks the air-to-air missile that suits the range; Q / E step between "air" and each ground weapon
+const simpleOn=()=>save.settings.simple!==false&&!(G&&G.tut);
+function cycleWeapon(d){const p=player;if(!p||!p.groups.length)return;const n=p.groups.length,wasAir=W[p.groups[p.sel]]&&isAirW(W[p.groups[p.sel]]);
+  let j=(p.sel+d+n)%n;if(simpleOn()&&wasAir)for(let k=1;k<n&&isAirW(W[p.groups[j]]);k++)j=(j+d+n)%n;if(j===p.sel)return;p.sel=j;p.lockT=0;p.lockTgt=null;p.locked=false;SFX.play('ui');}
 // ---- target designation: T cycles targets in radar range (nearest / most-centered first); clicking the minimap picks one
 const isAirW=wd=>wd.cat==='irm'||wd.cat==='rdm';
 const isGndW=wd=>wd.cat==='agm'||wd.cat==='gbomb'||(wd.cat==='rocket'&&!!wd.guided);
+function simpleTick(p,dt){
+  p.simpHold=Math.max(0,(p.simpHold||0)-dt);if(!simpleOn()||!p.alive||p.simpHold>0)return;
+  const cur=W[p.groups[p.sel]];if(!cur||!isAirW(cur))return;
+  const t=p.desig&&p.desig.alive&&!p.desig.isGround?p.desig:p.lockTgt&&p.lockTgt.alive?p.lockTgt:tgtList(p,false)[0];if(!t)return;
+  const D=Math.sqrt(d2(t,p)),off=Math.abs(angDiff(p.a,Math.atan2(t.y-p.y,t.x-p.x)));if(p.locked||off>1.2)return;
+  let best=p.sel,bs=-1e9;
+  p.groups.forEach((w,i)=>{const wd=W[w];if(!isAirW(wd)||groupAmmo(p,w)<=0)return;
+    const can=lockOK(p,wd,t,Math.max(0.9,wd.cone*1.25))!==false;
+    // reachable beats unreachable; then heat seekers up close, radar missiles further out; weak quick-locks only at knife range
+    let v=can?100:wd.lockRange/1000;if(can){v+=wd.cat==='irm'?(D<950?12:0):(D<950?0:12);if(wd.quick)v+=D<380?14:-20;v-=wd.lockTime*2;}
+    if(i===p.sel)v+=5;if(v>bs){bs=v;best=i;}});
+  if(best!==p.sel){p.sel=best;p.lockT=0;p.locked=false;p.simpHold=0.8;}
+}
 const hasRadar=p=>p.def.tier>=4||p.groups.some(w=>W[w].cat==='rdm');
 function radarRange(p,gnd){
   if(gnd){let r=2200;for(const w of p.groups)if(isGndW(W[w]))r=Math.max(r,W[w].lockRange);return r*1.15;}
@@ -2344,7 +2361,7 @@ function controlRows(){
     ['V','Reverse (split-S) — 180° flip, costs speed'],
     ['Space','Fire guns — best at the pipper distance'],
     ['F','Fire selected weapon (hold for rocket salvos)'],
-    ['Q / E  or  1–9','Switch weapon'],
+    ['Q / E  or  1–9',simpleOn()?'Switch air / ground weapons':'Switch weapon'],
     ['T / Y','Next / previous target'],
     ['N','Target whoever is attacking you'],
     ['Click an enemy','Target it (in the world or on the minimap)'],
@@ -2355,7 +2372,7 @@ function controlRows(){
     ['Mouse','Steer — the jet turns toward your cursor'],
     ['Left click','Fire guns'],
     ['Right click / F','Fire selected weapon (hold for rocket salvos)'],
-    ['Q / E / wheel / 1–9','Switch weapon'],
+    ['Q / E / wheel / 1–9',simpleOn()?'Switch air / ground weapons':'Switch weapon'],
     ['T / Y','Next / previous target'],
     ['N','Target whoever is attacking you'],
     ['Middle click / minimap click','Target that enemy'],
@@ -2873,7 +2890,7 @@ function updPlane(p,dt){
   if(I.gun&&!p.overheat)firePods(p,dt);
   p.heat=Math.max(0,p.heat-dt*(I.gun&&!p.overheat?0.06:0.32));
   // secondary
-  p.secCd-=dt;updateLock(p,dt);
+  p.secCd-=dt;if(p.isPlayer)simpleTick(p,dt);updateLock(p,dt);
   if(I.sec&&p.secCd<=0&&p.groups.length)fireSecondary(p);
   p.cmCd-=dt;if(I.flare&&p.cm>0&&p.cmCd<=0)deployFlares(p);
 }
@@ -2977,7 +2994,8 @@ function spreadTgt(p,wd,prim){
   for(const g of G.ground){if(taken.has(g)||lockOK(p,wd,g,wd.cone*1.25)===false)continue;const dd=d2(g,prim);if(dd<bd){bd=dd;best=g;}}
   return best||prim;
 }
-function autoSwitch(p){for(let k=1;k<p.groups.length;k++){const j=(p.sel+k)%p.groups.length;if(groupAmmo(p,p.groups[j])>0){p.sel=j;p.lockT=0;return;}}}
+function autoSwitch(p){const air=W[p.groups[p.sel]]&&isAirW(W[p.groups[p.sel]]);if(p.isPlayer&&simpleOn()){const j=p.groups.findIndex(w=>isAirW(W[w])===air&&groupAmmo(p,w)>0);if(j>=0){p.sel=j;p.lockT=0;p.locked=false;return;}}
+  for(let k=1;k<p.groups.length;k++){const j=(p.sel+k)%p.groups.length;if(groupAmmo(p,p.groups[j])>0){p.sel=j;p.lockT=0;return;}}}
 const BDRAG_R=1.8; // drag of parachute-retarded bombs (vs 0.5 for slick bombs)
 function predictBomb(p,T,wd){T=T||1.2;const k=wd&&wd.retard?BDRAG_R:0.5,f=(1-Math.exp(-k*T))/k;return {x:p.x+p.vx*0.85*f,y:p.y+p.vy*0.85*f};}
 function deployFlares(p){
@@ -3857,7 +3875,10 @@ function drawHUD(){
       else if(t&&p.locked){const km=(Math.sqrt(d2(t,p))*0.000778).toFixed(1);st=wd.cat==='gbomb'?'IN ENVELOPE — RELEASE':'LOCK · '+km+' km · '+(wd.cat==='rdm'?(wd.active?'ACTIVE — FIRE & FORGET':'SEMI-ACTIVE — KEEP NOSE ON TARGET'):wd.cat==='irm'?'IR':'FIRE & FORGET');col=wd.cat==='gbomb'?'#5bd38b':'#ff5b4f';}
       else if(t)st='LOCKING '+Math.round(clamp(p.lockT/p.lockNeed,0,1)*100)+'%';
       else if(p.desig&&!!p.desig.isGround===isGndW(wd)){const dd=Math.sqrt(d2(p.desig,p));st=dd>wd.lockRange?'TARGET OUT OF RANGE · '+((dd-wd.lockRange)*0.000778).toFixed(1)+' km to go':'TURN TOWARD TARGET';col='#ffb347';}
-      if(st)txt(st,CW/2,CH-74,12,col,'center',700);}
+      if(simpleOn()&&st&&!(p.jam>0)){const key=TOUCH.on?'TAP MSL':isKb()?'PRESS F':'RIGHT CLICK',rd=t&&p.locked&&launchOK(p,wd,t);
+        if(rd){st=(wd.cat==='gbomb'?key+' TO DROP':'LOCKED — '+key+' TO FIRE')+(wd.cat==='rdm'&&!wd.active?' · THEN KEEP IT IN FRONT':'');col='#5bd38b';}
+        else if(t&&!p.locked)st='LOCKING '+Math.round(clamp(p.lockT/p.lockNeed,0,1)*100)+'% — KEEP IT IN FRONT';}
+      if(st)txt(st,CW/2,CH-74,simpleOn()?15:12,col,'center',700);}
     // semi-active radar missiles need the launching jet to keep painting the target
     if(G.missiles.some(m=>m.owner===p&&m.sarh&&m.target&&!m.target.isFlare))txt('GUIDING — keep the target within 65° of your nose',CW/2,CH*0.45,13,'#ffd36b','center',700);
     // missile warnings
@@ -4142,6 +4163,7 @@ function renderPlay(){
   // settings
   $('#o-vol').value=Math.round(S.vol*100);$('#o-vol-v').textContent=Math.round(S.vol*100)+'%';
   {const mv=Math.round((S.music??0.5)*100);$('#o-mus').value=mv;$('#o-mus-v').textContent=mv+'%';document.querySelectorAll('#o-mus-on button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===(S.musicOn!==false)));}
+  document.querySelectorAll('#o-simple button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===(S.simple!==false)));
   document.querySelectorAll('#o-ap button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===(S.autoPause!==false)));
   // career
   const st=save.stats,lv=pilotLevel(),nx=lvXp(lv+1),pat=PATTERNS.find(p=>p.lv>lv);
@@ -4175,6 +4197,7 @@ document.addEventListener('click',e=>{
   if(t.parentElement.id==='o-min'){save.settings.minutes=+d.v;persist();renderPlay();return;}
   if(t.parentElement.id==='o-tod'){save.settings.tod=d.v;persist();renderPlay();return;}
   if(t.parentElement.id==='o-wx'){save.settings.wx=d.v;persist();renderPlay();return;}
+  if(t.parentElement.id==='o-simple'){save.settings.simple=d.v==='1';persist();renderPlay();return;}
   if(t.parentElement.id==='o-ap'){save.settings.autoPause=d.v==='1';persist();renderPlay();return;}
   if(t.parentElement.id==='o-mus-on'){save.settings.musicOn=d.v==='1';SFX.init();applyMusic();persist();renderPlay();return;}
   if(t.id==='reset-prog'){
