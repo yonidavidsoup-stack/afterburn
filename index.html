@@ -99,7 +99,7 @@ aside.owned{border-right:1px solid var(--line);padding:16px;overflow:auto}
 #tab-tree.on{display:grid;grid-template-columns:1fr 360px}
 .tree-wrap{overflow:auto;padding:18px 22px}
 .perk{display:inline-block;margin-top:6px;font-size:12px;color:#9fd0ff;line-height:1.35}.perk b{color:#ffd08a}
-.tgrid{display:grid;grid-template-columns:150px repeat(7,minmax(138px,1fr));gap:12px 22px;min-width:1260px}
+.tgrid{display:grid;grid-template-columns:150px repeat(9,minmax(138px,1fr));gap:12px 22px;min-width:1580px}
 .tree-wrap .bl{position:sticky;left:0;z-index:2;background:linear-gradient(90deg,#0c131a 85%,transparent)}
 .thead{position:sticky;top:-18px;z-index:3;background:#0c131a}
 .cell{flex-direction:column;gap:6px}
@@ -343,7 +343,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
       <h3>Controls</h3>
       <div class="seg" id="o-ctl" style="max-width:420px;margin-bottom:14px"><button data-v="keyboard">Keyboard (touchpad friendly)</button><button data-v="mouse">Mouse steering</button></div>
       <div class="controls" id="ctl-list"></div>
-      <p class="note" style="margin-top:16px">Missiles need a lock: keep the target inside your nose cone until the diamond turns solid. Early Sidewinders only lock from behind. Bombs fall ahead of you — line up the impact ring. Guided bombs steer onto the nearest target near the ring. Stealth jets take longer to lock and can only be locked at shorter range.</p>
+      <p class="note" style="margin-top:16px">Missiles need a lock: keep the target inside your nose cone until the diamond turns solid. Early Sidewinders only lock from behind. Bombs fall ahead of you — line up the impact ring. Pick a target with T or a click and it stays yours until it dies or you change it. Guided bombs and ground missiles keep their lock while you turn to evade; come back toward the target and drop on RELEASE. Stealth jets take longer to lock and can only be locked at shorter range.</p>
       <h3 style="margin-top:22px">Settings</h3>
       <div class="opts">
         <div class="opt"><label>Volume</label><div class="rangeval" id="o-vol-v"></div><input type="range" id="o-vol" min="0" max="100"></div>
@@ -394,7 +394,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()},canReward:false,rewarded(ok,fail){if(fail)fail();}}; // PORTAL-HOOK: no ads in the personal build (canReward false hides every rewarded-ad button)
-const VERSION='4.0';
+const VERSION='4.1';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -418,6 +418,25 @@ function shade(hex,amt){const k=hex+amt;if(_shade[k])return _shade[k];const n=pa
 //  DATA: GUNS, WEAPONS, AIRCRAFT
 // =====================================================================
 const GUNS={
+  // v4.1 early era (Tier 0)
+  mg303x2:{name:'2× .303 machine guns',dmg:7,rof:13,speed:760,range:470,spread:0.035},
+  mg792x2:{name:'2× 7.92 mm machine guns',dmg:8,rof:12,speed:750,range:460,spread:0.04},
+  mg303x8:{name:'8× .303 machine guns',dmg:4.5,rof:30,speed:880,range:540,spread:0.045},
+  mg770x4:{name:'4× 7.7 mm machine guns',dmg:6,rof:20,speed:840,range:520,spread:0.035},
+  ff20x2:{name:'2× 20 mm + 2× 7.92 mm',dmg:13,rof:10,speed:780,range:520,spread:0.035},
+  t20x2:{name:'2× 20 mm + 2× 7.7 mm',dmg:15,rof:8.5,speed:720,range:500,spread:0.03},
+  mg127x2:{name:'2× 12.7 mm machine guns',dmg:10,rof:11,speed:840,range:560,spread:0.028},
+  mgmix:{name:'.50 cal + .30 cal nose guns',dmg:8,rof:14,speed:860,range:550,spread:0.03},
+  mg762x4:{name:'4× 7.62 mm fast-firing guns',dmg:5,rof:26,speed:830,range:500,spread:0.04},
+  c20m4:{name:'2× 20 mm + 4× .303',dmg:12,rof:13,speed:850,range:550,spread:0.035},
+  // v4.1 Tier I–VII additions
+  y20x3:{name:'20 mm hub cannon + 2× 12.7 mm',dmg:15,rof:12,speed:920,range:600,spread:0.018},
+  m197h:{name:'20 mm helmet-cued turret',dmg:13,rof:18,speed:1000,range:640,spread:0.025,ground:1.3},
+  // v4.1 Tier VIII: directed energy and rail weapons
+  pulse:{name:'Pulse laser array',dmg:11,rof:46,speed:2600,range:820,spread:0.008},
+  rail:{name:'Twin 40 mm railgun',dmg:88,rof:6,speed:2300,range:980,spread:0.004},
+  plasma:{name:'Plasma repeater',dmg:36,rof:17,speed:1250,range:700,spread:0.03},
+  coil:{name:'25 mm coilgun',dmg:24,rof:27,speed:1750,range:860,spread:0.012},
   m2x6:{name:'6× .50 cal M2',dmg:9,rof:17,speed:1050,range:640,spread:0.035},
   m2x8:{name:'8× .50 cal M2',dmg:9,rof:22,speed:1050,range:620,spread:0.04},
   mg151:{name:'2× MG 151/20 + 2× MG 131',dmg:14,rof:13,speed:950,range:600,spread:0.03},
@@ -472,6 +491,7 @@ const W={
   s8:{name:'S-8KO B-8M1 pod',short:'S-8',cat:'rocket',tier:4,bloc:'E',count:20,dmg:32,splash:33,speed:880,life:1.6,spread:0.055},
   apkws:{name:'APKWS II guided rockets',short:'APKWS',cat:'rocket',tier:5,bloc:'W',count:7,dmg:62,splash:34,speed:850,life:2.2,spread:0.01,guided:true,turn:3.2,lockRange:1100,cone:0.35,lockTime:0.6},
   s13:{name:'S-13OF B-13L pod',short:'S-13',cat:'rocket',tier:5,bloc:'E',count:5,dmg:110,splash:60,speed:820,life:1.8,spread:0.025},
+  b50:{name:'50 kg bomb',short:'50KG',cat:'bomb',tier:0,dmg:75,splash:48},
   b250:{name:'AN-M57 250 lb bomb',short:'250LB',cat:'bomb',tier:1,dmg:170,splash:75},
   b500:{name:'AN-M64 500 lb bomb',short:'500LB',cat:'bomb',tier:1,dmg:270,splash:100},
   b1000:{name:'AN-M65 1000 lb bomb',short:'1000LB',cat:'bomb',tier:2,dmg:430,splash:135},
@@ -545,11 +565,45 @@ const W={
   odab:{name:'ODAB-500PM fuel-air bomb',short:'ODAB',cat:'bomb',tier:4,bloc:'E',fae:1,dmg:300,splash:230,note:'fuel-air: a cloud spreads, then detonates over a huge radius (weaker vs tanks)'},
   durandal:{name:'BLU-107 Durandal (×2)',short:'DURANDAL',cat:'bomb',tier:4,bloc:'W',count:2,retard:1,pen:2.2,soft:0.5,dmg:300,splash:40,note:'parachute-retarded penetrator: ×2.2 vs buildings, half damage vs vehicles; safe at low level'},
   betab:{name:'BetAB-500ShP',short:'BETAB',cat:'bomb',tier:4,bloc:'E',retard:1,pen:2,soft:0.5,dmg:400,splash:50,note:'parachute-retarded concrete-piercer: ×2 vs buildings, half vs vehicles'},
-  s8kor:{name:'S-8KOR laser-guided (B-8M1)',short:'S-8KOR',cat:'rocket',tier:5,bloc:'E',count:10,dmg:62,splash:34,speed:840,life:2.2,spread:0.01,guided:true,laser:true,turn:3.2,lockRange:1100,cone:0.35,lockTime:0.6,note:'semi-active laser: keep the target within 60° of your nose until impact'},
+  s8kor:{name:'S-8KOR laser-guided (B-8M1)',short:'S-8KOR',cat:'rocket',tier:5,bloc:'E',count:10,dmg:62,splash:34,speed:840,life:2.2,spread:0.01,guided:true,laser:true,turn:3.2,lockRange:1100,cone:0.35,lockTime:0.6,note:'semi-active laser: do not turn your tail to the target until impact'},
   irist:{name:'IRIS-T dogfight missile',short:'IRIS-T',cat:'irm',tier:6,bloc:'W',hob:1,dmg:180,speed:1040,life:4,turn:7.4,lockRange:1250,cone:1.6,lockTime:0.45,cm:0.86,note:'very high off-boresight: locks far off the nose and snaps round with thrust vectoring'},
   gau12:{name:'GAU-12 25 mm gun pod',short:'GAU-12',cat:'gpod',tier:4,bloc:'W',count:300,dmg:15,rof:17,gspeed:1050,range:760,gspread:0.022,ground:1.2,note:'extra gun: fires with your guns'},
   sppu22:{name:'SPPU-22-01 23 mm gun pod',short:'SPPU-22',cat:'gpod',tier:4,bloc:'E',count:260,dmg:14,rof:16,gspeed:1000,range:720,gspread:0.025,ground:1.6,flex:0.35,note:'extra gun with depressing barrels: tracks ground targets up to 20° off the nose'},
+  // v4.1 missiles (Vega). National blocs, added to an aircraft from its nation by natBloc(): F = France, U = UK / European, I = India, K = Türkiye. 'info' = standard fit with a twist, 'note' = opt-in role weapon
+  falcon:{name:'AIM-4D Falcon',short:'AIM-4D',cat:'irm',tier:2,bloc:'W',contact:1,dmg:190,speed:900,life:2.6,turn:2.9,lockRange:800,cone:0.25,lockTime:1.4,cm:0.2,rear:true,note:'no proximity fuze: must strike the target, but hits 45% harder'},
+  r27et:{name:'R-27ET',short:'R-27ET',cat:'irm',tier:4,bloc:'E',silent:1,dmg:190,speed:1020,life:4.4,turn:2.6,lockRange:1900,cone:0.4,lockTime:1.0,cm:0.45,note:'long-range heat seeker: gives no launch warning until it is close, but turns poorly'},
+  magic2:{name:'R.550 Magic 2',short:'MAGIC 2',cat:'irm',tier:4,bloc:'F',hob:1,dmg:160,speed:960,life:2.6,turn:5.4,lockRange:820,cone:0.6,lockTime:0.5,cm:0.5,info:'locks faster than its rivals and turns the moment it leaves the rail; short legs'},
+  asraam:{name:'AIM-132 ASRAAM',short:'ASRAAM',cat:'irm',tier:6,bloc:'U',ramjet:1,dmg:175,speed:1300,life:4.2,turn:5.4,lockRange:1650,cone:0.9,lockTime:0.5,cm:0.82,info:'sprint missile: fastest and longest-reaching heat seeker, keeps its energy, less agile'},
+  bozdogan:{name:'Bozdoğan',short:'BOZDOGAN',cat:'irm',tier:6,bloc:'K',iir:1,dmg:180,speed:1030,life:3.9,turn:6.6,lockRange:1250,cone:1.0,lockTime:0.65,cm:0.6,info:'imaging seeker: flares do nothing once it is close, so drop them early'},
+  r530d:{name:'Super 530D',short:'S530D',cat:'rdm',tier:4,bloc:'F',beam:0.5,dmg:200,splash:36,speed:1250,life:5,turn:2.5,lockRange:1900,cone:0.4,lockTime:1.1,cm:0.75,info:'very fast Doppler missile: shrugs off countermeasures, but is easy to notch'},
+  skyflash:{name:'Skyflash',short:'SKYFLASH',cat:'rdm',tier:4,bloc:'U',beam:0.15,dmg:200,splash:36,speed:1050,life:4.6,turn:2.7,lockRange:1700,cone:0.35,lockTime:1.3,cm:0.55,info:'monopulse seeker: very hard to notch'},
+  mica:{name:'MICA EM',short:'MICA',cat:'rdm',tier:5,bloc:'F',hob:1,dmg:195,splash:34,speed:1180,life:4.5,turn:5,lockRange:1600,cone:0.85,lockTime:0.7,cm:0.7,info:'radar missile that dogfights: wide launch cone and thrust vectoring, shorter range'},
+  astra:{name:'Astra Mk1',short:'ASTRA',cat:'rdm',tier:5,bloc:'I',pulse2:1,dmg:200,splash:34,speed:1150,life:5.5,turn:3.5,lockRange:2000,cone:0.45,lockTime:1.1,cm:0.67,info:'two-pulse motor: relights near the target for a fast final sprint'},
+  gokdogan:{name:'Gökdoğan',short:'GOKDOGAN',cat:'rdm',tier:6,bloc:'K',dl:1,dmg:210,splash:34,speed:1200,life:6.2,turn:3.5,lockRange:2400,cone:0.5,lockTime:1.0,cm:0.7,info:'datalink: if it loses its target it searches for another, up to three times'},
+  r37m:{name:'R-37M',short:'R-37M',cat:'rdm',tier:6,bloc:'E',big:1,vsBig:1.6,dmg:260,splash:60,speed:1600,life:9,turn:1.5,lockRange:3400,cone:0.35,lockTime:1.7,cm:0.7,note:'extreme-range heavy missile: ×1.6 vs bombers, easily out-turned by fighters'},
+  kh25:{name:'Kh-25ML',short:'KH-25',cat:'agm',tier:3,bloc:'E',laser:1,dmg:330,splash:52,speed:780,life:4.5,turn:3,lockRange:1700,cone:0.5,lockTime:0.6,note:'laser-guided: fast and early, but do not turn your tail to the target until impact'},
+  as30l:{name:'AS.30L',short:'AS.30L',cat:'agm',tier:4,bloc:'F',laser:1,pen:1.9,dmg:470,splash:55,speed:900,life:5,turn:2.4,lockRange:2300,cone:0.5,lockTime:0.8,note:'supersonic laser-guided penetrator: ×1.9 vs buildings; do not turn your tail to the target until impact'},
+  agm65g:{name:'AGM-65G Maverick',short:'AGM-65G',cat:'agm',tier:5,bloc:'W',pen:1.4,dmg:520,splash:100,speed:640,life:6.2,turn:2.2,lockRange:2400,cone:0.55,lockTime:1.0,note:'heavy blast warhead: wide splash and ×1.4 vs buildings, slower than the standard model'},
+  spike:{name:'Spike NLOS',short:'SPIKE',cat:'agm',tier:5,bloc:'L',mitl:1,dmg:380,splash:48,speed:430,life:11,turn:3.2,lockRange:3400,cone:0.9,lockTime:0.6,note:'man in the loop: lock a different ground target and the missile in flight follows your choice'},
+  som:{name:'SOM-J',short:'SOM-J',cat:'agm',tier:6,bloc:'K',cruise:1,weave:1,skim:0.3,big:1,dmg:720,splash:95,speed:480,life:13,turn:1.9,lockRange:4800,cone:1.0,lockTime:0.8,note:'cruise missile that weaves on the way in: the hardest to shoot down'},
+  swarm:{name:'SWM-6 Hornet Nest swarm missile',short:'SWM-6',cat:'irm',tier:8,mirv:6,dmg:190,speed:1000,life:3.2,turn:5,lockRange:1400,cone:1.0,lockTime:0.6,cm:0.6,note:'splits into 6 micro-missiles that spread across every enemy ahead; each one is easy to decoy'},
+  kkv:{name:'KKV-3 Lancer kinetic interceptor',short:'KKV-3',cat:'rdm',tier:8,contact:1,kinetic:1,dmg:230,splash:10,speed:2000,life:5,turn:2.4,lockRange:2800,cone:0.4,lockTime:1.0,cm:0.88,note:'no warhead: damage grows with closing speed, and it swats enemy missiles in its path'},
+  emp:{name:'EMP-2 Blackout burst missile',short:'EMP-2',cat:'rdm',tier:8,emp:4,dmg:60,splash:40,speed:1250,life:7,turn:3.2,lockRange:2400,cone:0.5,lockTime:0.9,cm:0.75,note:'light damage, but the burst blinds missiles and knocks out enemy locks for 4 s in a wide radius'},
+  // quick-lock missiles (man-portable class): near-instant lock, several per station, weak warhead and short reach. Final numbers are set with the role tags below
+  redeye:{name:'FIM-43 Redeye (×2)',short:'REDEYE',cat:'irm',tier:2,bloc:'W',quick:1,count:2,dmg:60,speed:780,life:2.2,turn:3.4,lockRange:600,cone:0.4,lockTime:0.35,cm:0.12,note:'quick-lock: weak and short-ranged, but locks almost at once'},
+  strela2:{name:'9K32 Strela-2 (×2)',short:'STRELA-2',cat:'irm',tier:2,bloc:'E',quick:1,count:2,dmg:60,speed:760,life:2.2,turn:3.3,lockRange:620,cone:0.4,lockTime:0.35,cm:0.12,note:'quick-lock: weak and short-ranged, but locks almost at once'},
+  stinger:{name:'FIM-92 Stinger ATAS (×4)',short:'STINGER',cat:'irm',tier:4,bloc:'W',quick:1,count:4,dmg:60,speed:860,life:2.3,turn:4.4,lockRange:680,cone:0.55,lockTime:0.28,cm:0.4,note:'quick-lock: weak and short-ranged, but locks almost at once'},
+  igla:{name:'9M39 Igla-V (×4)',short:'IGLA-V',cat:'irm',tier:4,bloc:'E',quick:1,count:4,dmg:60,speed:840,life:2.4,turn:4.3,lockRange:690,cone:0.55,lockTime:0.28,cm:0.38,note:'quick-lock: weak and short-ranged, but locks almost at once'},
+  ty90:{name:'TY-90 (×4)',short:'TY-90',cat:'irm',tier:5,bloc:'C',quick:1,count:4,dmg:60,speed:900,life:2.4,turn:5,lockRange:720,cone:0.65,lockTime:0.24,cm:0.48,note:'quick-lock: weak and short-ranged, but locks almost at once'},
+  gnat:{name:'QLM-2 Gnat micro-missiles (×6)',short:'GNAT',cat:'irm',tier:7,quick:1,count:6,dmg:60,speed:980,life:2.4,turn:6.2,lockRange:760,cone:0.8,lockTime:0.2,cm:0.5,note:'quick-lock: weak and short-ranged, but locks almost at once'},
 };
+// air-to-air roles, shown as a tag in the loadout list
+const ROLE_T={long:['LONG RANGE','#7fc8ff'],heavy:['HEAVY','#ff9a6b'],quick:['QUICK LOCK','#5bd38b'],dog:['DOGFIGHT','#ffd36b']};
+const ROLE_L={long:'aim54 aim120 aam4 pl12 astra meteor r77m pl15 gokdogan r37m lrx emp r27et asraam',heavy:'aim7e r3r aim7m r27 skyflash r530d r77 derby hx1 kkv falcon'};
+const roleTag=w=>w.role?`<span class="cat" style="color:${ROLE_T[w.role][1]}">${ROLE_T[w.role][0]}</span>`:'';
+function natBloc(b,n){n=n||'';for(const [re,l] of [[/France/,'F'],[/^UK|Europe/,'U'],[/India/,'I'],[/^T.rk/,'K']])if(re.test(n)&&!b.includes(l))b+=l;return b;}
+// child of the swarm missile (not a store of its own)
+const MICRO={id:'micro',name:'Swarm micro-missile',short:'MICRO',cat:'irm',dmg:60,splash:24,speed:950,life:2.4,burn:1.2,turn:6.5,lockRange:1200,cone:1.2,cm:0.35,hob:1};
 for(const k in W){const w=W[k];w.id=k;w.bloc=w.bloc||'*';w.count=w.count||1;w.splash=w.splash||30;if(w.cat==='irm'||w.cat==='rdm')w.dmg=Math.round(w.dmg*2.2);if(w.cat==='rocket'&&w.spread)w.spread*=0.5;}
 const wLetter=w=>w.bay?'Y':CAT_LETTER[w.cat];
 const SAMW={id:'sam',name:'SAM',short:'SAM',cat:'rdm',dmg:260,splash:32,speed:820,life:5.5,turn:2.1,cm:0.45};
@@ -570,7 +624,7 @@ const ROLES={
   interceptor:{name:'Interceptor',perk:'+6% top speed · +20% afterburner fuel · radar locks 25% faster'},
   attacker:{name:'Attacker',perk:'Takes 35% less damage from ground fire · +20% damage to ground targets'},
   multirole:{name:'Multirole',perk:'Repairs and rearms twice as fast at base · +2 flares'},
-  bomber:{name:'Bomber',perk:'Tail gunner (tiers I–III) or automatic flares (IV–VI) · +25% bomb damage · best in Ground Strike'},
+  bomber:{name:'Bomber',perk:'Tail gunner (tiers 0–III) or automatic flares (IV–VIII) · +25% bomb damage · best in Ground Strike'},
   carrier:{name:'Carrier Fighter',perk:'+15% durability · powerful airbrake for tight turns'},
   gunship:{name:'Gunship',perk:'Hovers (throttle to 0) · turns at any speed · +30% damage to ground targets · takes 25% less ground fire'},
   ucav:{name:'UCAV',perk:'Unmanned: enemy locks take 30% longer · unlimited afterburner · −15% durability'},
@@ -581,18 +635,19 @@ const CLS={p51:'fighter',f86:'fighter',f104:'interceptor',f4e:'multirole',f15c:'
   me262:'interceptor',hunter:'fighter',mirage3:'interceptor',f16a:'fighter',m2000:'multirole',typhoon:'multirole',
   j35:'interceptor',j29:'fighter',aj37:'attacker',gripenc:'multirole',gripene:'multirole',ax70:'fighter',ax72:'fighter',kr80:'interceptor',sk75:'fighter',as77:'attacker',mr70:'multirole',n77:'carrier',
   ho229:'interceptor',xf91:'interceptor',yf12:'interceptor',x29:'fighter',yf23:'fighter',su47:'fighter',xr7:'interceptor'};
-const ERAS=['','1944–45','1947–55','1958–66','1970–82','1985–2000','2005–20','2035+'];
-const ROMAN=['','I','II','III','IV','V','VI','VII'];
-const MAXT=7;
-const COST={1:[300,500],2:[800,1200],3:[2000,2800],4:[4000,5500],5:[7000,9500],6:[11000,15000],7:[17000,24000]};
+// Tier 0 (early era) sits below Tier I and is optional: it never gates Tier I, so old saves and the starter path are unchanged. Tier VIII is 2050+.
+const ERAS=['1916–41','1944–45','1947–55','1958–66','1970–82','1985–2000','2005–20','2035+','2050+'];
+const ROMAN=['0','I','II','III','IV','V','VI','VII','VIII'];
+const MAXT=8;
+const COST={0:[120,250],8:[26000,36000],1:[300,500],2:[800,1200],3:[2000,2800],4:[4000,5500],5:[7000,9500],6:[11000,15000],7:[17000,24000]};
 const PLANES={},PLANE_LIST=[];
 function P(o){
   o.rp=o.rp??COST[o.tier][0];o.cr=o.cr??COST[o.tier][1];
-  o.cm=o.cm??[0,2,2,4,6,8,10,12][o.tier];
+  o.cm=o.cm??[0,2,2,4,6,8,10,12,14][o.tier];
   o.ab=o.ab??(o.heli?1.08:o.shape.type==='prop'?1.1:o.tier<=2?1.14:1.3);
   o.minSpeed=o.minSpeed??(o.heli?0:Math.round(o.speed*0.4));
   o.accel=o.accel??Math.round(o.speed*0.33);
-  o.hp=Math.round(o.hp*2*(1+0.1*(o.tier-1)));o.gunId=o.gun;o.gun=GUNS[o.gun];o.bloc=o.bloc||'W';
+  o.hp=Math.round(o.hp*2*(1+0.1*(o.tier-1)));o.gunId=o.gun;o.gun=GUNS[o.gun];o.bloc=natBloc(o.bloc||'W',o.nation);
   o.shape.fins=o.shape.fins??1;
   o.cls=o.cls||CLS[o.id]||(o.branch===4?'bomber':o.branch===5?'carrier':o.branch===6?'gunship':o.branch===7?'ucav':'fighter');
   if(o.cls==='bomber'){o.gunner=o.tier<=3;if(o.tier>=4)o.autoFlare=true;}
@@ -950,26 +1005,163 @@ P({id:'ix50',name:'IX-50 Aruna',branch:3,tier:7,nation:'India (concept)',bloc:'E
 P({id:'ih72',name:'IH-72 Garjana',branch:6,tier:7,nation:'India (concept)',bloc:'EL',role:'Coaxial-rotor high-altitude gunship with two escort drones and automatic flares. No tail rotor to lose.',speed:255,turn:3.4,hp:450,gun:'m621',heli:true,drones:2,autoFlare:true,
   shape:{type:'heli',len:54,span:24,chord:8,tip:6,sweep:0.05,w:8,tspan:12,tchord:5,tsweep:0.2,rotor:32},
   pylons:[{f:-0.45,allow:'RG'},{f:0.45,allow:'RG'},{f:-0.8,allow:'RGI'},{f:0.8,allow:'RGI'}],paint:{c1:'#4c5547',c2:'#3a4136',pat:'two'}});
+// ---- v4.1 Tier 0: 1916–41. shape.bi = extra upper wings (1 biplane, 2 triplane)
+P({id:'sf1',perk:'Rotary-engine torque',fx:{turn:1.05},name:'Sopwith Camel',branch:0,tier:0,nation:'UK',role:'Twitchy rotary-engined biplane. Slow, but turns inside almost anything.',speed:158,turn:3.05,hp:165,gun:'mg303x2',
+  shape:{type:'prop',len:26,span:36,chord:8,tip:7,sweep:0,wx:4,w:5,tspan:11,tchord:5,bi:1},
+  pylons:[{f:-0.3,allow:'B'},{f:0.3,allow:'B'}],paint:{c1:'#77693f',c2:'#4d5a36',pat:'nose'}});
+P({id:'fd1',perk:'Triplane lift',fx:{accel:1.12,brake:1.1},name:'Fokker Dr.I',branch:1,tier:0,nation:'Germany',bloc:'E',cls:'fighter',role:'Three stubby wings: the tightest circle in the sky and the lowest top speed.',speed:150,turn:3.25,hp:155,gun:'mg792x2',
+  shape:{type:'prop',len:25,span:31,chord:7,tip:6.5,sweep:0,wx:4,w:5,tspan:11,tchord:5,bi:2},
+  pylons:[],paint:{c1:'#a52a25',c2:'#7c1d1a',pat:'solid'}});
+P({id:'cr42',perk:'Rigid strut-braced wings',fx:{armor:0.93},name:'CR.42 Falco',branch:3,tier:0,nation:'Italy',cls:'fighter',role:'The last great biplane: heavy guns, strong wings and two small bombs.',speed:180,turn:2.85,hp:190,gun:'mg127x2',
+  shape:{type:'prop',len:31,span:37,chord:8.5,tip:6,sweep:0,wx:3,w:6,tspan:13,tchord:5,bi:1},
+  pylons:[{f:-0.4,allow:'B'},{f:0.4,allow:'B'}],paint:{c1:'#b49c62',c2:'#55663c',pat:'blotch'}});
+P({id:'i16',perk:'High rate of roll',fx:{accel:1.08},name:'I-16 Type 24',branch:1,tier:0,nation:'USSR',bloc:'E',cls:'interceptor',role:'Stubby early monoplane with four very fast-firing guns. Quick to dive, nervous in turns.',speed:200,turn:2.6,hp:180,gun:'mg762x4',
+  shape:{type:'prop',len:25,span:35,chord:10.5,tip:5,sweep:0.03,wx:4,w:6.5,tspan:12,tchord:6},
+  pylons:[{f:-0.5,allow:'B'},{f:0.5,allow:'B'}],paint:{c1:'#5f7a48',c2:'#3f5a34',pat:'nose'}});
+P({id:'pz11',perk:'Gull-wing visibility',fx:{lock:0.95,gdmg:1.06},name:'PZL P.11c',branch:0,tier:0,nation:'Poland',role:'High gull-wing fighter with a superb view. Outdated but nimble and tough to surprise.',speed:174,turn:2.95,hp:170,gun:'mg770x4',
+  shape:{type:'prop',len:28,span:40,chord:8,tip:6,sweep:-0.06,wx:5,w:5.5,tspan:13,tchord:5.5},
+  pylons:[{f:-0.45,allow:'B'},{f:0.45,allow:'B'}],paint:{c1:'#6a6a3c',c2:'#54552f',pat:'solid'}});
+P({id:'pz37',perk:'Twin wheels for rough strips',fx:{rearm:1.35},name:'PZL.37 Łoś',branch:4,tier:0,nation:'Poland',role:'Modern twin-engined medium bomber with bombs in the wing roots and a tail gunner.',speed:182,turn:1.75,hp:350,gun:'mg792x2',
+  shape:{type:'prop',len:42,span:56,chord:12,tip:5,sweep:0.03,wx:3,w:6.5,nacelles:0.3,props:'nac',fins:2,tspan:18,tchord:6},
+  pylons:[{f:-0.12,allow:'B'},{f:0.12,allow:'B'},{f:-0.2,allow:'B'},{f:0.2,allow:'B'},{f:-0.42,allow:'B'},{f:0.42,allow:'B'},{f:-0.52,allow:'B'},{f:0.52,allow:'B'}],paint:{c1:'#6f6b41',c2:'#57583a',pat:'two'}});
+P({id:'hm1',perk:'Fabric-and-tube fuselage',fx:{armor:0.88},name:'Hurricane Mk I',branch:3,tier:0,nation:'UK',role:'Steady eight-gun platform that soaks up damage. Slower than its rivals, easy to fly.',speed:201,turn:2.6,hp:225,gun:'mg303x8',
+  shape:{type:'prop',len:32,span:42,chord:11,tip:6,sweep:0.03,wx:3,w:6,tspan:14,tchord:6},
+  pylons:[{f:-0.4,allow:'B'},{f:0.4,allow:'B'}],paint:{c1:'#5f6238',c2:'#6d4f35',pat:'blotch'}});
+P({id:'sm1',perk:'Elliptical wing',fx:{turn:1.04,speed:1.01},name:'Spitfire Mk I',branch:0,tier:0,nation:'UK',role:'Thin elliptical wings and eight guns: fast, graceful and fragile.',speed:215,turn:2.7,hp:180,gun:'mg303x8',
+  shape:{type:'prop',len:32,span:40,chord:11.5,tip:2.5,sweep:0.09,wx:3,w:5,tspan:13,tchord:5},
+  pylons:[],paint:{c1:'#5c6840',c2:'#75583a',pat:'blotch'}});
+P({id:'bf1',perk:'Fuel-injected engine',fx:{accel:1.1,abFuel:1.2},name:'Bf 109E-3',branch:1,tier:0,nation:'Germany',bloc:'E',cls:'interceptor',role:'Boom-and-zoom fighter with two wing cannons. The fastest of its day; avoid long turns.',speed:219,turn:2.4,hp:190,gun:'ff20x2',
+  shape:{type:'prop',len:32,span:36,chord:8.5,tip:5,sweep:0.05,wx:3,w:5,tspan:12,tchord:4.5},
+  pylons:[{f:0,allow:'B'}],paint:{c1:'#7f8b86',c2:'#4c5a4c',pat:'two'}});
+P({id:'a6m2',perk:'Featherweight airframe',fx:{turn:1.03,abFuel:1.4},name:'A6M2 Reisen',branch:5,tier:0,nation:'Japan',bloc:'WJ',role:'Early carrier fighter with huge range and two cannons. Unarmoured.',speed:206,turn:2.8,hp:150,gun:'t20x2',
+  shape:{type:'prop',len:32,span:43,chord:10,tip:5,sweep:0.04,wx:3,w:5,tspan:14,tchord:5},
+  pylons:[{f:-0.3,allow:'B'},{f:0.3,allow:'B'}],paint:{c1:'#b9bba6',c2:'#2d3033',pat:'nose'}});
+P({id:'ff3',perk:'Hand-cranked landing gear',fx:{brake:1.15},name:'F3F-3',branch:5,tier:0,nation:'USA',role:'Barrel-shaped carrier biplane. Stops on a dime and shrugs off hard landings.',speed:176,turn:2.8,hp:200,gun:'mgmix',
+  shape:{type:'prop',len:27,span:35,chord:8.5,tip:7,sweep:0.02,wx:3,w:8,tspan:13,tchord:5.5,bi:1},
+  pylons:[{f:-0.4,allow:'B'},{f:0.4,allow:'B'}],paint:{c1:'#c3c7cb',c2:'#d9a520',pat:'two'}});
+P({id:'ca12',perk:'Armour-plated cockpit',fx:{armor:0.9,gndArmor:0.8},name:'CA-12 Boomerang',branch:2,tier:0,nation:'Australia',cls:'attacker',role:'Stubby emergency fighter turned jungle attacker: cannons, machine guns and small bombs.',speed:194,turn:2.5,hp:235,gun:'c20m4',
+  shape:{type:'prop',len:29,span:38,chord:11,tip:6,sweep:0.1,wx:2,w:7,tspan:13,tchord:6},
+  pylons:[{f:0,allow:'B'},{f:-0.4,allow:'B'},{f:0.4,allow:'B'}],paint:{c1:'#4f5d3a',c2:'#3c4a30',pat:'splinter'}});
+// ---- v4.1 new nations and thinner lines, Tiers I–VII
+// South Korea
+P({id:'fa50',perk:'Trainer-friendly controls',fx:{turn:1.03,rearm:1.3},name:'FA-50 Fighting Eagle',branch:3,tier:5,nation:'South Korea',cls:'multirole',role:'Small supersonic light fighter grown from a trainer. Cheap, quick to turn around, light on weapons.',speed:455,turn:3.0,hp:300,gun:'m197',
+  shape:{type:'jet',len:40,span:29,chord:15,tip:5,sweep:0.5,w:6,tspan:16,tchord:7,tsweep:0.5},
+  pylons:[{f:0,allow:'BG'},{f:-0.35,allow:'BG'},{f:0.35,allow:'BG'},{f:-0.6,allow:'IRG'},{f:0.6,allow:'IRG'},{f:-0.97,allow:'I'},{f:0.97,allow:'I'}],paint:{c1:'#8a949c',c2:'#5d6a74',pat:'nose'}});
+P({id:'kf21',perk:'Infrared search and track',fx:{irLock:0.75},name:'KF-21 Boramae',branch:0,tier:6,nation:'South Korea',role:'Semi-recessed missiles under a stealthy twin-engine airframe. Less hidden than a full stealth jet, better armed.',speed:512,turn:3.05,hp:395,gun:'m61',stealth:1,
+  shape:{type:'jet',len:53,span:36,chord:24,tip:6,sweep:0.55,wx:-3,w:9,eng:2,fins:2,tspan:22,tchord:9,tsweep:0.5},
+  pylons:[{f:-0.1,allow:'A'},{f:0.1,allow:'A'},{f:-0.18,allow:'A'},{f:0.18,allow:'A'},{f:-0.45,allow:'ABG'},{f:0.45,allow:'ABG'},{f:-0.65,allow:'IG'},{f:0.65,allow:'IG'},{f:-0.97,allow:'I'},{f:0.97,allow:'I'}],paint:{c1:'#767f87',c2:'#59636b',pat:'two'}});
+P({id:'lah',perk:'Mast-height sensor ball',fx:{lock:0.82},name:'LAH Miron',branch:6,tier:6,nation:'South Korea',role:'Light armed scout helicopter: small, quick and hard to hit, with a shorter punch than the big gunships.',speed:232,turn:3.5,hp:315,gun:'m197h',heli:true,
+  shape:{type:'heli',len:44,span:18,chord:6,tip:5,sweep:0.05,w:7.5,tspan:11,tchord:5,tsweep:0.2,rotor:27},
+  pylons:[{f:-0.6,allow:'RG'},{f:0.6,allow:'RG'}],paint:{c1:'#59604a',c2:'#3e4536',pat:'two'}});
+// Turkey
+P({id:'t129',perk:'Hot-and-high engines',fx:{accel:1.15,speed:1.04},name:'T129 ATAK',branch:6,tier:5,nation:'Turkey',role:'Slim mountain-war gunship: fast for a helicopter and light on its skids.',speed:212,turn:3.2,hp:335,gun:'m197h',heli:true,
+  shape:{type:'heli',len:49,span:21,chord:7,tip:6,sweep:0.05,w:6,tspan:12,tchord:5,tsweep:0.2,rotor:28},
+  pylons:[{f:-0.5,allow:'RG'},{f:0.5,allow:'RG'},{f:-0.85,allow:'IR'},{f:0.85,allow:'IR'}],paint:{c1:'#6d6f58',c2:'#4d4a38',pat:'splinter'}});
+P({id:'aktb',perk:'Twin-turboprop endurance',fx:{ammo:1.25,regen:1},name:'Bayraktar Akıncı',branch:7,tier:6,nation:'Turkey',role:'Huge slow drone with a big payload. Turns poorly but carries more guided weapons than most jets.',speed:265,turn:1.95,hp:470,gun:'none',
+  shape:{type:'prop',len:44,span:70,chord:8,tip:3.5,sweep:0.05,wx:1,w:7,nacelles:0.28,props:'nac',tspan:18,tchord:5,tsweep:0.3},
+  pylons:[{f:0,allow:'BG'},{f:-0.2,allow:'BG'},{f:0.2,allow:'BG'},{f:-0.4,allow:'BG'},{f:0.4,allow:'BG'},{f:-0.55,allow:'G'},{f:0.55,allow:'G'},{f:-0.7,allow:'RG'},{f:0.7,allow:'RG'}],paint:{c1:'#a3abb0',c2:'#7c868c',pat:'solid'}});
+P({id:'tfx',perk:'Burst supercruise',fx:{speed:1.03,abFuel:1.25},name:'TF Kaan',branch:0,tier:6,nation:'Turkey',role:'Large fifth-generation fighter with deep weapon bays. Very fast and well hidden, heavier in the turn.',speed:540,turn:2.8,hp:455,gun:'m61',stealth:true,
+  shape:{type:'jet',len:62,span:42,chord:29,tip:7,sweep:0.62,wx:-4,w:11,eng:2,fins:2,tspan:26,tchord:11,tsweep:0.6},
+  pylons:[{f:-0.08,allow:'ABG'},{f:0.08,allow:'ABG'},{f:-0.16,allow:'ABG'},{f:0.16,allow:'ABG'},{f:-0.3,allow:'I'},{f:0.3,allow:'I'}],paint:{c1:'#5d656d',c2:'#454d55',pat:'nose'}});
+P({id:'mius',perk:'Autonomous dogfight logic',fx:{gdmg:1.1,turn:1.04},name:'Kızılelma',branch:7,tier:7,nation:'Turkey',role:'Canard-delta unmanned fighter built to dogfight. Agile and gun-armed, with a small missile load.',speed:525,turn:3.35,hp:335,gun:'gsh23',stealth:1,
+  shape:{type:'jet',len:45,span:32,chord:25,tip:4,sweep:0.72,wx:-5,w:7,canard:true,tail:false,fins:2},
+  pylons:[{f:-0.12,allow:'AG'},{f:0.12,allow:'AG'},{f:-0.5,allow:'IB'},{f:0.5,allow:'IB'}],paint:{c1:'#7a2c2c',c2:'#3a3f44',pat:'nose'}});
+// Pakistan
+P({id:'sfy',perk:'Five-blade propeller',fx:{accel:1.12},name:'Fury FB.60',branch:2,tier:1,nation:'Pakistan',cls:'attacker',role:'The last word in piston strike fighters: quick, hard-hitting and lighter than other attackers.',speed:262,turn:2.4,hp:255,gun:'m3x20',
+  shape:{type:'prop',len:35,span:39,chord:11.5,tip:4,sweep:0.07,wx:3,w:6.5,tspan:15,tchord:6},
+  pylons:[{f:-0.4,allow:'RB'},{f:0.4,allow:'RB'},{f:-0.6,allow:'R'},{f:0.6,allow:'R'},{f:-0.75,allow:'R'},{f:0.75,allow:'R'}],paint:{c1:'#b9bfc2',c2:'#2f6a45',pat:'nose'}});
+P({id:'mir5',perk:'Night-strike avionics',fx:{lock:0.85,ord:1.06},name:'Mirage 5 ROSE',branch:2,tier:4,nation:'Pakistan',cls:'attacker',role:'Rebuilt delta striker for low, fast night attacks. Quicker than any other attacker of its era, poor in a sustained turn.',speed:475,turn:1.95,hp:325,gun:'defa',
+  shape:{type:'jet',len:47,span:27,chord:28,tip:2,sweep:0.95,wx:-5,w:6,tail:false},
+  pylons:[{f:0,allow:'BG'},{f:-0.35,allow:'RBG'},{f:0.35,allow:'RBG'},{f:-0.65,allow:'RBI'},{f:0.65,allow:'RBI'}],paint:{c1:'#9c8d66',c2:'#59603f',c3:'#6f5a3d',pat:'blotch'}});
+P({id:'jf17',perk:'Low operating cost',fx:{rearm:1.5},name:'JF-17 Thunder',branch:1,tier:5,nation:'Pakistan',bloc:'EC',cls:'multirole',role:'Light, affordable multirole jet among heavyweights: rearms fast and mixes air and ground stores.',speed:462,turn:2.9,hp:325,gun:'gsh23',
+  shape:{type:'jet',len:43,span:28,chord:16,tip:6,sweep:0.55,w:6,tspan:17,tchord:7,tsweep:0.5},
+  pylons:[{f:0,allow:'BG'},{f:-0.35,allow:'BGA'},{f:0.35,allow:'BGA'},{f:-0.6,allow:'AIG'},{f:0.6,allow:'AIG'},{f:-0.97,allow:'I'},{f:0.97,allow:'I'}],paint:{c1:'#868e90',c2:'#4c5a55',pat:'two'}});
+P({id:'px70',perk:'Ground-hugging intakes',fx:{gndArmor:0.7,accel:1.08},name:'PX-70 Shaheen',branch:1,tier:7,nation:'Pakistan (concept)',bloc:'EC',cls:'interceptor',role:'Compact single-engine stealth interceptor. Rips off the runway and out-accelerates heavier rivals.',speed:575,turn:2.85,hp:400,gun:'type23',stealth:1,
+  shape:{type:'jet',len:49,span:31,chord:26,tip:5,sweep:0.68,wx:-5,w:8,canard:true,fins:2,tail:false},
+  pylons:[{f:-0.1,allow:'A'},{f:0.1,allow:'A'},{f:-0.2,allow:'A'},{f:0.2,allow:'A'},{f:-0.55,allow:'I'},{f:0.55,allow:'I'}],paint:{c1:'#3f5c4b',c2:'#8f9a92',pat:'nose'}});
+// Australia
+P({id:'ca15',perk:'Two-stage supercharger',fx:{speed:1.03},name:'CA-15 Kangaroo',branch:8,tier:1,nation:'Australia',cls:'fighter',role:'One-off piston fighter that flew too late to fight. Very fast in a straight line with steady wing guns.',speed:272,turn:2.35,hp:260,gun:'m2x6',
+  shape:{type:'prop',len:36,span:38,chord:10.5,tip:5,sweep:0.06,wx:3,w:6,tspan:15,tchord:6,tsweep:0.1},
+  pylons:[{f:-0.4,allow:'RB'},{f:0.4,allow:'RB'},{f:-0.65,allow:'R'},{f:0.65,allow:'R'}],paint:{c1:'#c2c6c8',c2:'#2b4a3b',pat:'two'}});
+P({id:'ca27',perk:'High-thrust engine swap',fx:{accel:1.15},name:'CA-27 Avon Sabre',branch:0,tier:2,nation:'Australia',role:'Re-engined swept-wing fighter with two 30 mm cannons instead of machine guns: climbs harder, fires slower.',speed:342,turn:2.38,hp:285,gun:'aden2',
+  shape:{type:'jet',len:41,span:38,chord:12,tip:6,sweep:0.5,w:6.5,tspan:15,tchord:6,tsweep:0.5},
+  pylons:[{f:-0.35,allow:'RB'},{f:0.35,allow:'RB'},{f:-0.6,allow:'I'},{f:0.6,allow:'I'}],paint:{c1:'#b7bcbf',c2:'#8f2f2a',pat:'nose'}});
+P({id:'ea18',perk:'Stand-off jamming pods',fx:{ecm:1.4,radar:1.1},name:'EA-18G Growler',branch:5,tier:6,nation:'Australia',role:'Electronic-attack jet. No gun: it blinds enemy seekers and hunts radars with guided weapons.',speed:478,turn:2.75,hp:430,gun:'none',
+  shape:{type:'jet',len:53,span:42,chord:18,tip:9,sweep:0.35,w:9,eng:2,fins:2,tspan:24,tchord:9,tsweep:0.5},
+  pylons:[{f:-0.15,allow:'A'},{f:0.15,allow:'A'},{f:-0.35,allow:'G'},{f:0.35,allow:'G'},{f:-0.52,allow:'AG'},{f:0.52,allow:'AG'},{f:-0.97,allow:'I'},{f:0.97,allow:'I'}],paint:{c1:'#8d969d',c2:'#6b757d',pat:'two'}});
+P({id:'mq28',perk:'Swappable nose sensor',fx:{radar:1.2,lock:0.9},name:'MQ-28 Ghost Bat',branch:7,tier:7,nation:'Australia',role:'Gunless teaming drone that brings its own wingman. Sees far, shoots first, folds fast.',speed:500,turn:3.0,hp:295,gun:'none',stealth:1,drones:1,
+  shape:{type:'jet',len:39,span:30,chord:12,tip:5,sweep:0.45,wx:1,w:6.5,tspan:15,tchord:7,tsweep:0.6,fins:2},
+  pylons:[{f:-0.1,allow:'AG'},{f:0.1,allow:'AG'},{f:-0.4,allow:'AI'},{f:0.4,allow:'AI'},{f:-0.65,allow:'I'},{f:0.65,allow:'I'}],paint:{c1:'#a7aeb2',c2:'#394046',pat:'two'}});
+// Poland
+P({id:'su22',perk:'Variable-sweep outer wings',fx:{abFuel:1.3,brake:1.2},name:'Su-22M4',branch:2,tier:4,nation:'Poland',bloc:'E',cls:'attacker',role:'Swing-wing strike jet: many stations, fast run-ins, two wing-root cannons with few shells.',speed:440,turn:2.15,hp:430,gun:'nr30x3',
+  shape:{type:'jet',len:53,span:40,chord:15,tip:7,sweep:0.5,w:7,tspan:17,tchord:8,tsweep:0.6},
+  pylons:[{f:-0.1,allow:'BG'},{f:0.1,allow:'BG'},{f:-0.3,allow:'RBG'},{f:0.3,allow:'RBG'},{f:-0.45,allow:'I'},{f:0.45,allow:'I'},{f:-0.6,allow:'RB'},{f:0.6,allow:'RB'}],paint:{c1:'#7b7d52',c2:'#465a3a',c3:'#6a513a',pat:'blotch'}});
+P({id:'pl74',perk:'Reactive armour tiles',fx:{armor:0.88,gndArmor:0.7},name:'PL-74 Husarz',branch:2,tier:7,nation:'Poland (concept)',cls:'attacker',role:'Winged armour: a slow, nearly indestructible tank-hunter with a laser turret and twin booms of tail.',speed:430,turn:2.7,hp:640,gun:'gau8',laser:true,
+  shape:{type:'jet',len:50,span:52,chord:15,tip:9,sweep:0.12,wx:1,w:9,eng:2,fins:2,tspan:26,tchord:8,tsweep:0.1},
+  pylons:[{f:0,allow:'BG'},{f:-0.2,allow:'BG'},{f:0.2,allow:'BG'},{f:-0.38,allow:'RBG'},{f:0.38,allow:'RBG'},{f:-0.55,allow:'RG'},{f:0.55,allow:'RG'},{f:-0.8,allow:'I'},{f:0.8,allow:'I'}],paint:{c1:'#5a6252',c2:'#8c2f31',pat:'splinter'}});
+// thin lines in existing nations
+P({id:'sem',perk:'Sea-skimming attack computer',fx:{ord:1.12},name:'Super Étendard',branch:5,tier:4,nation:'France',role:'Compact carrier striker that lives for one good anti-ship shot. Modest speed, easy to land.',speed:418,turn:2.3,hp:335,gun:'defa',
+  shape:{type:'jet',len:44,span:32,chord:14,tip:6,sweep:0.75,w:6.5,tspan:15,tchord:6,tsweep:0.7},
+  pylons:[{f:0,allow:'BG'},{f:-0.35,allow:'BG'},{f:0.35,allow:'BG'},{f:-0.65,allow:'RBI'},{f:0.65,allow:'RBI'}],paint:{c1:'#7f8a94',c2:'#4d5a68',pat:'two'}});
+P({id:'il28',perk:'Straight-through bomb bay',fx:{ord:1.08,rearm:1.2},name:'Il-28',branch:4,tier:2,nation:'USSR',bloc:'E',role:'Straight-winged jet bomber: faster than its rival, smaller load, sharp tail gunner.',speed:312,turn:1.85,hp:470,gun:'b20',
+  shape:{type:'jet',len:50,span:56,chord:13,tip:7,sweep:0.06,w:7,eng:2,tspan:22,tchord:8,tsweep:0.5},
+  pylons:[{f:0,allow:'B'},{f:-0.12,allow:'B'},{f:0.12,allow:'B'},{f:-0.5,allow:'RB'},{f:0.5,allow:'RB'}],paint:{c1:'#a6adb0',c2:'#b03a33',pat:'nose'}});
+P({id:'yak9',perk:'Stripped-weight build',fx:{turn:1.04,accel:1.06},name:'Yak-9U',branch:1,tier:1,nation:'USSR',bloc:'E',cls:'fighter',role:'Light low-altitude fighter with one cannon through the propeller hub. Nimble, precise, thin-skinned.',speed:252,turn:2.65,hp:205,gun:'y20x3',
+  shape:{type:'prop',len:32,span:36,chord:10,tip:4,sweep:0.07,wx:3,w:5,tspan:13,tchord:5,tsweep:0.15},
+  pylons:[{f:-0.4,allow:'B'},{f:0.4,allow:'B'}],paint:{c1:'#7d878b',c2:'#4c5860',pat:'two'}});
+// ---- v4.1 Tier VIII: 2050+ concepts (all fictional). ab = scramjet dash multiplier, drones up to 3 = swarm control, lzCd = laser recharge (s)
+P({id:'ax90',perk:'Adaptive plasma skin',fx:{ecm:1.2,turn:1.02},name:'AX-90 Zenith',branch:0,tier:8,nation:'USA (concept)',role:'Directed-energy dogfighter: its pulse laser reaches targets almost instantly, but each hit is small.',speed:585,turn:3.3,hp:450,gun:'pulse',stealth:2,laser:true,lzCd:5,
+  shape:{type:'jet',len:58,span:44,chord:36,tip:3,sweep:0.85,wx:-7,w:10,eng:2,tail:false,fins:0},
+  pylons:[{f:-0.1,allow:'A'},{f:0.1,allow:'A'},{f:-0.2,allow:'A'},{f:0.2,allow:'A'},{f:-0.4,allow:'I'},{f:0.4,allow:'I'}],paint:{c1:'#39434f',c2:'#6fa7c9',pat:'two'}});
+P({id:'kr95',perk:'Scramjet dash',fx:{abFuel:1.3,accel:1.15},name:'KR-95 Polynya',branch:1,tier:8,nation:'Russia (concept)',bloc:'E',cls:'interceptor',role:'Hypersonic interceptor. Light the scramjet, fire a heavy missile salvo and be gone; it cannot turn with anyone.',speed:660,turn:2.15,hp:500,gun:'coil',stealth:1,ab:1.5,
+  shape:{type:'jet',len:72,span:32,chord:44,tip:3,sweep:1.15,wx:-9,w:11,eng:2,tail:false,fins:2},
+  pylons:[{f:-0.1,allow:'A'},{f:0.1,allow:'A'},{f:-0.2,allow:'A'},{f:0.2,allow:'A'},{f:-0.32,allow:'A'},{f:0.32,allow:'A'},{f:-0.5,allow:'A'},{f:0.5,allow:'A'}],paint:{c1:'#2f3338',c2:'#c9572b',pat:'nose'}});
+P({id:'kx90',perk:'Swarm datalink',fx:{lock:0.85,radar:1.1},name:'KX-90 Haetae',branch:3,tier:8,nation:'South Korea (concept)',cls:'multirole',role:'Swarm controller: three loyal-wingman drones fight around a well-armed swing-role mothership.',speed:560,turn:3.0,hp:470,gun:'coil',stealth:1,drones:3,
+  shape:{type:'jet',len:57,span:42,chord:27,tip:6,sweep:0.6,wx:-4,w:11,eng:2,canard:true,fins:2,tail:false},
+  pylons:[{f:-0.1,allow:'AG'},{f:0.1,allow:'AG'},{f:-0.22,allow:'BG'},{f:0.22,allow:'BG'},{f:-0.48,allow:'ABG'},{f:0.48,allow:'ABG'},{f:-0.75,allow:'I'},{f:0.75,allow:'I'}],paint:{c1:'#5a6d7c',c2:'#283a55',pat:'two'}});
+P({id:'hb99',perk:'Skip-glide flight profile',fx:{speed:1.04,ecm:1.15},name:'HB-99 Meridian',branch:4,tier:8,nation:'Europe (concept)',role:'Hypersonic waverider bomber: outruns fighters, unloads a full bay and needs half the map to turn round.',speed:610,turn:1.45,hp:690,gun:'none',stealth:2,laser:true,lzCd:4,ab:1.4,
+  shape:{type:'jet',len:88,span:50,chord:62,tip:3,sweep:1.3,wx:-9,w:15,eng:4,tail:false,fins:2},
+  pylons:[{f:-0.12,allow:'Y'},{f:0.12,allow:'Y'},{f:0,allow:'Y'},{f:-0.35,allow:'G'},{f:0.35,allow:'G'}],paint:{c1:'#d5dadd',c2:'#23282d',pat:'nose'}});
+P({id:'au95',perk:'Recoil-compensated spine',fx:{gdmg:1.08,gndArmor:0.75},name:'AU-95 Bunyip',branch:2,tier:8,nation:'Australia (concept)',cls:'attacker',role:'A railgun with wings: slow-firing twin rails punch through armour from long range.',speed:505,turn:2.55,hp:610,gun:'rail',stealth:1,
+  shape:{type:'jet',len:63,span:48,chord:25,tip:10,sweep:0.4,wx:-2,w:13,eng:2,fins:2,tspan:30,tchord:10,tsweep:0.5},
+  pylons:[{f:-0.2,allow:'BG'},{f:0.2,allow:'BG'},{f:-0.35,allow:'BG'},{f:0.35,allow:'BG'},{f:-0.5,allow:'RBG'},{f:0.5,allow:'RBG'},{f:-0.7,allow:'AI'},{f:0.7,allow:'AI'}],paint:{c1:'#8a5a3a',c2:'#4c4436',pat:'splinter'}});
+P({id:'nx88',perk:'Magnetic catch hook',fx:{brake:1.3,rearm:1.3},name:'NX-88 Kaijin',branch:5,tier:8,nation:'Japan (concept)',bloc:'WJ',role:'Folding-wing fleet defender with a short-range plasma repeater, one drone and a wide missile rack.',speed:550,turn:3.1,hp:440,gun:'plasma',stealth:1,drones:1,
+  shape:{type:'jet',len:54,span:50,chord:24,tip:8,sweep:-0.35,wx:-6,w:10,eng:2,canard:true,fins:2,tail:false},
+  pylons:[{f:-0.12,allow:'AG'},{f:0.12,allow:'AG'},{f:-0.3,allow:'A'},{f:0.3,allow:'A'},{f:-0.5,allow:'AG'},{f:0.5,allow:'AG'},{f:-0.8,allow:'I'},{f:0.8,allow:'I'}],paint:{c1:'#24435c',c2:'#b5c3cc',pat:'two'}});
+P({id:'vh90',perk:'Ducted boost fans',fx:{speed:1.06,accel:1.1},name:'VH-90 Bourrasque',branch:6,tier:8,nation:'France (concept)',role:'Electric compound gunship with a coilgun, laser point defence and automatic flares.',speed:300,turn:3.5,hp:500,gun:'coil',heli:true,laser:true,lzCd:5,autoFlare:true,
+  shape:{type:'heli',len:56,span:30,chord:9,tip:5,sweep:0.3,w:8,tspan:16,tchord:6,tsweep:0.4,rotor:29},
+  pylons:[{f:-0.35,allow:'RG'},{f:0.35,allow:'RG'},{f:-0.6,allow:'RG'},{f:0.6,allow:'RG'},{f:-0.9,allow:'IG'},{f:0.9,allow:'IG'}],paint:{c1:'#3c4650',c2:'#27303a',pat:'splinter'}});
+P({id:'tx90',perk:'Hive-mind autopilot',fx:{turn:1.04,rof:1.08},name:'TX-90 Simurg',branch:7,tier:8,nation:'Turkey (concept)',role:'Unmanned swarm leader: two escorts, a pulse laser and turns no pilot could survive. Very little armour.',speed:595,turn:3.5,hp:310,gun:'pulse',stealth:2,drones:2,
+  shape:{type:'jet',len:40,span:40,chord:22,tip:2,sweep:0.95,wx:-4,w:7,tail:false,fins:0},
+  pylons:[{f:-0.15,allow:'AG'},{f:0.15,allow:'AG'},{f:-0.45,allow:'I'},{f:0.45,allow:'I'}],paint:{c1:'#1f2429',c2:'#b32732',pat:'nose'}});
 // loyal-wingman drone (spawns with Tier VII jets that carry one; not in the tech tree)
 P({id:'wingdrone',name:'Wingman drone',branch:0,tier:7,nation:'—',role:'',speed:565,turn:3.0,hp:170,gun:'gau22',cls:'ucav',rp:0,cr:0,
   shape:{type:'jet',len:30,span:28,chord:16,tip:3,sweep:0.7,wx:-2,w:6,tail:false,fins:2},
   pylons:[{f:-0.3,allow:'I'},{f:0.3,allow:'I'}],paint:{c1:'#6a7076',c2:'#4f565c',pat:'two'}});
 const DRONE=PLANE_LIST.pop();DRONE.hidden=true;
 // prerequisites: any aircraft at the nearest lower tier of the same branch (alternates at a tier share them)
-for(const b of BRANCHES.keys()){const l=PLANE_LIST.filter(p=>p.branch===b);for(const p of l){const lo=l.filter(q=>q.tier<p.tier);const t=lo.length?Math.max(...lo.map(q=>q.tier)):0;p.prevs=lo.filter(q=>q.tier===t).map(q=>q.id);p.prev=p.prevs[0]||null;}}
+for(const b of BRANCHES.keys()){const l=PLANE_LIST.filter(p=>p.branch===b);for(const p of l){const lo=l.filter(q=>q.tier<p.tier&&q.tier>0);const t=lo.length?Math.max(...lo.map(q=>q.tier)):0;p.prevs=lo.filter(q=>q.tier===t).map(q=>q.id);p.prev=p.prevs[0]||null;}}
 function prereqOK(p){if(p.prevs.length)return p.prevs.some(id=>save.owned[id]);return p.tier<=1||PLANE_LIST.some(q=>save.owned[q.id]&&q.tier>=p.tier-1);}
 // ---- guided-weapon revamp: tier-scaled reach, motor burn time, seeker type, lethal warheads
-{const hpT={};for(let t=1;t<=7;t++){const l=PLANE_LIST.filter(p=>p.tier===t&&!['bomber','attacker','gunship','ucav'].includes(p.cls));hpT[t]=l.reduce((s,p)=>s+p.hp,0)/l.length;}
+{const hpT={};for(let t=0;t<=MAXT;t++){const l=PLANE_LIST.filter(p=>p.tier===t&&!['bomber','attacker','gunship','ucav'].includes(p.cls));hpT[t]=l.reduce((s,p)=>s+p.hp,0)/l.length;}
   // radar missiles: [lock range, speed, life, motor burn]; Tier V+ are active (fire-and-forget), III–IV semi-active
   const RD={aim7e:[1900,1060,5.4,2],r3r:[1500,980,4.4,1.8],aim7m:[2500,1120,6.4,2.2],r27:[3200,1120,7.2,2.4],aim54:[4800,1180,10.5,3],
     aim120:[4000,1300,8.2,2.4],r77:[3800,1280,8,2.3],meteor:[5400,1450,10.5,4],r77m:[5100,1420,10,3.2],lrx:[6400,1600,11,4.5],hx1:[5200,2500,6.5,3],
-    aam4:[4100,1290,8.2,2.5],pl12:[3900,1290,8,2.3],pl15:[5200,1430,10.2,3.6],derby:[3700,1280,7.8,2.3]};
+    aam4:[4100,1290,8.2,2.5],pl12:[3900,1290,8,2.3],pl15:[5200,1430,10.2,3.6],derby:[3700,1280,7.8,2.3],
+    r530d:[2600,1300,5.6,2.6],skyflash:[2500,1130,6.4,2.2],mica:[2900,1330,6,2],astra:[3900,1270,8.2,2],gokdogan:[4900,1400,9.6,3],r37m:[6200,1800,11.5,4.5],kkv:[5400,2400,6,3.5],emp:[3600,1350,7.5,3]};
   for(const k in RD){const w=W[k],r=RD[k];w.lockRange=r[0];w.speed=Math.round(r[1]*0.55);w.life=+(r[2]*1.35).toFixed(2);w.burn=r[3]*1.25;w.bmul=0.55;w.active=w.tier>=5;w.sarh=!w.active;w.cone+=0.05;w.splash=42;}
   W.hx1.bmul=1; // hypersonic: keeps its full launch speed
   for(const k in W){const w=W[k];
     if(w.cat==='irm'){w.cm=+(w.cm*0.8).toFixed(2);w.lockRange=Math.round(w.lockRange*1.3);w.speed=Math.round(w.speed*1.06);w.life=+(w.life*1.25).toFixed(2);w.burn=w.life*0.55;w.splash=36;}
     // a good hit on a same-tier fighter kills it or leaves it burning (airframe upgrades and proximity misses decide which)
-    if(w.cat==='irm'||w.cat==='rdm')w.dmg=Math.round(hpT[w.tier]*(w.cat==='rdm'?0.65:0.55));}
+    if(w.cat==='irm'||w.cat==='rdm')w.dmg=Math.round((hpT[w.tier]||hpT[7]*1.2)*(w.cat==='rdm'?0.65:0.55));} // fallback: a tier with no fighters in it yet
+  W.falcon.dmg=Math.round(W.falcon.dmg*1.45);W.falcon.splash=W.kkv.splash=10;W.emp.dmg=Math.round(W.emp.dmg*0.25);W.r37m.splash=70;W.r37m.bmul=W.kkv.bmul=1;
+  // roles: long range = slower lock; heavy = bigger warhead, medium reach; quick lock = a third of the punch, short reach, several rounds per station
+  for(const k in W){const w=W[k];if(w.cat!=='irm'&&w.cat!=='rdm')continue;w.role=w.quick?'quick':ROLE_L.long.split(' ').includes(k)?'long':ROLE_L.heavy.split(' ').includes(k)?'heavy':'dog';
+    if(w.role==='long')w.lockTime=+(w.lockTime*1.2).toFixed(2);
+    else if(w.role==='heavy'&&!w.contact)w.dmg=Math.round(w.dmg*1.2);
+    else if(w.role==='quick'){w.dmg=Math.round(w.dmg*(w.count>4?0.25:w.count>2?0.33:0.45));w.splash=24;}}
+  W.r77.lockRange=3100;W.derby.lockRange=3000;
   // AGMs: long standoff, wide seeker, fire-and-forget; Brimstone racks spread across targets
   Object.assign(W.agm65,{lockRange:2400,speed:720,life:6.2,cone:0.6,lockTime:0.8,dmg:420});
   Object.assign(W.kh29,{lockRange:2200,speed:700,life:6,cone:0.55,lockTime:0.9,dmg:480});
@@ -981,6 +1173,7 @@ function prereqOK(p){if(p.prevs.length)return p.prevs.some(id=>save.owned[id]);r
   // cruise missiles: a turbojet sustains a slow, steady cruise for the whole flight (no launch-speed boost)
   for(const k in W)if(W[k].cruise){W[k].burn=W[k].life;W[k].bmul=0;}
   // ramjets keep their energy long after the boost; HOBS seekers lock far off the nose
+  W.kab500.ff=W.kab250.ff=1; // TV-correlation bombs: fire and forget
   W.meteor.ramjet=1;W.python5.hob=1;W.r74.hob=1;
   // guided bombs: release envelope ahead of the jet [range, cone]; GPS bombs can be released well off-axis
   const GB={gbu12:[1000,0.5],kab500:[950,0.5],gbu31:[1400,1.25,1],kab1500:[1150,0.55],gbu39:[2000,1.35,1],kab250:[1250,0.55],bayjdam:[1400,1.25,1],baysdb:[2000,1.35,1]};
@@ -1084,6 +1277,18 @@ const ADDON={
   ho229:['Wing-root cooling ducts',{speed:1.04}],xf91:['Rocket booster pack',{accel:1.12}],yf12:['Fire-control upgrade',{radar:1.1,lock:0.9}],x29:['Digital fly-by-wire v2',{turn:1.04}],
   lavi:['EL/L-8240 ECM',{ecm:1.15}],yf23:['Stealth exhaust trough',{ecm:1.1,abFuel:1.2}],x2:['Thrust-vectoring paddles v2',{turn:1.04}],su47:['Aeroelastic wing tailoring',{turn:1.03,hp:1.05}],
   xr7:['Hypersonic thermal shield',{armor:0.9}],xs5:['Extra dispenser magazines',{cm:4}]};
+// v4.1 aircraft: one special add-on each, no two alike
+Object.assign(ADDON,{
+  sf1:['Doped-linen reskin',{speed:1.04,accel:1.05}],fd1:['Balanced ailerons',{turn:1.05}],cr42:['Incendiary belts',{gdmg:1.12}],i16:['Armoured seat back',{armor:0.88}],pz11:['Wing gun fairings',{rof:1.1,speed:1.02}],
+  pz37:['Extra wing-root cells',{ord:1.15}],hm1:['Constant-speed propeller',{accel:1.14}],sm1:['High-octane fuel',{speed:1.05,abFuel:1.2}],bf1:['Drum-fed cannon upgrade',{rof:1.08,gdmg:1.05}],a6m2:['Belly tank plumbing',{abFuel:1.5}],
+  ff3:['Telescopic gunsight',{gdmg:1.08,rof:1.04}],ca12:['Smoke-marker racks',{ord:1.1,rearm:1.2}],
+  fa50:['Phased-array radar refit',{radar:1.18}],kf21:['Conformal weapon bay',{ecm:1.18}],lah:['Crew door armour',{armor:0.87}],t129:['Laser missile warner',{ecm:1.22}],aktb:['Satellite datalink',{lock:0.8,ord:1.05}],
+  tfx:['Serrated exhaust nozzles',{ecm:1.15,irLock:0.9}],mius:['Reinforced canards',{turn:1.06}],sfy:['Water injection',{speed:1.04,accel:1.06}],mir5:['Radar-altimeter autopilot',{gndArmor:0.72}],jf17:['Helmet-mounted sight',{irLock:0.72}],
+  px70:['Cooled seeker windows',{irLock:0.82,lock:0.92}],ca15:['Laminar wing polish',{speed:1.05}],ca27:['Extended leading edge',{turn:1.05,brake:1.1}],ea18:['Next-band jammer',{ecm:1.3}],mq28:['Second sensor nose',{radar:1.12,ecm:1.1}],
+  su22:['Chaff and flare packs',{cm:4}],pl74:['Ammunition drum extension',{rof:1.1,ammo:1.1}],sem:['Buddy refuelling pod',{abFuel:1.45}],il28:['Tail-warning radar',{cm:3,armor:0.95}],yak9:['Metal wing spars',{armor:0.9,turn:1.02}],
+  ax90:['Capacitor bank',{rof:1.12}],kr95:['Ceramic heat tiles',{armor:0.9,speed:1.03}],kx90:['Distributed battle AI',{lock:0.85,irLock:0.85}],hb99:['Plasma wake shield',{ecm:1.2,armor:0.94}],au95:['Superconducting rails',{gdmg:1.12}],
+  nx88:['Folding-fin missile racks',{ammo:1.25}],vh90:['Noise-cancelling rotors',{ecm:1.25}],tx90:['Self-healing skin',{regen:0.004}],
+});
 for(const k in ADDON){const [name,fx]=ADDON[k];ADDON[k]={name,fx};}
 const upAvg=up=>up?UPS.reduce((s,u)=>s+(up[u.k]||0),0)/UPS.length:0;
 // strike-capable jets (attackers, the Strike line, bombers) default to ground ordnance
@@ -1104,8 +1309,8 @@ function autoLoad(def,role,rnd){
     for(const cat of order){
       let c=list.filter(w=>w.cat===cat);if(!c.length)continue;
       if(!rnd&&c.some(w=>!w.note))c=c.filter(w=>!w.note); // role weapons (with a note) are opt-in for the player's default load; bots may roll them
-      const top=Math.max(...c.map(w=>w.tier));const best=c.filter(w=>w.tier===top);
-      return (rnd?pick(best):best[0]).id;
+      const top=Math.max(...c.map(w=>w.tier));const best=c.filter(w=>w.tier===top||rnd&&(top===8&&w.tier===7||w.quick&&w.tier>=top-2&&Math.random()<0.4)); // Tier VIII bots mix exotic and conventional missiles
+      return (rnd?pick(best):best.find(w=>/[FUIK]/.test(w.bloc))||best[0]).id; // prefer the nation's own missile
     }
     return null;
   });
@@ -1153,7 +1358,7 @@ const SCHEME={fw190:{c1:'#9aa39a',c2:'#5e6b54',c3:'#7a6a4e',pat:'blotch'},f4u:{c
   // v3.6: Japan (IJN green, army mottle over bare metal, JASDF sea blue and air-superiority grey)
   a6m5:{c1:'#3e4f36',c2:'#33432d',pat:'solid'},ki84:{c1:'#b4b7b2',c2:'#4f5f36',c3:'#5d6b40',pat:'blotch'},f1j:{c1:'#b9a57a',c2:'#4d5a3a',c3:'#6f7a4c',pat:'blotch'},f2a:{c1:'#5a7fa8',c2:'#2f4f7a',c3:'#3f6590',pat:'blotch'},
   f15j:{c1:'#b0b6bc',c2:'#8d959e',pat:'two'},x2:{c1:'#e8e8ea',c2:'#b0252a',pat:'nose'},
-  // China (bare metal MiG copies, three-tone attack camo, PLAAF greys)
+  // China (bare metal licence-built jets, three-tone attack camo, PLAAF greys)
   j6:{c1:'#bfc4c7',c2:'#a9afb3',pat:'two'},q5:{c1:'#a9a27e',c2:'#5d6b45',c3:'#7a6a48',pat:'blotch'},j7e:{c1:'#a8b2bc',c2:'#7f8b97',pat:'blotch'},j10a:{c1:'#9aa7b3',c2:'#7d8a97',pat:'two'},
   j11b:{c1:'#a7b2bc',c2:'#8795a3',pat:'blotch'},j20:{c1:'#646c74',c2:'#4e565e',pat:'blotch'},j35n:{c1:'#8c96a0',c2:'#727c86',pat:'two'},
   // Italy (smoke-ring mottle, NATO green-grey, wraparound green)
@@ -1189,9 +1394,11 @@ const ART={
   intake:{mig15:'nose',mig21:'nose',f86:'nose',f84:'nose',j29:'nose',xf91:'nose',f8:'chin',a7:'chin',f16a:'chin',typhoon:'chin',f9f:'root',hunter:'root',j35:'root',ho229:'none',me262:'none',canberra:'none',a10:'none',yf12:'none',
     b21:'top',b77:'top',x47b:'top',ucx9:'top',wingdrone:'top',yf23:'top',ax70:'top',su27:'under',su57:'under',su34:'under',sk75:'under',su47:'under',kr80:'under',f18c:'under',rafale:'under',
     a6m5:'none',ki84:'none',g55:'none',saab21:'none',j6:'nose',j7e:'nose',g91:'nose',f2a:'chin',j10a:'chin',lavi:'chin',f16i:'chin',j11b:'under',su30mki:'under',mig29:'under',lansen:'root',f117:'top',
-    f1j:'side',f15j:'side',x2:'side',q5:'side',j20:'side',j35n:'side',tornado:'side',tornadoadv:'side',amx:'side',kfir:'side',f15i:'side',ajeet:'side',marut:'side',tejas:'side',mig31:'side',su25:'side',f5e:'side',seaharrier:'side',jx38:'top',hx30:'top',lx90:'top',tf40:'side',xs5:'side',vx32:'side',ls75:'side',ix50:'side'},
-  lerx:{f16a:1,f18c:1.3,su27:1.2,su57:1,su34:1.2,sk75:1,su47:1,f35:0.6,f22:0.5,kr80:0.8,mig23:0.5,as77:0.6,f2a:1,f16i:1,j11b:1.2,su30mki:1.2,mig29:1.2,j20:0.6,j35n:0.5,f5e:0.7,x2:0.4,ix50:0.6,ls75:0.5},
-  fw:{b21:'b2',b77:'b2',x47b:'kite',ucx9:'kite',wingdrone:'kite',ho229:'bat',hx30:'b2',lx90:'kite'},
+    f1j:'side',f15j:'side',x2:'side',q5:'side',j20:'side',j35n:'side',tornado:'side',tornadoadv:'side',amx:'side',kfir:'side',f15i:'side',ajeet:'side',marut:'side',tejas:'side',mig31:'side',su25:'side',f5e:'side',seaharrier:'side',jx38:'top',hx30:'top',lx90:'top',tf40:'side',xs5:'side',vx32:'side',ls75:'side',ix50:'side',
+    sf1:'none',fd1:'none',cr42:'none',i16:'none',pz11:'none',pz37:'none',hm1:'none',sm1:'none',bf1:'none',a6m2:'none',ff3:'none',ca12:'none',yak9:'none',sfy:'none',ca15:'chin',il28:'none',aktb:'none',
+    fa50:'side',kf21:'side',tfx:'side',mius:'under',mir5:'side',jf17:'side',px70:'under',ca27:'nose',ea18:'under',mq28:'side',su22:'nose',pl74:'none',sem:'side',ax90:'top',kr95:'under',kx90:'side',hb99:'under',au95:'top',nx88:'side',tx90:'top'},
+  lerx:{f16a:1,f18c:1.3,su27:1.2,su57:1,su34:1.2,sk75:1,su47:1,f35:0.6,f22:0.5,kr80:0.8,mig23:0.5,as77:0.6,f2a:1,f16i:1,j11b:1.2,su30mki:1.2,mig29:1.2,j20:0.6,j35n:0.5,f5e:0.7,x2:0.4,ix50:0.6,ls75:0.5,fa50:0.9,kf21:0.6,tfx:0.7,jf17:0.9,ea18:1.5,mq28:0.3,kx90:0.7,au95:0.5},
+  fw:{b21:'b2',b77:'b2',x47b:'kite',ucx9:'kite',wingdrone:'kite',ho229:'bat',hx30:'b2',lx90:'kite',tx90:'kite'},
   blades:{uh1c:2,ah1s:2,mi24d:5,ah64a:4,ka50:3,tigerhad:4,ah70:5,lch:4,ih72:4},
   coax:{ka50:1,ih72:1},
   skids:{uh1c:1,ah1s:1,ah70:1},
@@ -1310,6 +1517,12 @@ function drawInsignia(X,nat,r){
     case 'Italy':disc(r,'#2f8a3e');disc(r*0.66,'#f2f2f2');disc(r*0.34,'#c3242b');break;
     case 'Israel':{disc(r,'#f2f2f2');X.strokeStyle='#1f4fa8';X.lineWidth=r*0.15;X.lineJoin='miter';const q=r*0.7;for(const o of [0,Math.PI]){X.beginPath();for(let k=0;k<3;k++){const a=o+k*TAU/3;X.lineTo(Math.cos(a)*q,Math.sin(a)*q);}X.closePath();X.stroke();}break;}
     case 'India':disc(r,'#f08a24');disc(r*0.66,'#f2f2f2');disc(r*0.34,'#1f8a3e');break;
+    case 'South Korea':X.fillStyle='#f2f2f2';X.fillRect(-r*0.3,-r*1.65,r*0.6,r*3.3);X.fillStyle='#1d3f8c';X.fillRect(-r*0.1,-r*1.55,r*0.2,r*3.1);disc(r,'#f2f2f2');disc(r*0.84,'#1d3f8c');
+      X.fillStyle='#c8313e';X.beginPath();X.arc(0,0,r*0.84,-Math.PI/2,Math.PI/2);X.arc(0,r*0.42,r*0.42,Math.PI/2,-Math.PI/2);X.arc(0,-r*0.42,r*0.42,Math.PI/2,-Math.PI/2,true);X.closePath();X.fill();break;
+    case 'Turkey':disc(r,'#c8202c');disc(r*0.7,'#f2f2f2');disc(r*0.4,'#c8202c');break;
+    case 'Pakistan':disc(r,'#17613a');disc(r*0.62,'#f2f2f2');break;
+    case 'Australia':disc(r,'#21366f');disc(r*0.72,'#f2f2f2');X.fillStyle='#c3242b';X.beginPath();X.ellipse(0,0,r*0.24,r*0.46,0.6,0,TAU);X.fill();X.beginPath();X.ellipse(r*0.26,-r*0.3,r*0.13,r*0.2,0.6,0,TAU);X.fill();X.lineWidth=r*0.12;X.strokeStyle='#c3242b';X.beginPath();X.moveTo(-r*0.15,r*0.2);X.lineTo(-r*0.5,r*0.25);X.stroke();break;
+    case 'Poland':X.fillStyle='#f2f2f2';X.fillRect(-r,-r,r*2,r*2);X.fillStyle='#c8202c';X.fillRect(-r*0.82,-r*0.82,r*0.82,r*0.82);X.fillRect(0,0,r*0.82,r*0.82);X.strokeStyle='#c8202c';X.lineWidth=r*0.14;X.strokeRect(-r*0.9,-r*0.9,r*1.8,r*1.8);break;
     default:return false;}
   return true;
 }
@@ -1368,7 +1581,7 @@ const MSPEC={
   agm65:{len:9,d:2,wing:3,nose:'#a9d6ef',glass:true,body:'#c8c6a8'},kh29:{len:12,d:2.1,wing:2.2,canard:1.8,body:'#b9bdb8',nose:'#9a9f9a'},brim:{len:6.5,d:0.9,fin:1.1,body:'#3a3f36',nose:'#9a9f9a'},
   kh38:{len:13,d:1.6,wing:2.4,fin:1.6,body:'#c5c9c4'},tow:{len:5.8,d:1.1,tube:true,body:'#55603f'},shturm:{len:6,d:1.1,tube:true,body:'#5d6b45'},hellfire:{len:6,d:0.9,fin:1.1,canard:0.8,body:'#4b5238',nose:'#232323'},
   ataka:{len:6.5,d:0.9,tube:true,body:'#6b7350'},hgs:{len:14,d:1.8,body:'#25292e',nose:'#3a4048',wedge:true,band:'#ff6a3d',fin:1.4},
-  b250:{len:7,d:1.6,ww2:true},b500:{len:8.5,d:2,ww2:true},b1000:{len:10.5,d:2.6,ww2:true},mk82:{len:8.5,d:1.6},mk84:{len:13,d:2.6},cbu:{len:9,d:1.8,body:'#cfcfbf',cluster:true,band:'#d9b43a'},
+  b50:{len:5,d:1.2,ww2:true},b250:{len:7,d:1.6,ww2:true},b500:{len:8.5,d:2,ww2:true},b1000:{len:10.5,d:2.6,ww2:true},mk82:{len:8.5,d:1.6},mk84:{len:13,d:2.6},cbu:{len:9,d:1.8,body:'#cfcfbf',cluster:true,band:'#d9b43a'},
   gbu12:{len:10,d:1.6,pave:true},kab500:{len:10.5,d:1.9,body:'#8e9590',pave:true},gbu31:{len:12.5,d:2.5,jdam:true},kab1500:{len:14,d:2.8,body:'#8e9590',pave:true},gbu39:{len:6.5,d:0.9,sdb:true,body:'#9aa0a6'},kab250:{len:7.5,d:1.5,body:'#8e9590',pave:true},
   aam3:{len:9.5,d:1,canard:1.3,body:'#e6e6e0'},aam5:{len:9.5,d:0.9,fin:1.1,canard:0,body:'#e9e9e4'},aam4:{len:12.5,d:1.3,wing:1.8,fin:1.5,body:'#ecebe4'},
   pl8:{len:9.5,d:0.95,canard:1.5,fin:1.9,body:'#dcdcd2'},pl10:{len:9.5,d:0.9,fin:1.2,canard:0.5,body:'#e2e2da'},pl12:{len:12.5,d:1.2,wing:1.2,fin:1.4,body:'#e8e8e2'},pl15:{len:13.5,d:1.3,wing:0,fin:1.3,body:'#e4e4dc'},
@@ -1381,7 +1594,18 @@ const MSPEC={
   harpoon:{len:13.5,d:1.3,wing:2,fin:1.6,body:'#e4e4dc',nose:'#9da0a0',intake:true},kh35:{len:13.5,d:1.3,wing:2.2,fin:1.7,body:'#ccd0c8',nose:'#7f857f',intake:true},exocet:{len:13,d:1.3,wing:2.1,fin:1.6,body:'#dedfd7',nose:'#5d625e'},
   jsow:{len:13,d:1.7,cwing:3.6,fin:1,wing:0,bomb:false,body:'#7f8a70',nose:'#6a745d',chisel:true},odab:{len:10,d:2.4,body:'#8f9a88',band:'#c43a2a'},
   durandal:{len:9.5,d:1.4,body:'#5b6a55',chute:true},betab:{len:10.5,d:1.8,body:'#8e9590',band:'#2f2f2f',chute:true},
-  irist:{len:10,d:0.9,fin:1,wing:0.6,canard:0,body:'#eeeeea'},gau12:{len:12,d:1.8,body:'#5f6766',gpod:true},sppu22:{len:11,d:1.9,body:'#7a8078',gpod:true}};
+  irist:{len:10,d:0.9,fin:1,wing:0.6,canard:0,body:'#eeeeea'},
+  redeye:{len:5,d:0.6,fin:0.6,canard:0.5,body:'#6b7048',nose:'#c9b26a'},strela2:{len:5.2,d:0.65,fin:0.7,canard:0.4,body:'#7f8a6a',nose:'#2a2d30',band:'#b04a3a'},stinger:{len:5.6,d:0.6,fin:0.7,canard:0.7,body:'#8c8f78',nose:'#1f2326',band:'#4f7fd0'},
+  igla:{len:6,d:0.65,fin:0.8,canard:0.5,body:'#5d6b45',nose:'#d8d2bd'},ty90:{len:6.4,d:0.7,fin:1,canard:0.9,body:'#e6e6de',nose:'#8a2f2a',band:'#c8342c'},gnat:{len:4.6,d:0.55,fin:0.8,canard:0.4,body:'#2f363d',nose:'#5bd38b',band:'#5bd38b'},
+  // v4.1 missiles
+  falcon:{len:7.5,d:1.1,wing:2.2,fin:0.8,canard:0,body:'#e8e6dc',nose:'#c96a3a'},r27et:{len:13.5,d:1.5,wing:2.2,canard:2.4,body:'#dfe0da',nose:'#2a2d30'},magic2:{len:9,d:1,canard:1.8,fin:1.5,body:'#e9eaec',nose:'#54606a',band:'#4f7fd0'},
+  asraam:{len:10,d:1.15,canard:0,fin:1,body:'#d9dcd8',nose:'#1f2326',band:'#c9b26a'},bozdogan:{len:10,d:1,canard:1.2,fin:1.3,body:'#f0f0ee',nose:'#6a3030',band:'#c8342c'},
+  r530d:{len:13,d:1.5,wing:2.4,fin:1.8,body:'#f2f3f5',nose:'#b8bec4',band:'#4f7fd0'},skyflash:{len:12.5,d:1.3,wing:2.8,fin:2,body:'#e6e4da',nose:'#8a8f78',band:'#3f6a4a'},mica:{len:10.5,d:1.1,wing:0.9,fin:1.3,canard:0.9,body:'#eceef0',nose:'#d8d2bd',band:'#4f7fd0'},
+  astra:{len:12.5,d:1.15,wing:1.1,fin:1.6,body:'#efeee6',nose:'#d8cfae',band:'#e08a2e'},gokdogan:{len:12.5,d:1.2,wing:0.8,fin:1.7,body:'#f0f0ee',nose:'#d9d5c8',band:'#c8342c'},r37m:{len:15.5,d:2.1,wing:1.6,fin:2.2,body:'#e2e3dd',nose:'#b9a98a'},
+  kh25:{len:11.5,d:1.6,canard:1.6,wing:2,fin:1.2,body:'#b9bdb8',nose:'#a9d6ef',glass:true},as30l:{len:13,d:1.9,wing:2.4,fin:1.6,body:'#d8dcdf',nose:'#2f3a44',band:'#4f7fd0'},agm65g:{len:9.5,d:2.1,wing:3,body:'#5c6350',nose:'#33383a',glass:true},
+  spike:{len:8.5,d:1.2,wing:2.6,fin:1.4,body:'#6f6a52',nose:'#9fc6d8',glass:true},som:{len:15,d:1.7,cwing:2.6,fin:1.2,wing:0,body:'#7a828a',nose:'#4c545c',chisel:true,band:'#c8342c'},
+  swarm:{len:11.5,d:2.2,fin:0.9,canard:0,body:'#30363c',nose:'#ff8a3d',tube:true},micro:{len:4.2,d:0.55,fin:0.7,canard:0.4,body:'#50585f',nose:'#ff8a3d',band:'#ff8a3d'},kkv:{len:14.5,d:0.8,fin:1.5,wing:0,body:'#d5dbe0',nose:'#8a94a0',band:'#b48cff'},
+  emp:{len:12,d:1.7,fin:1.4,wing:0.8,body:'#22303c',nose:'#7fd0ff',band:'#7fd0ff'},gau12:{len:12,d:1.8,body:'#5f6766',gpod:true},sppu22:{len:11,d:1.9,body:'#7a8078',gpod:true}};
 let _wid=null;const wId=wd=>{if(!_wid){_wid=new Map();for(const k in W)_wid.set(W[k],k);}return _wid.get(wd);};
 function munSpec(wd){if(wd._ms)return wd._ms;let o=MSPEC[wId(wd)];if(typeof o==='string')o=MSPEC[o];o=o||{};
   const cat=wd.cat,D={irm:{len:9.5,d:0.9,body:'#ecece8',nose:'#3a3d40',band:'#d9b43a',fin:1.6,canard:1.1},rdm:{len:12,d:1.2,body:'#f0f0ec',nose:'#e1ded2',band:'#d9b43a',fin:1.7,wing:2},
@@ -1477,6 +1701,12 @@ function drawPlane(X,def,paint,o){
   X.save();X.clip(g.body);X.strokeStyle='rgba(0,0,0,0.25)';X.lineWidth=0.45;X.stroke(g.detail);X.strokeStyle='rgba(255,255,255,0.08)';X.translate(0.5,0.5);X.stroke(g.detail);X.restore();
   X.fillStyle='rgba(18,20,22,0.85)';X.fill(g.dark);
   X.lineWidth=0.7;X.strokeStyle='rgba(0,0,0,0.55)';X.stroke(g.body);
+  // biplanes / triplanes: upper wings sit ahead of the lower one, with a drop shadow and interplane struts
+  for(let k=0;k<(def.shape.bi||0);k++){const c=def.shape.chord*0.92,S=g.sp*(1.03-k*0.06),x0=g.le+c*(0.42-k*0.5);
+    X.fillStyle='rgba(0,0,0,0.28)';X.fillRect(x0-c-1.6,-S+2,c,S*2);X.fillStyle=paint.c1;X.fillRect(x0-c,-S,c,S*2);
+    if(paint.pat&&paint.pat!=='solid'){X.fillStyle=paint.c2;X.globalAlpha*=0.55;for(const y of [-0.8,-0.3,0.28,0.72])X.fillRect(x0-c,y*S-S*0.1,c,S*0.2);X.globalAlpha/=0.55;}
+    X.fillStyle='rgba(255,255,255,0.16)';X.fillRect(x0-c*0.3,-S,c*0.3,S*2);X.strokeStyle='rgba(0,0,0,0.5)';X.strokeRect(x0-c,-S,c,S*2);
+    X.fillStyle='rgba(20,20,20,0.7)';for(const y of [-0.62,0.62])for(const q of [0.2,0.8])X.fillRect(x0-c*q-0.5,y*S-0.5,1.1,1.1);}
   // team colour on the wingtips (or tail boom), real national insignia on the wings
   if(o.mark){X.save();if(g.heli){X.clip(g.fus);X.fillStyle=o.mark;X.fillRect(-g.h-1,-g.w,g.h*0.16,g.w*2);}else{X.clip(g.wings);X.fillStyle=o.mark;X.fillRect(-g.h*3,-g.sp-3,g.h*6,g.sp*0.17+3);X.fillRect(-g.h*3,g.sp*0.83,g.h*6,g.sp*0.17+3);}X.restore();}
   {const nat=def.nation,us=/USA/.test(nat||'');for(const sy of (g.heli?[0]:[-1,1])){X.save();X.translate(g.mx,g.my*sy);X.rotate(0);if(def.tier>=6)X.globalAlpha*=0.8;drawInsignia(X,nat,g.mr);X.restore();}}
@@ -1634,10 +1864,11 @@ const SFX={c:null,m:null,muted:false,vol:0.8,mvol:0.5,mOn:true,last:{},voices:0,
     const thr=alive?p.in.throttle:0,boost=alive&&p.boosting,spd=alive?clamp(p.v/p.st.speed,0,1.4):0;
     const ty=alive?(p.def.heli?'heli':p.def.shape.type==='prop'?'prop':'jet'):'jet',T=(n,v,k)=>n.setTargetAtTime(v,t,k||0.12);
     if(ty==='jet'){// low core roar + broadband exhaust roar + turbine hiss, all rising with throttle and airspeed
-      T(this.eo.frequency,38+thr*22+spd*18);T(this.ef.frequency,180+thr*220+spd*120);T(this.eg.gain,alive?0.03+thr*0.03:0);T(this.eo2g.gain,0);
+      const pk=alive?feelOf(p.def).pitch:1; // per-airframe engine character (big jets deeper, light fighters higher)
+      T(this.eo.frequency,(38+thr*22+spd*18)*pk);T(this.ef.frequency,(180+thr*220+spd*120)*pk);T(this.eg.gain,alive?0.03+thr*0.03:0);T(this.eo2g.gain,0);
       T(this.enf.frequency,260+thr*500+spd*300);T(this.eng.gain,alive?0.05+thr*0.07:0);T(this.whf.frequency,2400+thr*2600);T(this.whg.gain,alive?0.006+thr*0.012:0);T(this.lfoG.gain,0);}
     else if(ty==='prop'){// piston drone: saw + octave harmonic, pulsed at blade-pass rate
-      const f=48+thr*40+spd*15;T(this.eo.frequency,f);T(this.eo2.frequency,f*2.02);T(this.eo2g.gain,0.4);T(this.ef.frequency,300+thr*400);T(this.eg.gain,alive?0.05+thr*0.04:0);
+      const f=(48+thr*40+spd*15)*(alive?feelOf(p.def).pitch:1);T(this.eo.frequency,f);T(this.eo2.frequency,f*2.02);T(this.eo2g.gain,0.4);T(this.ef.frequency,300+thr*400);T(this.eg.gain,alive?0.05+thr*0.04:0);
       T(this.enf.frequency,350+thr*300);T(this.eng.gain,alive?0.025+thr*0.02:0);T(this.whg.gain,0);T(this.lfo.frequency,f*0.5);T(this.lfoG.gain,0.35);}
     else{// helicopter: turbine whine plus a deep rotor thump (blade count sets the rate)
       T(this.eo.frequency,45+thr*10);T(this.eo2g.gain,0);T(this.ef.frequency,220);T(this.eg.gain,0.04);T(this.enf.frequency,180+thr*80);T(this.eng.gain,0.11);
@@ -1793,7 +2024,7 @@ let uid=0;
 // bots: same tier weighted 6, one tier down 2, one tier up 1 (never above Tier I or in a pilot's first 3 matches)
 function pickBotPlane(tier,filter){
   const noUp=tier<=1||save.stats.matches<3,c=[];
-  for(const p of PLANE_LIST){if(filter&&!filter(p))continue;const d=p.tier-tier,n=(d===0?6:d===-1?2:d===1&&!noUp?1:0)*(p.branch>=6?0.34:1);for(let k=0;k<Math.ceil(n);k++)c.push(p);}
+  for(const p of PLANE_LIST){if(filter&&!filter(p)||(!p.tier&&tier))continue;/* Tier 0 only meets Tier 0 */const d=p.tier-tier,n=(d===0?6:d===-1?2:d===1&&!noUp?1:0)*(p.branch>=6?0.34:1);for(let k=0;k<Math.ceil(n);k++)c.push(p);}
   return c.length?pick(c):pickBotPlane(tier);
 }
 const forcedStrike=def=>def.cls==='bomber'||def.gun.none||!!def.heli||def.branch===7;
@@ -1902,7 +2133,9 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyE')cycleWeapon(1);
   if(e.code==='KeyM')toggleMute();
   if(/^Digit[1-9]$/.test(e.code)){const i=+e.code.slice(5)-1;if(i<player.groups.length&&i!==player.sel){player.sel=i;player.lockT=0;player.lockTgt=null;player.locked=false;SFX.play('ui');}}
-  if(e.code==='KeyT')cycleTarget();
+  if(e.code==='KeyT')cycleTarget(1);
+  if(e.code==='KeyY')cycleTarget(-1); // Shift is the afterburner, so "previous" gets its own key
+  if(e.code==='KeyN')targetAttacker();
   if(e.code==='KeyG')droneCmd('attack');
   if(e.code==='KeyZ')droneCmd('defend');
   if(e.code==='KeyH'){G.help=!G.help;G.helpT=1e9;}
@@ -1917,7 +2150,9 @@ function autoPause(){if(G&&!G.over&&!G.paused&&save.settings.autoPause!==false)t
 addEventListener('blur',()=>{input.keys={};input.lmb=input.rmb=false;autoPause();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause();});
 cv.addEventListener('mousemove',e=>{input.mx=e.clientX;input.my=e.clientY;if(steerMode==='kb'&&Math.hypot(input.mx-mouseAnchor.x,input.my-mouseAnchor.y)>40)steerMode='mouse';});
-cv.addEventListener('mousedown',e=>{if(e.button===0&&mmClick(e.clientX,e.clientY))return;if(e.button===0)input.lmb=true;if(e.button===2)input.rmb=true;});
+// click an enemy to target it: left click with keyboard steering (guns are on Space), middle click with mouse steering (left click is the trigger there)
+cv.addEventListener('mousedown',e=>{if(e.button===0&&mmClick(e.clientX,e.clientY))return;
+  if((e.button===1||e.button===0&&isKb())&&G){if(e.button===1)e.preventDefault();if(pickAt(e.clientX,e.clientY,48))return;}if(e.button===0)input.lmb=true;if(e.button===2)input.rmb=true;});
 addEventListener('mouseup',e=>{if(e.button===0)input.lmb=false;if(e.button===2)input.rmb=false;});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(G&&!G.paused){cycleWeapon(e.deltaY>0?1:-1);}e.preventDefault();},{passive:false});
@@ -1928,15 +2163,16 @@ const isTouch=()=>TOUCH.on;
 addEventListener('touchstart',()=>{TOUCH.on=true;TOUCH.lastTouch=performance.now();},{passive:true,capture:true});
 cv.addEventListener('mousemove',()=>{if(performance.now()-TOUCH.lastTouch>1000)TOUCH.lastMouse=performance.now();});
 // taps on the battlefield must not turn into mouse clicks (which would fire the gun); a tap on the minimap designates a target
-cv.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];if(t&&G)mmClick(t.clientX,t.clientY);},{passive:false});
+cv.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];if(t&&G&&!mmClick(t.clientX,t.clientY))pickAt(t.clientX,t.clientY,64);},{passive:false});
 document.addEventListener('touchmove',e=>{if(G&&!G.paused&&!G.over&&!e.target.closest('.res-box,.pbox,.tut-modal'))e.preventDefault();},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 (()=>{const L=document.getElementById('touch'),Z=document.getElementById('t-zone'),S=document.getElementById('t-stick'),K=S.firstElementChild,T=document.getElementById('t-thr');
   Z.addEventListener('pointerdown',e=>{e.preventDefault();if(TOUCH.stick!=null)return;TOUCH.stick=e.pointerId;try{Z.setPointerCapture(e.pointerId);}catch(_){}
-    const r=Z.getBoundingClientRect();TOUCH.sx=e.clientX;TOUCH.sy=e.clientY;TOUCH.dx=TOUCH.dy=0;S.style.left=(e.clientX-r.left)+'px';S.style.top=(e.clientY-r.top)+'px';K.style.transform='';S.classList.add('on');});
+    const r=Z.getBoundingClientRect();TOUCH.sx=e.clientX;TOUCH.sy=e.clientY;TOUCH.dx=TOUCH.dy=0;TOUCH.st=performance.now();TOUCH.far=0;S.style.left=(e.clientX-r.left)+'px';S.style.top=(e.clientY-r.top)+'px';K.style.transform='';S.classList.add('on');});
   Z.addEventListener('pointermove',e=>{if(e.pointerId!==TOUCH.stick)return;let dx=e.clientX-TOUCH.sx,dy=e.clientY-TOUCH.sy;const m=Math.hypot(dx,dy);if(m>60){dx*=60/m;dy*=60/m;}
-    TOUCH.dx=dx;TOUCH.dy=dy;K.style.transform=`translate(${dx}px,${dy}px)`;});
-  const end=e=>{if(e.pointerId!==TOUCH.stick)return;TOUCH.stick=null;TOUCH.dx=TOUCH.dy=0;S.classList.remove('on');};
+    TOUCH.far=Math.max(TOUCH.far||0,m);TOUCH.dx=dx;TOUCH.dy=dy;K.style.transform=`translate(${dx}px,${dy}px)`;});
+  const end=e=>{if(e.pointerId!==TOUCH.stick)return;if(e.type==='pointerup'&&TOUCH.far<12&&performance.now()-TOUCH.st<260&&G)pickAt(TOUCH.sx,TOUCH.sy,64); // a quick tap in the stick area picks a target
+    TOUCH.stick=null;TOUCH.dx=TOUCH.dy=0;S.classList.remove('on');};
   Z.addEventListener('pointerup',end);Z.addEventListener('pointercancel',end);
   const thr=e=>{const r=T.getBoundingClientRect(),v=clamp(1-(e.clientY-r.top)/r.height,0,1);TOUCH.brake=v<0.04;if(player&&player.alive)player.in.throttle=v;};
   T.addEventListener('pointerdown',e=>{e.preventDefault();T.dataset.id=e.pointerId;try{T.setPointerCapture(e.pointerId);}catch(_){}thr(e);});
@@ -1978,28 +2214,67 @@ function radarRange(p,gnd){
   if(gnd){let r=2200;for(const w of p.groups)if(isGndW(W[w]))r=Math.max(r,W[w].lockRange);return r*1.15;}
   let r=p.def.tier>=4?1500+500*(p.def.tier-3):0;for(const w of p.groups)if(W[w].cat==='rdm')r=Math.max(r,W[w].lockRange);return r*1.1*(p.st.radar||1)*(G&&G.wx==='fog'?0.75:1);
 }
-function setDesig(e){const p=player;p.desig=e;SFX.play('ui');
+// v4.1 targeting: p.desig = chosen target, p.desigMan = picked by hand (never stolen by auto-lock), p.desigMem = last choice per type
+const VIS_R=1700,LASER_OFF=2.2; // eyeball range for jets without radar; targeting pods hold a laser spot up to ~125° off the nose
+const wantsGnd=p=>{const w=W[p.groups[p.sel]];return !!w&&(isGndW(w)||w.cat==='bomb');};
+const tgtRange=(p,gnd)=>gnd?radarRange(p,true):Math.max(VIS_R,hasRadar(p)?radarRange(p,false):0);
+const launchCone=wd=>wd.cat==='gbomb'?Math.max(0.9,wd.cone*1.25):wd.cat==='agm'?Math.max(1.1,wd.cone*1.25):Math.max(0.8,wd.cone*1.25); // how far off the nose ground ordnance may be released
+const launchOK=(p,wd,t)=>!isGndW(wd)||lockOK(p,wd,t,launchCone(wd))!==false;
+function isThreat(e,p){if(e.lockTgt===p||e.ai&&e.ai.target===p)return true;const h=p.dmgBy&&p.dmgBy[e.id];if(h&&G.t-h.t<5)return true;return G.missiles.some(m=>m.owner===e&&m.target===p&&mSeen(m));}
+// every target the selected weapon type could engage, best first: attackers, then close to the nose, then near
+function tgtList(p,gnd){const R=tgtRange(p,gnd),L=[],wd=W[p.groups[p.sel]];
+  for(const e of gnd?G.ground:G.planes){if(!e.alive||e===p||e.team===p.team)continue;const d=Math.sqrt(d2(e,p));if(d>R)continue;
+    const off=Math.abs(angDiff(p.a,Math.atan2(e.y-p.y,e.x-p.x)));L.push({e,s:d/R+off*0.6-(isThreat(e,p)?0.6:0)-(wd&&wd.arm&&EMIT[e.type]?0.8:0)});}
+  return L.sort((a,b)=>a.s-b.s).map(o=>o.e);}
+// the cycling order is frozen while you keep pressing (until 5 s pass), so T walks through every target and wraps around
+function cycOrder(p,gnd,fresh){const L=tgtList(p,gnd),cur=p.desig&&p.desig.alive?p.desig:p.lockTgt;let c=p.cyc;
+  if(!c||c.gnd!==gnd||G.t-c.t>5){c={gnd,t:G.t,o:L.slice()};const i=c.o.indexOf(cur);if(i>0){c.o.splice(i,1);c.o.unshift(cur);}if(fresh)p.cyc=c;}
+  const o=c.o.filter(e=>L.includes(e));for(const e of L)if(!o.includes(e))o.push(e);
+  if(fresh){c.o=o;c.t=G.t;}return o;}
+function nextTargets(p,n){const gnd=wantsGnd(p),o=cycOrder(p,gnd,false),cur=p.desig&&p.desig.alive?p.desig:p.lockTgt,i=o.indexOf(cur),r=[];
+  for(let k=1;k<=n&&k<=o.length;k++){const e=o[(i+k)%o.length];if(e!==cur&&!r.includes(e))r.push(e);}return r;}
+// whoever is attacking me: missile shooters first, then radar locks, recent hits and chasers
+function targetAttacker(){const p=player;if(!p||!p.alive)return;let best=null,bs=0;
+  for(const e of G.planes.concat(G.ground)){if(!e.alive||e.team===p.team||e===p)continue;const h=p.dmgBy&&p.dmgBy[e.id];
+    let s=(G.missiles.some(m=>m.owner===e&&m.target===p&&mSeen(m))?4:0)+(h&&G.t-h.t<6?3:0)+(e.lockTgt===p?2:0)+(e.ai&&e.ai.target===p?1:0);if(!s)continue;
+    s+=1-Math.min(1,Math.sqrt(d2(e,p))/4000);if(s>bs){bs=s;best=e;}}
+  if(best)setDesig(best);else{msg('NOBODY IS ATTACKING YOU','#9fd0ff');SFX.play('ui');}}
+// click / tap on the battlefield: the enemy nearest the pointer, with a generous radius
+function pickAt(cx,cy,rad){const p=player;if(!G||G.paused||G.over||!p||!p.alive)return false;const gnd=wantsGnd(p);let best=null,bs=rad;
+  for(const e of G.planes.concat(G.ground)){if(!e.alive||e===p||e.team===p.team)continue;const s=w2s(e.x,e.y),v=Math.hypot(s.x-cx,s.y-cy)-(e.isGround?e.r*G.zoom*0.8:8)-(!!e.isGround===gnd?12:0);if(v<bs){bs=v;best=e;}}
+  if(best)setDesig(best);return !!best;}
+// keeps the chosen target honest: drops it when dead or out of reach for 4 s, and swaps air/ground targets when the weapon type changes
+function desigTick(p,dt){
+  if(!p.alive){p.desig=null;p.desigMem=null;p.cyc=null;p.selGnd=null;return;}
+  const mem=p.desigMem||(p.desigMem={}),gnd=wantsGnd(p);let D=p.desig;
+  if(D&&!D.alive){if(!D.isGround)msg('TARGET DOWN','#9fd0ff');p.desig=D=null;}
+  if(D){const far=Math.sqrt(d2(D,p))>tgtRange(p,!!D.isGround)*1.15,stray=!p.desigMan&&Math.abs(angDiff(p.a,Math.atan2(D.y-p.y,D.x-p.x)))>1.4;
+    p.desigOut=far||stray?(p.desigOut||0)+dt:0;if(p.desigOut>(far?4:2)){if(p.desigMan)msg('TARGET LOST — OUT OF RANGE','#9fd0ff');p.desig=D=null;p.desigOut=0;}}
+  if(p.selGnd!==gnd){const first=p.selGnd==null;p.selGnd=gnd;if(D)mem[D.isGround?'g':'a']={e:D,man:p.desigMan};
+    if(!(D&&!!D.isGround===gnd)){const m=mem[gnd?'g':'a'],ok=m&&m.e.alive&&Math.sqrt(d2(m.e,p))<tgtRange(p,gnd);
+      if(ok){p.desig=m.e;p.desigMan=m.man;}else if(D||gnd&&!first){p.desig=tgtList(p,gnd)[0]||null;p.desigMan=false;}
+      p.desigOut=0;}}
+}
+function setDesig(e){const p=player;p.desig=e;p.desigMan=!!e;p.desigOut=0;SFX.play('ui');
+  if(e)(p.desigMem||(p.desigMem={}))[e.isGround?'g':'a']={e,man:true};
   if(!e)return;msg('TARGET: '+(e.isGround?e.name:e.name+' · '+e.def.name).toUpperCase(),'#ffb347');
   // switch to a weapon that can engage it, if the selected one can't
   const cur=W[p.groups[p.sel]],fits=w=>e.isGround?isGndW(w):isAirW(w);
-  if(!cur||!fits(cur)||groupAmmo(p,p.groups[p.sel])<=0){let j=-1,bs=-1;p.groups.forEach((w,i)=>{const wd=W[w];if(!fits(wd)||groupAmmo(p,w)<=0)return;const s=(wd.cat==='rdm'||wd.cat==='agm'?2:1)+wd.tier*0.01;if(s>bs){bs=s;j=i;}});
+  if(!cur||!(fits(cur)||e.isGround&&/bomb|rocket/.test(cur.cat))||groupAmmo(p,p.groups[p.sel])<=0){let j=-1,bs=-1;p.groups.forEach((w,i)=>{const wd=W[w];if(!fits(wd)||groupAmmo(p,w)<=0)return;const s=(wd.cat==='rdm'||wd.cat==='agm'?2:1)+wd.tier*0.01;if(s>bs){bs=s;j=i;}});
     if(j>=0&&j!==p.sel){p.sel=j;p.lockT=0;p.lockTgt=null;p.locked=false;}}
+  p.selGnd=wantsGnd(p);
 }
-function cycleTarget(){
-  const p=player;if(!p||!p.alive)return;const cur=W[p.groups[p.sel]],gnd=!!cur&&isGndW(cur);
-  if(!gnd&&!hasRadar(p)){msg('NO RADAR — T works with radar missiles, Tier IV+ jets or guided ground weapons','#9fd0ff');return;}
-  const R=radarRange(p,gnd),list=[];
-  for(const e of gnd?G.ground:G.planes){if(!e.alive||e===p||e.team===p.team)continue;const d=Math.sqrt(d2(e,p));if(d>R)continue;
-    const off=Math.abs(angDiff(p.a,Math.atan2(e.y-p.y,e.x-p.x)));list.push({e,s:d/R+off*0.8});}
-  if(!list.length){p.desig=null;msg(gnd?'NO GROUND TARGETS IN RANGE':'NO TARGETS IN RADAR RANGE','#9fd0ff');SFX.play('ui');return;}
-  list.sort((a,b)=>a.s-b.s);const i=list.findIndex(o=>o.e===p.desig);setDesig(list[(i+1)%list.length].e);
+function cycleTarget(dir){
+  const p=player;if(!p||!p.alive)return;const gnd=wantsGnd(p),o=cycOrder(p,gnd,true),n=o.length;
+  if(!n){p.desig=null;msg(gnd?'NO GROUND TARGETS IN RANGE':'NO TARGETS IN RANGE','#9fd0ff');SFX.play('ui');return;}
+  const i=o.indexOf(p.desig&&p.desig.alive?p.desig:p.lockTgt),j=i<0?(dir<0?n-1:0):(i+(dir||1)+n)%n;setDesig(o[j]);
 }
 function mmClick(cx,cy){
   if(!G||G.paused||G.over||!G.mm||!player||!player.alive)return false;const {x,y,S}=G.mm,k=S/WORLD;cx/=G.mmS||1;cy/=G.mmS||1;
   if(cx<x-4||cy<y-4||cx>x+S+4||cy>y+S+4)return false;
   let best=null,bd=14*14;
   for(const list of [G.planes,G.ground])for(const e of list){if(!e.alive||e===player||e.team===player.team)continue;const dx=x+e.x*k-cx,dy=y+e.y*k-cy,dd=dx*dx+dy*dy;if(dd<bd){bd=dd;best=e;}}
-  if(best&&!best.isGround&&!hasRadar(player)){msg('NO RADAR — map targeting needs radar missiles or a Tier IV+ jet','#9fd0ff');return true;}
+  if(best&&!best.isGround&&!hasRadar(player)&&d2(best,player)>VIS_R*VIS_R){msg('NO RADAR — map targeting needs radar missiles or a Tier IV+ jet','#9fd0ff');return true;}
   if(best)setDesig(best);else if(player.desig){player.desig=null;SFX.play('ui');}
   return true;
 }
@@ -2014,7 +2289,7 @@ function update(dt){
   if(!G.over){G.time-=dt;if(G.time<=0){G.time=0;endMatch('time');}
     if(G.mode==='strike'&&!G.exposed&&G.time<=90){G.exposed=true;SFX.play('crit');G.feed.push({sys:true,text:'FINAL PHASE — BASES EXPOSED: no repairs, +40% damage',col:'#ffd36b',t:G.t});msg('BASES EXPOSED — FINISH THEM','#ffd36b');}}
   playerInput(dt);
-  {const D=player.desig;if(D&&(!D.alive||!player.alive)){player.desig=null;if(player.alive&&!D.isGround)msg('TARGET DOWN','#9fd0ff');}}
+  desigTick(player,dt);
   for(const p of G.planes)if(p.ai&&p.alive)botThink(p,dt);
   for(const p of G.planes)updPlane(p,dt);
   updBullets(dt);updMissiles(dt);updBombs(dt);updFlares(dt);updGround(dt);updParts(dt);
@@ -2024,7 +2299,7 @@ function update(dt){
   for(let i=G.delayed.length-1;i>=0;i--){const d=G.delayed[i];d.t-=dt;if(d.t<=0){G.delayed.splice(i,1);d.fn();}}
   for(let i=G.beams.length-1;i>=0;i--){G.beams[i].t-=dt;if(G.beams[i].t<=0)G.beams.splice(i,1);}
   G.hurt=Math.max(0,G.hurt-dt*1.2);G.hitT=Math.max(0,G.hitT-dt);G.shake=Math.max(0,G.shake-dt*2.2);
-  G.warn=false;for(const m of G.missiles)if(m.target===player&&m.wd.cat!=='rocket'){G.warn=true;if(!m.atP&&!G.train){m.atP=1;medG().inb.push(m);}}
+  G.warn=false;for(const m of G.missiles)if(m.target===player&&m.wd.cat!=='rocket'&&mSeen(m)){G.warn=true;if(!m.atP&&!G.train){m.atP=1;medG().inb.push(m);}}
   medTick(dt);
   G.feed=G.feed.filter(f=>G.t-f.t<7);G.msgs=G.msgs.filter(m=>G.t-m.t<2.6);
   // camera
@@ -2070,22 +2345,25 @@ function controlRows(){
     ['Space','Fire guns — best at the pipper distance'],
     ['F','Fire selected weapon (hold for rocket salvos)'],
     ['Q / E  or  1–9','Switch weapon'],
-    ['T','Select target — cycles nearest / most-centered in radar range'],
-    ['Minimap click','Pick a target on the map (optional)'],
+    ['T / Y','Next / previous target'],
+    ['N','Target whoever is attacking you'],
+    ['Click an enemy','Target it (in the world or on the minimap)'],
     ['C','Flares — dodge incoming missiles'],
-    ['G / Z','Drones (Tier VII): attack my target / defend me'],
+    ['G / Z','Drones (Tier VII–VIII): attack my target / defend me'],
     ['Tab · H · P','Scoreboard · help card · pause'],
   ]:[
     ['Mouse','Steer — the jet turns toward your cursor'],
     ['Left click','Fire guns'],
     ['Right click / F','Fire selected weapon (hold for rocket salvos)'],
     ['Q / E / wheel / 1–9','Switch weapon'],
-    ['T / minimap click','Select target — radar missiles and guided ordnance home on it'],
+    ['T / Y','Next / previous target'],
+    ['N','Target whoever is attacking you'],
+    ['Middle click / minimap click','Target that enemy'],
     ['W / S','Throttle up / down (S at 0% = airbrake)'],
     ['Shift','Afterburner / WEP boost'],
     ['R  /  V','Barrel roll  /  180° reverse'],
     ['Space','Flares — dodge incoming missiles'],
-    ['G / Z','Drones (Tier VII): attack my target / defend me'],
+    ['G / Z','Drones (Tier VII–VIII): attack my target / defend me'],
     ['Tab · H · P','Scoreboard · help card · pause'],
   ];
 }
@@ -2121,7 +2399,7 @@ function drawTut(){
   const S=[
     ['STEP 1 / 4 · TURN',kb?'Hold A / D (or ← / →) to turn. Head for the red arrows at the screen edge — those are enemies.':'Move the mouse — your aircraft turns toward the cursor. Head for the red arrows at the screen edge.'],
     ['STEP 2 / 4 · LEAD THE TARGET',`Bullets take time to arrive: aim at the small yellow circle ahead of an enemy, then fire guns (${kb?'Space':'left click'}).`],
-    ['STEP 3 / 4 · LOCK AND FIRE',`Select a missile (Q / E), keep the enemy inside your nose until the diamond turns solid red, then fire (${kb?'F':'right click'}).`],
+    ['STEP 3 / 4 · LOCK AND FIRE',`Select a missile (Q / E), keep the enemy inside your nose until the diamond turns solid red, then fire (${kb?'F':'right click'}). ${TOUCH.on?'TGT or a tap on an enemy':'T'} changes target.`],
     ['STEP 4 / 4 · FIRST KILL','Stay behind an enemy and keep firing at the yellow lead circle. Turn near the green speed to keep your energy.'],
     ['FIRST KILL!','Training complete. Press H any time to show the controls card, P to pause.'],
   ][T.step];
@@ -2196,7 +2474,7 @@ function trainText(){
     ['1 / 5 · TURN',P('Hold A / D (or ← / →) to turn. Fly through the green marker.','Move the mouse: your jet turns toward the cursor. Fly through the green marker.','Drag on the left half of the screen to steer. Fly through the green marker.'),'The green arrow at the screen edge points to the marker.'],
     ['2 / 5 · SPEED',P('Hold W for full throttle, then hold Shift for afterburner.','Hold W for full throttle, then hold Shift for afterburner.','Push the THR slider up, then hold AB for afterburner.'),'Afterburner burns fuel fast: the AB bar refills when you let go.'],
     ['3 / 5 · GUNS',P('Put the green gun ring on the yellow lead circle and hold Space to fire.','Put the green gun ring on the yellow lead circle and hold left click to fire.','Put the green gun ring on the yellow lead circle and hold GUN.'),'Get closer: guns hit best inside 600 m. Throttle back (S / slider) if you overshoot.'],
-    ['4 / 5 · MISSILE',P('Keep the drone near your nose until the diamond turns solid red (LOCK), then press F.','Keep the drone near your nose until the diamond turns solid red (LOCK), then right click.','Keep the drone near your nose until the diamond turns solid red (LOCK), then tap MSL.'),'Q / E (or the weapon chip) switches weapons. Close in if it says it is out of range.'],
+    ['4 / 5 · MISSILE',P('Keep the drone near your nose until the diamond turns solid red (LOCK), then press F.','Keep the drone near your nose until the diamond turns solid red (LOCK), then right click.','Keep the drone near your nose until the diamond turns solid red (LOCK), then tap MSL.'),'Q / E (or the weapon chip) switches weapons. T (or TGT) steps through targets, N picks your attacker. Close in if it says it is out of range.'],
     ['5 / 5 · EVADE',P('A missile is coming! Press C for flares, then R to roll when it gets close.','A missile is coming! Press Space for flares, then R to roll when it gets close.','A missile is coming! Tap FLARE, then ROLL when it gets close.'),'Flares work best when the missile is about 1 km out: watch the red arrow.'],
     ['TRAINING COMPLETE',save.trained&&!T.paid?'Nicely flown. You already have the Trained badge.':`Nicely flown! +${fmt(TRAIN_CR)} CR and the Trained badge.`,''],
   ][T.step];
@@ -2481,9 +2759,43 @@ function damageModule(q,mod,src){
   if(q.isPlayer){msg(MODN[mod]+' DAMAGED — repair at base','#ff8a80');SFX.play('crit');}
   else if(src&&src.isPlayer)msg('ENEMY '+MODN[mod]+' HIT','#ffd08a');
 }
+// ---- v4.1 flight feel: how an airframe flies, not just how fast. Defaults come from class / era / shape; FEEL_OVR (by id) tunes individual aircraft.
+// resp = seconds for the turn rate to build up (roll-in inertia) · bleed = speed lost in hard turns (×) · spool = afterburner spool-up time (s)
+// grip = how quickly the flight path follows the nose (low = drifts/slides) · tv = post-stall nose flick (thrust vectoring / super-maneuverable)
+// pitch = engine-sound pitch character · heavy = 0..1 (big-jet G-shake)
+const FEEL_OVR={
+  p51:{bleed:0.85},fw190:{resp:0.07},a6m5:{resp:0.07,bleed:0.7},ki84:{bleed:0.8},f4u:{resp:0.14},p47:{resp:0.2,bleed:1.1},g55:{bleed:0.85},saab21:{resp:0.16},
+  me262:{spool:1.7,bleed:1.15},mig15:{spool:1.2},f86:{spool:1.1,bleed:0.9},j29:{spool:1.3},
+  f104:{resp:0.32,bleed:1.5},mig31:{resp:0.42,bleed:1.5},yf12:{resp:0.5,bleed:1.55},f111:{resp:0.4,bleed:1.35},tornadoadv:{bleed:1.3},f14a:{resp:0.3,bleed:1.15},
+  f16a:{resp:0.07,bleed:0.75},f16i:{resp:0.08,bleed:0.8},x29:{resp:0.06,bleed:0.9},f15c:{bleed:0.8},f15j:{bleed:0.8},f15i:{resp:0.22,bleed:0.95},mig29:{resp:0.1,bleed:0.8},f18c:{resp:0.12,bleed:0.95},
+  su27:{tv:1},j11b:{tv:1},su30mki:{tv:1},su57:{tv:1,resp:0.12},f22:{tv:1,resp:0.12},su47:{tv:1,resp:0.08},
+  mig21:{delta:1},mirage3:{delta:1},m2000:{delta:1,resp:0.1},j7e:{delta:1},kfir:{delta:1},tejas:{delta:1,resp:0.1},j35:{delta:1},aj37:{delta:1,resp:0.22},
+  gripenc:{delta:1,bleed:1,resp:0.09},gripene:{delta:1,bleed:1,resp:0.09},rafale:{delta:1,bleed:0.95,resp:0.09},typhoon:{delta:1,bleed:0.95,resp:0.1},j10a:{delta:1,bleed:1,resp:0.1},lavi:{delta:1,bleed:1},
+  ho229:{delta:1},b21:{delta:1,resp:0.5},x47b:{delta:1},f117:{resp:0.4,bleed:1.3},a10:{resp:0.18,bleed:0.9,spool:1.2},su25:{resp:0.18},
+};
+function feelOf(def){if(def._feel)return def._feel;const s=def.shape||{},prop=s.type==='prop',heli=!!def.heli,c=def.cls,t=def.tier,o=FEEL_OVR[def.id]||{};
+  // weight class: durability relative to the average aircraft of the same tier (hp scales with tier)
+  const pe=PLANE_LIST.filter(d=>d.tier===t&&!d.heli&&d.cls!=='bomber'),avg=pe.reduce((a,d)=>a+d.hp,0)/Math.max(1,pe.length)||def.hp;
+  const heavy=c==='bomber'?1:clamp(clamp((def.hp/avg-0.9)/0.45,0,1)*0.7+(c==='interceptor'?0.3:0),0,1);
+  const delta=!!(o.delta??(!prop&&!heli&&(s.sweep||0)>=0.55&&(!s.tspan||s.tspan<9)));
+  const F={heavy,delta,prop,heli,tv:false,
+    resp:heli?0.1:prop?0.1+heavy*0.28:0.13+heavy*0.3-(t>=5?0.03:0),
+    bleed:heli?0:c==='interceptor'?1.35:c==='bomber'?1.1:prop?0.9:delta?1.2:t>=5?0.85:1,
+    spool:prop||heli?0.12:t<=2?1.3:t===3?0.9:t===4?0.6:0.35,
+    grip:heli?4:delta?7.5:prop?18:12,pitch:heli?1:prop?(heavy>0.5?0.8:1.08):1.15-heavy*0.35};
+  Object.assign(F,o);F.tv=!!F.tv;F.delta=delta;return def._feel=F;}
+// 2–3 short traits for the hangar card
+function feelTraits(def){const F=feelOf(def),r=[];if(F.heli)return ['Hovers and strafes','Turns on the spot','Slides when turning'];
+  if(F.tv)r.push('Thrust vectoring (post-stall flick)');
+  if(F.resp<=0.1)r.push('Snappy roll');else if(F.resp>=0.3)r.push('Slow to roll in');
+  if(F.bleed>=1.2)r.push('Bleeds energy in turns');else if(F.bleed<=0.85)r.push('Holds energy');
+  if(F.prop)r.push('Strong low-speed pull');else if(F.spool>=1)r.push('Slow engine spool');
+  if(F.delta)r.push('Delta wing: drifts in hard turns');
+  if(r.length<2)r.push(F.prop?'Fades at high speed':'Jet thrust builds with speed');
+  return r.slice(0,3);}
 function updPlane(p,dt){
   if(!p.alive){if(!G.over){p.respawn-=dt;if(p.respawn<=0&&(!p.isDrone||p.leader.alive))spawn(p);}return;}
-  const st=p.st,I=p.in,md=p.mods;p.inv=Math.max(0,p.inv-dt);p.mnvCd-=dt;p.muz=Math.max(0,p.muz-dt);
+  const st=p.st,I=p.in,md=p.mods,F=feelOf(p.def);p.inv=Math.max(0,p.inv-dt);p.mnvCd-=dt;p.muz=Math.max(0,p.muz-dt);
   const sMax=st.speed*(md.eng?0.8:1);
   if(I.mnv){if(!p.mnv&&p.mnvCd<=0)startMnv(p,I.mnv,I.mnvDir);I.mnv=null;}
   let turn=0;
@@ -2495,21 +2807,35 @@ function updPlane(p,dt){
     const d=angDiff(p.a,I.desired),vr=p.v/st.speed;
     let tr=st.turn*(p.def.heli?1:turnCurve(vr))*(I.turnMul||1)*(md.ctl?0.75:1);
     if(I.brake)tr*=1+0.12*st.brake;
-    const tm=tr*dt;turn=clamp(d,-tm,tm);p.a+=turn;
+    // flight feel: near minimum speed ordinary wings mush and wobble; thrust-vectoring types can flick the nose round once in a while
+    const slow=!p.def.heli&&p.v<st.minSpeed*1.15;let resp=F.resp;p.pfCd=(p.pfCd||0)-dt;
+    if(slow&&!F.tv){tr*=0.7;p.a+=Math.sin(G.t*13+p.id)*0.22*dt;}
+    if(F.tv&&Math.abs(d)>0.9&&p.v<st.speed*0.6&&p.pfCd<=0&&(I.brake||Math.abs(d)>1.6)){p.pf=0.4;p.pfCd=3;p.v*=0.8;}
+    if(p.pf>0){p.pf-=dt;tr*=2.2;resp*=0.3;}
+    // roll-in inertia: the turn rate builds up over F.resp seconds
+    const want=clamp(d/Math.max(dt,1e-3),-tr,tr);p.rr=(p.rr||0)+(want-(p.rr||0))*Math.min(1,dt/resp);
+    turn=clamp(p.rr*dt,-Math.abs(d),Math.abs(d));p.a+=turn;
   }
   p.bank+=(clamp(turn/dt/st.turn,-1,1)-p.bank)*Math.min(1,dt*6);
   let target=st.minSpeed+(sMax-st.minSpeed)*I.throttle;p.boosting=false;
-  if(I.boost&&!I.brake&&p.abFuel>0.02){target=sMax*st.ab;p.boosting=true;p.abFuel=Math.max(0,p.abFuel-dt*0.17/st.abFuel*(md.fuel?1.8:1));}
-  else p.abFuel=Math.min(1,p.abFuel+dt*0.07*(md.fuel?0.35:1));
-  const acc=st.accel*(p.boosting?1.5:1)*(md.eng?0.7:1);
+  // afterburner spool: older jets take over a second to light up and push
+  if(I.boost&&!I.brake&&p.abFuel>0.02){p.sp=Math.min(1,(p.sp||0)+dt/F.spool);target=sMax*(1+(st.ab-1)*p.sp);p.boosting=true;p.abFuel=Math.max(0,p.abFuel-dt*0.17/st.abFuel*(md.fuel?1.8:1));}
+  else{p.sp=Math.max(0,(p.sp||0)-dt*2);p.abFuel=Math.min(1,p.abFuel+dt*0.07*(md.fuel?0.35:1));}
+  // thrust curve: propellers pull hard at low speed and fade near the top; jets gain thrust with speed
+  const vr0=p.v/st.speed,tc=F.heli?1:F.prop?clamp(1.4-0.8*vr0,0.55,1.4):clamp(0.65+0.55*vr0,0.65,1.15);
+  const acc=st.accel*tc*(p.boosting?1+0.5*p.sp:1)*(md.eng?0.7:1);
   if(I.brake)p.v=Math.max(st.minSpeed,p.v-acc*1.7*st.brake*dt);
   else if(p.v<target)p.v=Math.min(target,p.v+acc*clamp((target-p.v)/(0.35*st.speed),0.18,1)*dt);
   else p.v=Math.max(target,p.v-acc*0.6*dt);
   // hard turns bleed energy — keep your speed near the corner (green) or you'll lose the fight
   const rate=p.mnv?0:Math.abs(turn/dt)/st.turn;
-  if(!p.def.heli){p.v-=rate*st.speed*0.26*dt;p.v=Math.max(p.v,st.minSpeed*0.9);}
+  if(!p.def.heli){p.v-=rate*st.speed*0.26*F.bleed*dt;p.v=Math.max(p.v,st.minSpeed*0.9);}
   p.stall=!p.def.heli&&p.v<st.minSpeed*1.1&&rate>0.45;
-  p.vx=Math.cos(p.a)*p.v;p.vy=Math.sin(p.a)*p.v;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  // the flight path lags the nose: deltas and helicopters slide through turns, straight wings bite
+  if(p.va==null||p.mnv||Math.abs(angDiff(p.va,p.a))>1.4)p.va=p.a;else p.va+=angDiff(p.va,p.a)*Math.min(1,dt*F.grip);
+  p.vx=Math.cos(p.va)*p.v;p.vy=Math.sin(p.va)*p.v;p.x+=p.vx*dt;p.y+=p.vy*dt;
+  // cockpit cues: big jets shudder under high G, props shake with propwash at full power and low speed
+  if(p.isPlayer){if(F.heavy>0.3&&rate>0.75)G.shake=Math.max(G.shake,0.12+0.12*F.heavy);if(F.prop&&I.throttle>0.8&&vr0<0.6)G.shake=Math.max(G.shake,0.1);}
   // vapor / contrail history for rendering
   p.trailT-=dt;if(p.trailT<=0){p.trailT=0.035;const g=geom(p.def),ca=Math.cos(p.a),sa=Math.sin(p.a),sp=g.sp*0.96,tx=g.le-g.so-g.tc*0.5;
     p.trail.push({x:p.x-ca*g.h*0.9,y:p.y-sa*g.h*0.9,lx:p.x+tx*ca+sp*sa,ly:p.y+tx*sa-sp*ca,rx:p.x+tx*ca-sp*sa,ry:p.y+tx*sa+sp*ca,t:G.t,
@@ -2574,6 +2900,7 @@ function fireGun(p){
 function updateLock(p,dt){
   const wid=p.groups[p.sel],wd=wid&&W[wid];
   const clear=()=>{p.lockTgt=null;p.lockT=0;p.locked=false;};
+  if(p.jam>0){p.jam-=dt;return clear();} // EMP: no locks
   if(!wd)return clear();
   const air=isAirW(wd),gnd=isGndW(wd);
   if((!air&&!gnd)||groupAmmo(p,wid)<=0)return clear();
@@ -2581,22 +2908,28 @@ function updateLock(p,dt){
   // a designated (T / minimap) target can be tracked further off the nose by the radar gimbal
   const auto=(air?wd.cone*1.25+0.06:wd.cone)*(wd.cat==='irm'?2-p.st.irLock:1),D=p.isPlayer?p.desig:null;
   let cand=null,bs=1e9;
-  if(D&&D.alive&&!!D.isGround===gnd){if(lockOK(p,wd,D,wd.cat==='rdm'?Math.max(1.05,auto):auto*1.25)!==false)cand=D;}
+  // ground targets: easy to lock, and once locked the pod holds them through almost any evasive turn
+  const hold=gnd&&p.locked;
+  if(D&&D.alive&&!!D.isGround===gnd){if(lockOK(p,wd,D,gnd?(hold&&p.lockTgt===D?2.6:Math.max(1.2,auto*1.25)):wd.cat==='rdm'?Math.max(1.05,auto):auto*1.25,hold&&p.lockTgt===D)!==false)cand=D;}
   else if(p.isPlayer){
-    if(p.lockTgt&&lockOK(p,wd,p.lockTgt,auto)!==false)cand=p.lockTgt;
-    else{const R=wd.lockRange;for(const e of air?G.planes:G.ground){const o=lockOK(p,wd,e,auto);if(o===false)continue;const s=o/auto+0.6*Math.sqrt(d2(e,p))/R-(wd.arm&&EMIT[e.type]?1:0);if(s<bs){bs=s;cand=e;}}}
+    let cs=1e9;const R=wd.lockRange,sc=(e,o)=>o/auto+0.6*Math.sqrt(d2(e,p))/R-(wd.arm&&EMIT[e.type]?1:0);
+    if(p.lockTgt){const o=lockOK(p,wd,p.lockTgt,hold?2.2:auto,hold);if(o!==false){cand=p.lockTgt;cs=sc(cand,o);}}
+    // without a manual choice, look for something clearly better placed than the current one
+    for(const e of air?G.planes:G.ground){if(e===p.lockTgt)continue;const o=lockOK(p,wd,e,auto);if(o===false)continue;const s=sc(e,o);if(s<bs&&s<cs-0.55){bs=s;cand=e;}}
   }else{const t=p.ai.target;if(t&&lockOK(p,wd,t,auto)!==false)cand=t;}
+  // a brief slip out of the seeker cone doesn't throw the lock away
+  if(p.isPlayer){const L=p.lockTgt;if(cand||!L||!L.alive||D&&D!==L&&!!D.isGround===gnd)p.lockGr=0;else if((p.lockGr=(p.lockGr||0)+dt)<0.5){cand=L;p.lockT=Math.max(0,p.lockT-dt*1.5);}}
   if(cand&&cand===p.lockTgt)p.lockT+=dt;else{p.lockTgt=cand;p.lockT=0;}
   p.lockNeed=(wd.lockTime||0.8)*(cand&&cand.def&&cand.def.stealth?(cand.def.stealth===2?2:1.7):1)*(cand&&cand.st?cand.st.sig||1:1)/p.st.seek*(wd.cat==='rdm'?p.st.lockMul:1)*p.st.lock*(wd.cat==='irm'?p.st.irLock:1);
   const was=p.locked;p.locked=!!cand&&p.lockT>=p.lockNeed;
   if(p.isPlayer&&p.locked&&!was)SFX.play('lockon');
 }
 // can p's weapon wd lock e within the given cone? returns the off-nose angle, or false
-function lockOK(p,wd,e,cone){
+function lockOK(p,wd,e,cone,hold){
   if(!e.alive||e.team===p.team||e===p)return false;const gnd=!!e.isGround;if(gnd!==isGndW(wd))return false;
   let r=wd.lockRange*(0.9+0.1*p.st.seek)*(wd.cat==='rdm'&&p.st.radar||1)*wxLock(wd);if(e.def&&e.def.stealth)r*=e.def.stealth===2?0.5:0.62;const dd=d2(e,p);if(dd>r*r)return false;
   const ang=Math.atan2(e.y-p.y,e.x-p.x),off=Math.abs(angDiff(p.a,ang));if(off>cone)return false;
-  if(wd.cat==='gbomb'&&Math.sqrt(dd)*Math.cos(off)<130)return false; // too close / underneath: can't glide back to it
+  if(wd.cat==='gbomb'&&!hold&&Math.sqrt(dd)*Math.cos(off)<130)return false; // too close / underneath: can't glide back to it
   if(wd.rear&&Math.abs(angDiff(e.a,ang))>1.1)return false;return off;
 }
 function fireSecondary(p){
@@ -2604,6 +2937,8 @@ function fireSecondary(p){
   let idx=-1,best=-1;
   for(let i=0;i<p.pyl.length;i++){const s=p.pyl[i];if(!s||s.w!==wid||s.ammo<=0)continue;const side=Math.sign(p.def.pylons[i].f);const sc=s.ammo*10+(side!==p.lastSide?5:0);if(sc>best){best=sc;idx=i;}}
   if(idx<0){if(p.isPlayer)autoSwitch(p);return;}
+  // a held lock behind you can't be engaged yet: say so instead of wasting the weapon
+  if(p.isPlayer&&p.locked&&p.lockTgt&&!launchOK(p,wd,p.lockTgt)){p.secCd=0.25;if(G.t-(G.turnMsg||-9)>1.5){G.turnMsg=G.t;msg('LOCK HELD — TURN TOWARD THE TARGET TO RELEASE','#ffb347');}return;}
   const s=p.pyl[idx];s.ammo--;p.lastSide=Math.sign(p.def.pylons[idx].f);
   const lp=pylonPos(p.def,p.def.pylons[idx].f),ca=Math.cos(p.a),sa=Math.sin(p.a);
   const x=p.x+lp.x*ca-lp.y*sa,y=p.y+lp.x*sa+lp.y*ca,ord=p.st.ord;
@@ -2611,7 +2946,7 @@ function fireSecondary(p){
     let tgt=null,T=1.2;
     if(wd.cat==='gbomb'){
       // guided bombs glide to the locked / designated target in the release envelope; otherwise to whatever is near the impact point
-      if(p.lockTgt&&p.lockTgt.alive&&lockOK(p,wd,p.lockTgt,wd.cone*1.25)!==false)tgt=wd.multi?spreadTgt(p,wd,p.lockTgt):p.lockTgt;
+      if(p.lockTgt&&p.lockTgt.alive&&lockOK(p,wd,p.lockTgt,launchCone(wd))!==false)tgt=wd.multi?spreadTgt(p,wd,p.lockTgt):p.lockTgt;
       else{const imp=predictBomb(p,1.8);let bd=320*320;for(const g of G.ground){if(!g.alive||g.team===p.team)continue;const dd=d2(g,imp);if(dd<bd){bd=dd;tgt=g;}}}
       T=tgt?clamp(Math.sqrt(d2(tgt,p))/Math.max(260,p.v*0.85),1.2,wd.glide?11:5.5):1.8;} // glide bombs fly for up to 11 s
     const jx=wd.bay?rand(-6,6):0;
@@ -2624,8 +2959,8 @@ function fireSecondary(p){
     if(wd.arm&&!(tg&&EMIT[tg.type]))tg=armPick(p,wd)||tg; // anti-radiation: an emitter in the seeker's view beats whatever was locked
     const m={x,y,a,v:p.v+60,base:p.v,wd,owner:p,team:p.team,t:0,life:wd.life,target:tg,seek,lost:false,dmg:wd.dmg*ord,turn:(wd.turn||0)*(0.85+0.15*p.st.seek),trail:0,
       active:!!wd.active||wd.cat==='agm'||isR,sarh:!!wd.sarh};
-    if(tg&&tg.isPlayer&&!isR&&wd.cat!=='agm'){SFX.play('rwr');msg((wd.cat==='rdm'?'LAUNCH — RADAR MISSILE':'LAUNCH — IR MISSILE')+' FROM '+p.name.toUpperCase(),'#ff5b4f');}
-    G.missiles.push(m);p.secCd=isR?0.09:wd.cat==='agm'?(wd.multi?0.35:0.8):0.65;if(p.isPlayer&&G.tut&&!isR&&wd.cat!=='agm')G.tut.fired=1;
+    if(tg&&tg.isPlayer&&!isR&&wd.cat!=='agm'&&!wd.silent){SFX.play('rwr');msg((wd.cat==='rdm'?'LAUNCH — RADAR MISSILE':'LAUNCH — IR MISSILE')+' FROM '+p.name.toUpperCase(),'#ff5b4f');}
+    G.missiles.push(m);p.secCd=isR?0.09:wd.cat==='agm'?(wd.multi?0.35:0.8):wd.quick?0.4:0.65;if(p.isPlayer&&G.tut&&!isR&&wd.cat!=='agm')G.tut.fired=1;
     if(p.isPlayer)SFX.play(isR?'rocket':'launch');else sfxAt(isR?'rocket':'launch',x,y);
   }
   if(p.isPlayer&&groupAmmo(p,wid)<=0)autoSwitch(p);
@@ -2650,6 +2985,7 @@ function deployFlares(p){
   for(let i=0;i<3;i++){const a=p.a+Math.PI+rand(-0.9,0.9);const fl={isFlare:true,alive:true,x:p.x,y:p.y,vx:p.vx*0.4+Math.cos(a)*rand(80,160),vy:p.vy*0.4+Math.sin(a)*rand(80,160),life:2.6};G.flares.push(fl);}
   const fl=G.flares[G.flares.length-1];
   for(const m of G.missiles){if(m.target!==p)continue;if(m.wd.cat!=='irm'&&m.wd.cat!=='rdm')continue;
+    if(m.wd.iir&&d2(m,p)<450*450)continue; // imaging seekers ignore late flares
     const res=m.wd.cm*(m.owner&&m.owner.st?(0.9+0.1*m.owner.st.seek):1);if(Math.random()>res)m.target=fl;}
   if(p.isPlayer)SFX.play('flare');else sfxAt('flare',p.x,p.y);
 }
@@ -2683,10 +3019,32 @@ function acquire(m){
     const s=off/cone+0.6*Math.sqrt(dd)/R;if(s<bs){bs=s;best=e;}}
   return best;
 }
+// v4.1 per-type missile behaviour, run before normal guidance; returns true when the missile is used up (swarm split)
+function mSpecial(m,dt){const wd=m.wd,T=m.target;
+  if(wd.mirv&&m.t>0.4){ // swarm: split into micro-missiles, dealt round-robin to the enemies ahead
+    const L=G.planes.filter(q=>q.alive&&q.team!==m.team&&d2(q,m)<1900*1900&&Math.abs(angDiff(m.a,Math.atan2(q.y-m.y,q.x-m.x)))<1.2).sort((a,b)=>(b===T)-(a===T)||d2(a,m)-d2(b,m));
+    for(let k=0;k<wd.mirv;k++)G.missiles.push({x:m.x,y:m.y,a:m.a+(k-(wd.mirv-1)/2)*0.16,v:m.v,base:m.base,wd:MICRO,owner:m.owner,team:m.team,t:0,life:MICRO.life,target:L.length?L[k%L.length]:null,seek:true,lost:false,dmg:m.dmg*0.28,turn:MICRO.turn,trail:0,active:true,sarh:false,atP:1});
+    m.hitP=1;fx(m.x,m.y,0.4,false);return true;}
+  if(wd.mitl&&m.owner.alive&&m.owner.desigMan){const q=m.owner.desig;if(q&&q!==T&&q.isGround&&q.alive){m.target=q;m.lost=false;}} // the operator re-targets it in flight
+  if(wd.dl&&!m.target&&m.t>0.5&&(m.re||0)<3){m.reT=(m.reT||0)+dt;if(m.reT>0.35){m.reT=0;const q=acquire(m);if(q){m.re=(m.re||0)+1;m.target=q;m.lost=false;}}}
+  if(wd.pulse2&&!m.p2&&T&&!T.isFlare&&m.t>(wd.burn||1)&&d2(m,T)<900*900)m.p2=0.9; // second motor pulse
+  if(m.p2>0){m.p2-=dt;m.v=Math.min(m.base*(wd.bmul??1)+wd.speed*1.2,m.v+wd.speed*2*dt);}
+  if(wd.weave&&m.t>1&&T&&d2(m,T)>500*500){const k=Math.cos(m.t*3)*110*dt;m.x-=Math.sin(m.a)*k;m.y+=Math.cos(m.a)*k;}
+  if(wd.kinetic)for(const q of G.missiles)if(q.team!==m.team&&q.wd.cat!=='rocket'&&q.life>0&&d2(q,m)<80*80){q.life=0;fx(q.x,q.y,0.5,false);}
+  return false;}
+// EMP burst: enemy locks and radars go down for a few seconds, and their missiles in the area go blind
+const EMP_R=340;
+function empBurst(x,y,team,T){addPart('ring',x,y,0,0,0.6,EMP_R,[150,210,255]);
+  for(const q of G.planes)if(q.alive&&q.team!==team&&Math.hypot(q.x-x,q.y-y)<EMP_R){q.jam=T;q.lockTgt=null;q.lockT=0;q.locked=false;if(q.isPlayer)msg('EMP — LOCKS DOWN FOR '+T+' s','#ff5b4f');}
+  for(const g of G.ground)if(g.alive&&g.team!==team&&Math.hypot(g.x-x,g.y-y)<EMP_R)g.cd=Math.max(g.cd||0,T);
+  for(const q of G.missiles)if(q.team!==team&&q.seek&&Math.hypot(q.x-x,q.y-y)<EMP_R){q.target=null;q.lost=true;q.re=9;}}
+// passive missiles (R-27ET) give no warning until they are close
+const mSeen=m=>!m.wd.silent||!m.target||d2(m,m.target)<650*650;
 function updMissiles(dt){
   const M=G.missiles;
   for(let i=M.length-1;i>=0;i--){
     const m=M[i],wd=m.wd;m.t+=dt;m.life-=dt;
+    if(mSpecial(m,dt)){M.splice(i,1);continue;}
     // motor burns, then the missile coasts and bleeds energy: late in its flight it turns worse and can be out-run or out-turned
     const vmax=m.base*(wd.bmul??1)+wd.speed,burn=wd.burn??(wd.cat==='rocket'?99:wd.life*0.6);
     if(m.t<burn)m.v=Math.min(vmax,m.v+wd.speed*2.2*dt);else m.v-=m.v*(wd.ramjet?0.05:0.17)*dt; // ramjets sustain thrust after the boost
@@ -2701,11 +3059,11 @@ function updMissiles(dt){
         if(m.sarh&&far){const o=m.owner;if(!o.alive||Math.abs(angDiff(o.a,Math.atan2(T.y-o.y,T.x-o.x)))>1.15||d2(o,T)>(wd.lockRange*1.3)**2){m.target=null;m.lost=true;if(o.isPlayer)msg('MISSILE LOST GUIDANCE — keep the target near your nose','#ffd36b');}}
         // notching: a target flying 90° across the missile's line of sight hides in the radar's clutter
         if(m.target&&dmT>400*400){const beam=Math.abs(Math.cos(angDiff(T.a,Math.atan2(T.y-m.y,T.x-m.x))));
-          if(beam<0.35){m.notch=(m.notch||0)+dt;if(m.notch>0.7){m.target=null;m.lost=true;if(T.isPlayer)msg('NOTCHED — MISSILE LOST TRACK','#5bd38b');}}
+          if(beam<(wd.beam||0.35)){m.notch=(m.notch||0)+dt;if(m.notch>0.7){m.target=null;m.lost=true;if(T.isPlayer)msg('NOTCHED — MISSILE LOST TRACK','#5bd38b');}}
           else m.notch=Math.max(0,(m.notch||0)-dt*0.5);}}
       // IR seekers uncage 0.25 s after launch: close-range snap shots fly straight at first and can miss a turning target
       // semi-active laser rockets: the launching aircraft must keep the target within ~60° of its nose
-      if(wd.laser&&m.target&&m.target.isGround){const o=m.owner;if(!o.alive||Math.abs(angDiff(o.a,Math.atan2(m.target.y-o.y,m.target.x-o.x)))>1.05){m.target=null;m.lost=true;if(o.isPlayer)msg('LASER LOST — keep the target within 60° of your nose','#ffd36b');}}
+      if(wd.laser&&m.target&&m.target.isGround){const o=m.owner;if(!o.alive||Math.abs(angDiff(o.a,Math.atan2(m.target.y-o.y,m.target.x-o.x)))>LASER_OFF){m.target=null;m.lost=true;if(o.isPlayer)msg('LASER LOST — you turned your tail to the target','#ffd36b');}}
       if(m.target&&!(wd.cat==='irm'&&m.t<0.25&&!wd.hob)){const T=m.target,dist=Math.hypot(T.x-m.x,T.y-m.y),tti=dist/m.v;
         const tx=T.x+(T.vx||0)*tti*0.85,ty=T.y+(T.vy||0)*tti*0.85,want=Math.atan2(ty-m.y,tx-m.x),d=angDiff(m.a,want);
         // ground seekers get a terminal boost so they don't orbit a slow target
@@ -2717,13 +3075,16 @@ function updMissiles(dt){
     m.trail-=dt;if(m.trail<=0){m.trail=wd.cat==='rocket'?0.025:0.018;addPart('trail',m.x,m.y,rand(-6,6),rand(-6,6),wd.cat==='rocket'?0.6:m.t<burn?1.3:0.5,wd.cat==='rocket'?2.5:m.t<burn?3.5:2,[235,235,235]);}
     let hit=false;const air=wd.cat!=='agm',gnd=wd.cat==='rocket'||wd.cat==='agm';
     if(m.t>0.1){
-      if(air)for(const q of G.planes){if(!q.alive||q.team===m.team)continue;const r=hitR(q)+(wd.cat==='rocket'?2:10);if(segD2(q.x,q.y,px,py,m.x,m.y)<r*r){hit=q;break;}}
+      if(air)for(const q of G.planes){if(!q.alive||q.team===m.team)continue;const r=hitR(q)+(wd.cat==='rocket'?2:wd.contact?4:10);if(segD2(q.x,q.y,px,py,m.x,m.y)<r*r){hit=q;break;}}
       if(!hit&&gnd)for(const g of G.ground){if(!g.alive||g.team===m.team)continue;if(segD2(g.x,g.y,px,py,m.x,m.y)<(g.r+5)**2){hit=g;break;}}
       // proximity fuze on the guided target
-      const T=m.target;if(!hit&&T&&!T.isFlare&&T.alive&&(wd.cat!=='rocket'||T.isGround)){const r=T.isGround?T.r+14:hitR(T)+24;if(segD2(T.x,T.y,px,py,m.x,m.y)<r*r)hit=T;}
+      const T=m.target;if(!hit&&T&&!T.isFlare&&T.alive&&!wd.contact&&(wd.cat!=='rocket'||T.isGround)){const r=T.isGround?T.r+14:hitR(T)+24;if(segD2(T.x,T.y,px,py,m.x,m.y)<r*r)hit=T;}
       if(!hit&&m.target&&m.target.isFlare&&d2(m,m.target)<500){fx(m.x,m.y,0.5,false);M.splice(i,1);continue;}
     }
-    if(hit){if(hit===player)m.hitP=1;// detonate at the closest point of this frame's path to what was hit
+    if(hit){if(hit===player)m.hitP=1;
+      if(wd.kinetic)m.dmg*=clamp(Math.hypot(Math.cos(m.a)*m.v-(hit.vx||0),Math.sin(m.a)*m.v-(hit.vy||0))/1000,0.5,1.9);
+      if(wd.vsBig&&hit.def&&hit.def.cls==='bomber')m.dmg*=wd.vsBig;
+// detonate at the closest point of this frame's path to what was hit
       const dx=m.x-px,dy=m.y-py,l=dx*dx+dy*dy,u=l?clamp(((hit.x-px)*dx+(hit.y-py)*dy)/l,0,1):1;
       explode(px+dx*u,py+dy*u,m.dmg,wd.splash,m.owner,m.team,{air,ground:gnd,wd});M.splice(i,1);continue;}
     if(m.life<=0){if(gnd)explode(m.x,m.y,m.dmg,wd.splash,m.owner,m.team,{air:false,ground:true,wd});else fx(m.x,m.y,0.45,false);M.splice(i,1);}
@@ -2733,7 +3094,7 @@ function updBombs(dt){
   const B=G.bombs;
   for(let i=B.length-1;i>=0;i--){
     const b=B[i];b.t+=dt;const k=Math.exp(-(b.wd.retard?BDRAG_R:0.5)*dt);b.vx*=k;b.vy*=k; // retarded bombs: the parachute kills forward speed
-    if(b.tgt&&!b.wd.gps&&b.t<b.T-0.15){const o=b.owner;if(!o.alive||Math.abs(angDiff(o.a,Math.atan2(b.tgt.y-o.y,b.tgt.x-o.x)))>1.05){if(o.isPlayer)msg('LASER LOST — keep the target within 60° of your nose','#ffd36b');b.tgt=null;b.lost=true;}}
+    if(b.tgt&&!b.wd.gps&&!b.wd.ff&&b.t<b.T-0.15){const o=b.owner;if(!o.alive||Math.abs(angDiff(o.a,Math.atan2(b.tgt.y-o.y,b.tgt.x-o.x)))>LASER_OFF){if(o.isPlayer)msg('LASER LOST — you turned your tail to the target','#ffd36b');b.tgt=null;b.lost=true;}}
     if(b.tgt&&b.tgt.alive&&b.t<b.T){const rem=Math.max(0.05,b.T-b.t);const nvx=(b.tgt.x-b.x)/rem,nvy=(b.tgt.y-b.y)/rem,f=Math.min(1,dt*3);b.vx+=(nvx-b.vx)*f;b.vy+=(nvy-b.vy)*f;}
     b.x+=b.vx*dt;b.y+=b.vy*dt;
     if(b.t>=b.T){
@@ -2790,6 +3151,7 @@ function explodeNow(x,y,dmg,splash,owner,team,o){
   if(o.air!==false)for(const q of G.planes){if(!q.alive||q.team===team)continue;const r=hitR(q),d=Math.hypot(q.x-x,q.y-y);if(d<splash+r){damage(q,dmg*clamp(1-0.6*Math.max(0,d-r)/splash,0.3,1),owner);
     if(dmg>150&&Math.random()<0.45)damageModule(q,pick(['eng','ctl','fuel']),owner);}}
   if(o.ground)for(const g of G.ground){if(!g.alive||g.team===team)continue;const d=Math.hypot(g.x-x,g.y-y);if(d<splash+g.r)damage(g,dmg*clamp(1-0.6*Math.max(0,d-g.r)/splash,0.35,1)*gMul(o.wd,g),owner);}
+  if(o.wd&&o.wd.emp)empBurst(x,y,team,o.wd.emp);
   const size=o.size||clamp(splash/45,0.6,3.2);fx(x,y,size,!!o.ground&&o.air===false);
 }
 function damage(t,amt,src){
@@ -2918,7 +3280,7 @@ function wingThink(p,dt){
   const ca=Math.cos(L.a),sa=Math.sin(L.a),fx_=L.x-ca*110-sa*p.slot*80,fy_=L.y-sa*110+ca*p.slot*80,d=Math.hypot(fx_-p.x,fy_-p.y);
   I.desired=d>40?Math.atan2(fy_-p.y,fx_-p.x):L.a;I.throttle=clamp((L.v-p.st.minSpeed)/(p.st.speed-p.st.minSpeed)+(d-60)/500,0.05,1);I.boost=d>700;
 }
-function droneCmd(mode){const p=player;if(!p||!p.alive)return;if(!p.def.drones){msg('NO DRONES — Tier VII aircraft with wingman drones only','#9fd0ff');return;}
+function droneCmd(mode){const p=player;if(!p||!p.alive)return;if(!p.def.drones){msg('NO DRONES — Tier VII–VIII aircraft with wingman drones only','#9fd0ff');return;}
   p.droneMode=mode;SFX.play('ui');msg(mode==='attack'?'DRONES: ATTACK MY TARGET':'DRONES: DEFEND ME','#9fe8ff');}
 function chooseTarget(p){
   if(p.ai.goals){const g=p.ai.goals.find(g=>g.alive);if(g)return g;} // scripted strike bots fly straight for their mission targets
@@ -2958,7 +3320,7 @@ function attackAir(p,t,dt){
   if(want>=0){if(p.sel!==want){p.sel=want;}
     // long shots only inside a share of max range (by difficulty), and never stack a second missile on someone already defending one
     const wd=W[p.groups[want]];
-    if(p.lockTgt===t&&p.locked&&ai.misCd<=0&&(wd.cat!=='rdm'||dist<Math.max(1000,wd.lockRange*(ai.bvr||0.6)))&&!inbound(t)){I.sec=true;ai.misCd=rand(7,13)/(0.5+ai.skill);}}
+    if(p.lockTgt===t&&p.locked&&ai.misCd<=0&&(wd.cat!=='rdm'||dist<Math.max(1000,wd.lockRange*(ai.bvr||0.6)))&&!inbound(t)){I.sec=true;ai.misCd=rand(7,13)*(wd.quick?0.4:1)/(0.5+ai.skill);}}
   else if(dist<700&&off<0.05){const ri=p.groups.findIndex(w=>W[w].cat==='rocket'&&!W[w].guided&&groupAmmo(p,w)>0);if(ri>=0&&Math.random()<0.05){p.sel=ri;I.sec=true;}}
 }
 const inbound=t=>G.missiles.some(m=>m.target===t&&m.team!==t.team&&m.wd.cat!=='rocket');
@@ -3456,6 +3818,10 @@ function drawHUD(){
       if(!edgeArrow(s,'#ffb347',km,true)){const r=(D.isGround?D.r+12:26)+Math.sin(G.t*6)*2,c=r*0.45;ctx.strokeStyle='#ffb347';ctx.lineWidth=2;ctx.beginPath();
         for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ctx.moveTo(s.x+a*r,s.y+b*(r-c));ctx.lineTo(s.x+a*r,s.y+b*r);ctx.lineTo(s.x+a*(r-c),s.y+b*r);}ctx.stroke();
         txt('TGT · '+km,s.x+r+6,s.y+r,10,'#ffb347','left',700);}}
+    // the next two targets in the T order: small hollow markers
+    if(!G.nxT||G.t-G.nxT>0.2||G.t<G.nxT){G.nxT=G.t;p.nextC=nextTargets(p,2);}
+    (p.nextC||[]).forEach((e,i)=>{if(!e.alive||e===D)return;const s=w2s(e.x,e.y);if(s.x<0||s.y<0||s.x>CW||s.y>CH)return;const y=s.y+(e.isGround?e.r*G.zoom+10:20);
+      ctx.globalAlpha=i?0.45:0.85;ctx.strokeStyle='#ffb347';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(s.x,y);ctx.lineTo(s.x-6,y+9);ctx.lineTo(s.x+6,y+9);ctx.closePath();ctx.stroke();if(!i)txt(TOUCH.on?'NEXT':'T',s.x,y+20,9,'#ffb347','center',700);ctx.globalAlpha=1;});
     if(p.lockTgt&&p.lockTgt!==D)edgeArrow(w2s(p.lockTgt.x,p.lockTgt.y),p.locked?'#ff5b4f':'#ffd08a',p.locked?'LOCK':'',false);
     const ps=w2s(p.x,p.y),g=p.def.gun;
     // gun pipper
@@ -3474,9 +3840,9 @@ function drawHUD(){
     const wid=p.groups[p.sel],wd=wid&&W[wid];
     if(wd&&wd.cat==='gbomb'&&p.lockTgt){const t=p.lockTgt,s=w2s(t.x,t.y),r=((t.r||20)+16)*G.zoom;
       // guided bomb: target inside the release envelope — impact marker on it and a release cue
-      ctx.strokeStyle='#5bd38b';ctx.lineWidth=2;ctx.beginPath();ctx.arc(s.x,s.y,r,0,TAU);ctx.moveTo(s.x-r-6,s.y);ctx.lineTo(s.x+r+6,s.y);ctx.moveTo(s.x,s.y-r-6);ctx.lineTo(s.x,s.y+r+6);ctx.stroke();
+      const ok=launchOK(p,wd,t);ctx.strokeStyle=ok?'#5bd38b':'#ffb347';ctx.lineWidth=2;ctx.beginPath();ctx.arc(s.x,s.y,r,0,TAU);ctx.moveTo(s.x-r-6,s.y);ctx.lineTo(s.x+r+6,s.y);ctx.moveTo(s.x,s.y-r-6);ctx.lineTo(s.x,s.y+r+6);ctx.stroke();
       ctx.setLineDash([4,6]);ctx.strokeStyle='rgba(91,211,139,0.5)';ctx.beginPath();ctx.moveTo(ps.x,ps.y);ctx.lineTo(s.x,s.y);ctx.stroke();ctx.setLineDash([]);
-      if(p.locked&&(G.t*3%1)<0.7)txt('RELEASE',s.x,s.y-r-10,12,'#5bd38b','center',700);}
+      if(p.locked&&ok&&(G.t*3%1)<0.7)txt('RELEASE',s.x,s.y-r-10,12,'#5bd38b','center',700);}
     else if(wd&&(wd.cat==='bomb'||wd.cat==='gbomb')){const imp=predictBomb(p,wd.cat==='gbomb'?1.8:1.2,wd),s=w2s(imp.x,imp.y),r=(wd.cat==='gbomb'?320:wd.splash*0.7)*G.zoom;
       ctx.strokeStyle='rgba(255,208,138,0.85)';ctx.lineWidth=1.5;ctx.setLineDash([6,5]);ctx.beginPath();ctx.arc(s.x,s.y,r,0,TAU);ctx.stroke();ctx.setLineDash([]);
       ctx.beginPath();ctx.moveTo(s.x-6,s.y);ctx.lineTo(s.x+6,s.y);ctx.moveTo(s.x,s.y-6);ctx.lineTo(s.x,s.y+6);ctx.stroke();}
@@ -3486,7 +3852,9 @@ function drawHUD(){
       ctx.strokeStyle=p.locked?'#ff5b4f':'rgba(255,208,138,0.9)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(s.x,s.y-r);ctx.lineTo(s.x+r,s.y);ctx.lineTo(s.x,s.y+r);ctx.lineTo(s.x-r,s.y);ctx.closePath();ctx.stroke();
       if(!p.locked){ctx.beginPath();ctx.arc(s.x,s.y,r+6,-Math.PI/2,-Math.PI/2+TAU*f);ctx.stroke();}else{ctx.fillStyle='rgba(255,91,79,0.25)';ctx.fill();txt('LOCK',s.x,s.y+r+16,11,'#ff5b4f','center',700);}}
     if(wd&&(isAirW(wd)||isGndW(wd))&&groupAmmo(p,wid)>0){let st=null,col='#ffd08a';const t=p.lockTgt;
-      if(t&&p.locked){const km=(Math.sqrt(d2(t,p))*0.000778).toFixed(1);st=wd.cat==='gbomb'?'IN ENVELOPE — RELEASE':'LOCK · '+km+' km · '+(wd.cat==='rdm'?(wd.active?'ACTIVE — FIRE & FORGET':'SEMI-ACTIVE — KEEP NOSE ON TARGET'):wd.cat==='irm'?'IR':'FIRE & FORGET');col=wd.cat==='gbomb'?'#5bd38b':'#ff5b4f';}
+      if(p.jam>0){st='EMP — LOCKS DOWN '+p.jam.toFixed(1)+' s';col='#7fd0ff';}
+      else if(t&&p.locked&&!launchOK(p,wd,t)){st='LOCK HELD — TURN TOWARD TARGET';col='#ffb347';}
+      else if(t&&p.locked){const km=(Math.sqrt(d2(t,p))*0.000778).toFixed(1);st=wd.cat==='gbomb'?'IN ENVELOPE — RELEASE':'LOCK · '+km+' km · '+(wd.cat==='rdm'?(wd.active?'ACTIVE — FIRE & FORGET':'SEMI-ACTIVE — KEEP NOSE ON TARGET'):wd.cat==='irm'?'IR':'FIRE & FORGET');col=wd.cat==='gbomb'?'#5bd38b':'#ff5b4f';}
       else if(t)st='LOCKING '+Math.round(clamp(p.lockT/p.lockNeed,0,1)*100)+'%';
       else if(p.desig&&!!p.desig.isGround===isGndW(wd)){const dd=Math.sqrt(d2(p.desig,p));st=dd>wd.lockRange?'TARGET OUT OF RANGE · '+((dd-wd.lockRange)*0.000778).toFixed(1)+' km to go':'TURN TOWARD TARGET';col='#ffb347';}
       if(st)txt(st,CW/2,CH-74,12,col,'center',700);}
@@ -3653,7 +4021,7 @@ function renderHangar(){
   $('#owned-list').innerHTML=owned.map(p=>`<button class="oitem ${p.id===save.selected?'on':''}" data-sel="${p.id}"><canvas data-mini="${p.id}"></canvas><div><b>${p.name}</b><small>Tier ${ROMAN[p.tier]} · ${ROLES[p.cls].name}</small></div></button>`).join('');
   document.querySelectorAll('[data-mini]').forEach(c=>drawPlaneFit(c,PLANES[c.dataset.mini],getPaint(c.dataset.mini),{fill:0.9}));
   const def=PLANES[save.selected],st=buildStats(def,upFor(def.id));
-  $('#h-tier').textContent=`TIER ${ROMAN[def.tier]} · ${ERAS[def.tier]} · ${def.nation}`;$('#h-name').textContent=def.name;$('#h-desc').innerHTML=`${def.role}<br><span class="perk"><b>${ROLES[def.cls].name}:</b> ${ROLES[def.cls].perk}</span>`;
+  $('#h-tier').textContent=`TIER ${ROMAN[def.tier]} · ${ERAS[def.tier]} · ${def.nation}`;$('#h-name').textContent=def.name;$('#h-desc').innerHTML=`${def.role}<br><span class="perk"><b>${ROLES[def.cls].name}:</b> ${ROLES[def.cls].perk}</span><br><span class="perk"><b>Handling:</b> ${feelTraits(def).join(' · ')}</span>`;
   $('#h-stats').innerHTML=statRows(def,st)+`<div class="stat"><span>Guns</span><em style="grid-column:2/4;text-align:left">${def.gun.name}</em></div><div class="stat"><span>Hardpoints</span><em style="grid-column:2/4;text-align:left">${def.pylons.length} stations${def.stealth?(def.stealth===2?' · deep-stealth airframe':' · stealth airframe'):''}</em></div>${techLine(def,true)}`;
   document.querySelectorAll('.ctabs button').forEach(b=>b.classList.toggle('on',b.dataset.ct===ui.ct));
   drawHangarPlane();
@@ -3663,7 +4031,7 @@ function renderHangar(){
     body.innerHTML=def.pylons.map((py,i)=>{
       const list=allowedW(def,py),cats={};list.forEach(w=>(cats[w.cat]=cats[w.cat]||[]).push(w));
       const side=py.f<-0.001?'L':py.f>0.001?'R':'C';
-      return `<div class="pyl" data-pi="${i}"><span class="pn">${i+1} · ${side}</span><select data-pyl="${i}"><option value="">— empty —</option>${Object.keys(cats).map(c=>`<optgroup label="${CAT_NAME[c]}">${cats[c].map(w=>`<option value="${w.id}" ${load[i]===w.id?'selected':''}>${w.name}${w.count>1?' ×'+w.count:''}</option>`).join('')}</optgroup>`).join('')}</select>
+      return `<div class="pyl" data-pi="${i}"><span class="pn">${i+1} · ${side}</span><select data-pyl="${i}"><option value="">— empty —</option>${Object.keys(cats).map(c=>`<optgroup label="${CAT_NAME[c]}">${cats[c].map(w=>`<option value="${w.id}" ${load[i]===w.id?'selected':''}>${w.name}${w.count>1&&!w.name.includes('×')?' ×'+w.count:''}${w.role?' · '+ROLE_T[w.role][0]:''}</option>`).join('')}</optgroup>`).join('')}</select>
         <small>Accepts: ${[...py.allow].map(l=>LETTER_NAME[l]).join(' · ')}${list.length?'':' (nothing available at this tier)'}</small></div>`;}).join('')+
       `<div class="row"><button class="btn small" data-auto="air">Auto: air-to-air</button><button class="btn small" data-auto="strike">Auto: strike</button><button class="btn small" data-auto="clear">Clear all</button></div>
        <div class="summary"><h3>Loadout summary</h3>${loadSummary(def,load)}</div>
@@ -3689,8 +4057,8 @@ function drawHangarPlane(){const def=PLANES[save.selected];drawPlaneFit($('#h-ca
 function loadSummary(def,load){
   const c={};load.forEach(w=>{if(w)c[w]=(c[w]||0)+W[w].count;});const ks=Object.keys(c);
   if(!ks.length)return '<p class="note">No ordnance — guns only.</p>';
-  return ks.map(k=>{const w=W[k];let d=`${w.dmg} dmg`;if(w.lockRange)d+=` · ${Math.round(w.lockRange)} range`;if(w.cm!=null)d+=` · ${Math.round(w.cm*100)}% flare resist`;if(w.rear)d+=' · rear-aspect';if(w.cat==='rdm')d+=w.active?' · active (fire & forget)':' · semi-active';if(w.cat==='gbomb')d+=w.gps?' · GPS, off-axis release':' · laser-guided';if(w.multi)d+=' · spreads over targets';if(w.cluster)d+=` · ${w.cluster} bomblets`;if(w.note)d+=' · '+w.note;
-    return `<div class="wsum"><div><span class="cat">${CAT_TAG[w.cat]}</span>${w.name}</div><span>×${c[k]} · ${d}</span></div>`;}).join('');
+  return ks.map(k=>{const w=W[k];let d=`${w.dmg} dmg`;if(w.lockRange)d+=` · ${Math.round(w.lockRange)} range`;if(w.cm!=null)d+=` · ${Math.round(w.cm*100)}% flare resist`;if(w.rear)d+=' · rear-aspect';if(w.cat==='rdm')d+=w.active?' · active (fire & forget)':' · semi-active';if(w.cat==='gbomb')d+=w.gps?' · GPS, off-axis release':' · laser-guided';if(w.multi)d+=' · spreads over targets';if(w.cluster)d+=` · ${w.cluster} bomblets`;if(w.note||w.info)d+=' · '+(w.note||w.info);
+    return `<div class="wsum"><div><span class="cat">${CAT_TAG[w.cat]}</span>${roleTag(w)}${w.name}</div><span>×${c[k]} · ${d}</span></div>`;}).join('');
 }
 // tech-tree nation filter: concept jets count with their nation, the USSR and Russia share a tab
 const natKey=n=>{n=(n||'').replace(' (concept)','');return n==='USSR'?'Russia':n;};
@@ -3703,14 +4071,14 @@ function renderNatBar(){
 }
 function renderTree(){
   renderNatBar();const vis=p=>ui.nat==='all'||natKey(p.nation)===ui.nat;
-  const TS=[...Array(MAXT).keys()].map(i=>i+1);
+  const TS=[...Array(MAXT+1).keys()]; // Tier 0 … VIII
   let h='<div class="thead"></div>'+TS.map(t=>`<div class="thead"><b>${ROMAN[t]}</b><small>${ERAS[t]}</small></div>`).join('');
   BRANCHES.forEach((b,bi)=>{
     if(!PLANE_LIST.some(q=>q.branch===bi&&vis(q)))return;
     h+=`<div class="bl"><b>${b.name.toUpperCase()}</b><small>${b.desc}</small></div>`;
     for(const t of TS){const ps=PLANE_LIST.filter(q=>q.branch===bi&&q.tier===t&&vis(q));
       if(!ps.length){h+='<div></div>';continue;}
-      const first=!PLANE_LIST.some(q=>q.branch===bi&&q.tier<t),lit=ps.some(p=>p.prevs.some(id=>save.owned[id]));
+      const first=!t||!PLANE_LIST.some(q=>q.branch===bi&&q.tier>0&&q.tier<t),lit=ps.some(p=>p.prevs.some(id=>save.owned[id]));
       h+=`<div class="cell ${first?'first':''} ${lit?'lit':''}">`;
       for(const p of ps){const st=planeStatus(p);
       const label=st==='owned'?'Owned':st==='res'?`Buy — ${fmt(p.cr)} CR`:st==='avail'?`Research — ${fmt(p.rp)} RP`:`Locked — ${fmt(p.rp)} RP`;
@@ -3873,7 +4241,7 @@ if(!(save.stats&&save.stats.matches)&&!save.trained&&!save.tutSkip){
   const q=document.createElement('div');q.id='quickstart';
   q.style.cssText='position:fixed;inset:0;z-index:98;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 40%,#1b2a3dee,#070b12f8);color:#e8eef5;font-family:inherit;text-align:center;cursor:pointer';
   q.innerHTML='<div class="logo" style="font-size:clamp(40px,8vw,88px)">AFTERBURN</div>'+
-    '<div style="font-size:18px;opacity:.8">Dogfight from WWII props to near-future jets</div>'+
+    '<div style="font-size:18px;opacity:.8">Dogfight from WWI biplanes to 2050s hypersonics</div>'+
     '<button class="btn primary" style="font-size:24px;padding:16px 48px;margin-top:10px">▶ FLY NOW</button>'+
     `<div style="font-size:14px;opacity:.6">${TOUCH.on?'Tap to start':'Press any key or click'} · a 90-second training flight first</div>`+
     '<div style="display:flex;gap:22px;flex-wrap:wrap;justify-content:center"><a href="#" id="qs-skip" style="font-size:14px;color:#9fd0ff;opacity:.85;padding:8px">skip training: straight into a match</a>'+
