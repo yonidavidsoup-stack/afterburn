@@ -22,8 +22,8 @@ select{font-family:inherit}
   background:radial-gradient(1100px 650px at 75% -15%,#1c2c3b 0%,transparent 60%),linear-gradient(180deg,#0c131a,#070b0f)}
 .screen.on{display:flex}
 .top{display:flex;align-items:center;gap:26px;padding:12px 22px;border-bottom:1px solid var(--line);background:rgba(8,12,16,.6)}
-.logo{font-size:26px;font-weight:700;letter-spacing:.14em}
-.logo span{color:var(--accent)}
+.logo{font-size:26px;font-weight:800;font-style:italic;letter-spacing:.06em;position:relative;display:inline-block;padding:0 .15em 4px 0;background:linear-gradient(180deg,#fff4c8 0%,#ffc23d 40%,#ff5a1a 72%,#c4161c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo::after{content:"";position:absolute;left:4%;right:0;bottom:0;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,#ff5a1a 55%,#ffe08a)}
 nav{display:flex;gap:2px}
 nav button{background:none;border:0;color:var(--muted);font-size:14px;letter-spacing:.16em;text-transform:uppercase;padding:10px 16px;border-bottom:2px solid transparent}
 nav button.on{color:var(--text);border-color:var(--accent)}
@@ -286,12 +286,12 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 <div id="menu" class="screen on">
   <header class="top">
-    <div class="logo">AFTER<span>BURN</span></div>
+    <div class="logo">AFTERBURN</div>
     <nav>
       <button data-tab="hangar" class="on">Hangar</button>
       <button data-tab="tree">Tech Tree</button>
       <button data-tab="play">Play</button>
-      <button data-tab="medals">Medals</button>
+      
     </nav>
     <button class="btn small primary" id="upd-btn" style="display:none"></button>
     <button class="btn small" id="ad-cr" style="display:none"></button>
@@ -385,7 +385,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()},canReward:false,rewarded(ok,fail){if(fail)fail();}}; // PORTAL-HOOK: no ads in the personal build (canReward false hides every rewarded-ad button)
-const VERSION='3.9';
+const VERSION='3.92';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -3225,7 +3225,7 @@ function renderMenu(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===ui.tab));
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+ui.tab));
   renderWallet();
-  medCheck(null);
+  (typeof medCheck==="function"&&medCheck(null));
   if(ui.tab==='hangar')renderHangar();else if(ui.tab==='tree')renderTree();else if(ui.tab==='medals')renderMedals();else renderPlay();
 }
 const MAXS={speed:660*1.35*2.8,turn:3.6,hp:3000,dps:900,accel:260};
@@ -3457,7 +3457,7 @@ resize();renderMenu();if(gifted){toast("+2,000 CR gift");console.log("+2,000 CR 
 if(!(save.stats&&save.stats.matches)&&!save.trained&&!save.tutSkip){
   const q=document.createElement('div');q.id='quickstart';
   q.style.cssText='position:fixed;inset:0;z-index:98;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 40%,#1b2a3dee,#070b12f8);color:#e8eef5;font-family:inherit;text-align:center;cursor:pointer';
-  q.innerHTML='<div style="font-size:clamp(40px,8vw,88px);font-weight:800;letter-spacing:.12em">AFTER<span style="color:#ffb02e">BURN</span></div>'+
+  q.innerHTML='<div class="logo" style="font-size:clamp(40px,8vw,88px)">AFTERBURN</div>'+
     '<div style="font-size:18px;opacity:.8">Dogfight from WWII props to near-future jets</div>'+
     '<button class="btn primary" style="font-size:24px;padding:16px 48px;margin-top:10px">▶ FLY NOW</button>'+
     `<div style="font-size:14px;opacity:.6">${TOUCH.on?'Tap to start':'Press any key or click'} · a 90-second training flight first</div>`+
