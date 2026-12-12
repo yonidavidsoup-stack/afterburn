@@ -136,9 +136,10 @@ aside.owned{border-right:1px solid var(--line);padding:16px;overflow:auto}
 /* play */
 #tab-play.on{display:grid;grid-template-columns:1fr 360px}
 .play-main{padding:22px 28px;overflow:auto}
-.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
-.mode{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;text-align:left}
-.mode b{display:block;font-size:18px;letter-spacing:.06em;margin-bottom:6px}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:22px}
+.mgrp{grid-column:1/-1;margin:8px 0 0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.mode{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 14px;text-align:left;display:flex;flex-direction:column;justify-content:flex-start}
+.mode b{display:block;font-size:16px;letter-spacing:.04em;margin-bottom:4px}
 .mode p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
 .mode .tag{font-size:10px;letter-spacing:.2em;color:var(--dim);margin-bottom:10px;display:block}
 .mode.on{border-color:var(--accent);background:linear-gradient(180deg,rgba(242,165,49,.09),transparent)}
@@ -395,12 +396,12 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()},canReward:false,rewarded(ok,fail){if(fail)fail();}}; // PORTAL-HOOK: no ads in the personal build (canReward false hides every rewarded-ad button)
-const VERSION='4.21';
+const VERSION='4.3';
 'use strict';
 // =====================================================================
 //  UTILITIES
 // =====================================================================
-const TAU=Math.PI*2, WORLD=7000;
+const TAU=Math.PI*2;let WORLD=7000,BX=1000; // map size and home-base x, both set per match by setWorld()
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rand=(a,b)=>a+Math.random()*(b-a);
 const randi=(a,b)=>Math.floor(rand(a,b+1));
@@ -1140,6 +1141,13 @@ P({id:'wingdrone',name:'Wingman drone',branch:0,tier:7,nation:'—',role:'',spee
   shape:{type:'jet',len:30,span:28,chord:16,tip:3,sweep:0.7,wx:-2,w:6,tail:false,fins:2},
   pylons:[{f:-0.3,allow:'I'},{f:0.3,allow:'I'}],paint:{c1:'#6a7076',c2:'#4f565c',pat:'two'}});
 const DRONE=PLANE_LIST.pop();DRONE.hidden=true;
+// v4.3 giants for the boss fight (not in the tech tree; turrets and stats are set up in scBoss)
+P({id:'bossp',name:'Goliath',branch:4,tier:1,nation:'—',role:'',speed:150,turn:0.5,hp:900,gun:'none',cls:'attacker',rp:0,cr:0,big:1,
+  shape:{type:'prop',len:215,span:330,chord:62,tip:30,sweep:0.03,wx:8,w:30,nacelles:0.3,props:'nac',fins:2,tspan:100,tchord:32},pylons:[],paint:{c1:'#5d6148',c2:'#3d4233',pat:'splinter'}});
+const BOSS_P=PLANE_LIST.pop();BOSS_P.hidden=true;
+P({id:'bossj',name:'Leviathan',branch:4,tier:6,nation:'—',role:'',speed:210,turn:0.45,hp:900,gun:'none',cls:'attacker',rp:0,cr:0,big:1,
+  shape:{type:'jet',len:230,span:350,chord:120,tip:34,sweep:0.5,wx:-12,w:36,eng:4,fins:2,tspan:120,tchord:44,tsweep:0.5},pylons:[],paint:{c1:'#4a525c',c2:'#7c2f2a',pat:'nose'}});
+const BOSS_J=PLANE_LIST.pop();BOSS_J.hidden=true;
 // prerequisites: any aircraft at the nearest lower tier of the same branch (alternates at a tier share them)
 for(const b of BRANCHES.keys()){const l=PLANE_LIST.filter(p=>p.branch===b);for(const p of l){const lo=l.filter(q=>q.tier<p.tier&&q.tier>0);const t=lo.length?Math.max(...lo.map(q=>q.tier)):0;p.prevs=lo.filter(q=>q.tier===t).map(q=>q.id);p.prev=p.prevs[0]||null;}}
 function prereqOK(p){if(p.prevs.length)return p.prevs.some(id=>save.owned[id]);return p.tier<=1||PLANE_LIST.some(q=>save.owned[q.id]&&q.tier>=p.tier-1);}
@@ -1923,26 +1931,152 @@ function sfxAt(n,x,y){if(!G)return;const d=Math.hypot(x-G.cam.x,y-G.cam.y);SFX.p
 // =====================================================================
 //  WORLD GENERATION
 // =====================================================================
-let TERRAIN=null,CLOUD_SPR=null;const TS=0.4;
+let TERRAIN=null,CLOUD_SPR=null,TS=0.4,TVER=0; // TS: terrain pixels per world unit, set by makeTerrain
+let FEAT={ridges:[],banks:[],towns:[],lights:[]};
 // map biomes: palette per biome; the coastal map adds open sea to the north and south (the Naval line finally sees water)
 const BIOMES={
   green:{name:'Farmland',base:'#5f7d41',tones:['95,125,65','80,110,55','112,132,72','124,126,76','70,98,50','88,104,60'],fields:['#87944c','#a19c58','#6d8a3b','#b09a5f','#7d9a48','#9aa864','#8c7d4e','#a8a46a','#c2b273','#6f8f45'],hedge:['#3c5a2c','#2f4b26'],trees:['#2f4b26','#35532a','#2a4422','#3a5a2d'],bank:'#3e5a30',sand:'#a69a70',water:['#1f4a63','#2a5f7e']},
   desert:{name:'Desert',base:'#c4a468',tones:['201,169,107','185,150,95','214,186,128','170,135,85','222,196,140','190,160,110'],fields:['#b89a5e','#a8894f','#c9ad72','#9c8a55','#8f9a55','#b5a066'],hedge:['#8a7450','#7a6644'],trees:['#6b6a3a','#7a7442','#5f5e33','#807a48'],bank:'#8a7a50',sand:'#d8c48e',water:['#1f5a6e','#2a6f86']},
   snow:{name:'Arctic',base:'#d9e1e6',tones:['230,236,240','210,220,228','240,244,247','200,210,218','222,230,236','215,222,230'],fields:['#e8edf0','#d5dde3','#cfd8de','#e2e8ec','#c9d3da'],hedge:['#9aa8b2','#8796a1'],trees:['#3e5248','#45594d','#36493f','#4d6256'],bank:'#b9c6cf',sand:'#cfd9df',water:['#8fb0c4','#a9c6d6']},
-  coastal:{name:'Coast',sea:true,base:'#5f7d41',tones:['95,125,65','80,110,55','112,132,72','124,126,76','70,98,50','88,104,60'],fields:['#87944c','#a19c58','#6d8a3b','#b09a5f','#7d9a48','#9aa864','#a8a46a','#6f8f45'],hedge:['#3c5a2c','#2f4b26'],trees:['#2f4b26','#35532a','#2a4422','#3a5a2d'],bank:'#3e5a30',sand:'#d6c79a',water:['#1f4a63','#2a5f7e']},
+  coastal:{name:'Coast',sea:true,base:'#5f7d41',tones:['95,125,65','80,110,55','112,132,72','124,126,76','70,98,50','88,104,60'],fields:['#87944c','#a19c58','#6d8a3b','#b09a5f','#7d9a48','#9aa864','#a8a46a','#6f8f45'],hedge:['#3c5a2c','#2f4b26'],trees:['#2f4b26','#35532a','#2a4422','#3a5a2d'],bank:'#3e5a30',sand:'#d6c79a',water:['#1f4a63','#2a5f7e'],ridges:1,mark:'light'},
+  canyon:{name:'Canyon',base:'#b5714a',tones:['190,120,78','168,98,62','205,140,92','150,86,56','196,128,84','176,108,70'],fields:['#a96a44','#b97b50','#9c6040','#8f7a4a','#c08a5c'],hedge:['#7a4a32','#6a4030'],trees:['#5f6136','#6b6a3a','#545a30','#74703e'],bank:'#7c4a32',sand:'#d09a68',water:['#2a6a72','#3a8288'],rock:['#c98556','#7a4028'],ridges:1,walls:true,banks:1,fk:0.25,tk:0.35,vk:0.6,mark:'crater'},
+  isles:{name:'Archipelago',base:'#67874a',tones:['95,135,70','84,120,60','118,142,80','124,134,84','74,108,56'],fields:['#87944c','#a19c58','#7d9a48','#9aa864'],hedge:['#3c5a2c','#2f4b26'],trees:['#2f5a2e','#3a6634','#2a4c28','#4a7238'],bank:'#3e5a30',sand:'#e2d3a0',water:['#1f5878','#2f7a98'],ridges:0,river:0,fk:0.5,tk:1,vk:0,mark:'volcano'},
+  jungle:{name:'Jungle',base:'#3f6135',tones:['58,92,48','48,80,42','72,106,54','86,108,56','42,72,38'],fields:['#5d7a3c','#6f8446','#7a7d48'],hedge:['#2a4a24','#223c1e'],trees:['#23441f','#2c5226','#1d3a1b','#386030'],bank:'#2c4424',sand:'#8a7448',water:['#5a5a34','#6c6a40'],rock:['#7f8a60','#39452c'],ridges:2,banks:4,rw:1.7,fk:0.3,tk:2.4,vk:0.6,mark:'temple'},
+  city:{name:'Metro',base:'#66754f',tones:['104,118,84','92,106,76','118,124,98','110,112,94','84,100,66'],fields:['#87944c','#7d9a48','#9aa864','#8c8a62'],hedge:['#4a5a3a','#3e4c32'],trees:['#35532a','#3f5c32','#2f4b26'],bank:'#5c6258',sand:'#8d8f88',water:['#26485c','#2f5a70'],ridges:1,fk:0.5,tk:0.6,vk:1.6,city:true,mark:'stadium'},
 };
+Object.assign(BIOMES.green,{ridges:2,mark:'wind'});Object.assign(BIOMES.desert,{rock:['#b8935c','#75552f'],ridges:3,banks:1,mark:'crater'});Object.assign(BIOMES.snow,{rock:['#a9b6c0','#5d6d7c'],ridges:3,cap:true,mark:'station'});
+const LOWMEM=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches)||(navigator.deviceMemory||8)<=4; // phones and small Chromebooks get a smaller terrain canvas
+// map size per match: more aircraft, more room. Scenario bases always stay 5000 apart so mission timing holds
+let WKIND=null;function setWorld(kind,m){const T=save.settings.team||5;WKIND=kind||null;
+  WORLD=kind==='training'?7000:kind==='campaign'?clamp(m&&m.size||8500,7000,10500):kind&&kind!=='assault'&&kind!=='defend'&&kind!=='zones'?8500:T<=3?8000:T<=6?9200:10500;
+  BX=Math.round(WORLD/2-(kind?2500:2500+(WORLD-7000)*0.13));}
+// ---- layout: where rivers, mountains, cloud banks, towns and islands go. Gameplay features are mirrored through the map centre so it's fair
+const isleF=(I,a)=>1+0.13*Math.sin(3*a+I.p)+0.07*Math.sin(5*a+I.q);
+function inIsle(I,x,y,k){const dx=x-I.x,dy=y-I.y,u=dx/(I.rx),v=dy/(I.ry);return u*u+v*v<(isleF(I,Math.atan2(v,u)+(I.m?Math.PI:0))*(k||0.96))**2;}
+function landAt(x,y){if(FEAT.isles)return FEAT.isles.some(I=>inIsle(I,x,y));
+  if(FEAT.coast)for(const s of [0,1]){const P=FEAT.coast[s],i=clamp(Math.floor((x+200)/250),0,P.length-2),f=clamp((x-P[i][0])/250,0,1),cy=P[i][1]+(P[i+1][1]-P[i][1])*f;if(s?y>cy-60:y<cy+60)return false;}
+  return true;}
+// nearest spot with m units of dry, flat ground around it (spirals outward; gives the point back if there is none)
+function landPt(x,y,m){const ok=(x,y)=>[[0,0],[m,0],[-m,0],[0,m],[0,-m]].every(o=>landAt(x+o[0],y+o[1]))&&!nearRidge(x,y,m*0.6);for(let i=0;i<500;i++){const a=i*0.7,d=i*4.5,u=x+Math.cos(a)*d,v=y+Math.sin(a)*d;if(u>400&&v>400&&u<WORLD-400&&v<WORLD-400&&ok(u,v))return {x:u,y:v};}return {x,y};}
+const nearRidge=(x,y,m)=>FEAT.ridges.some(R=>x>R.x0-m&&x<R.x1+m&&y>R.y0-m&&y<R.y1+m&&R.pts.some(p=>Math.hypot(p[0]-x,p[1]-y)<m+90));
+function ridgeBetween(a,b){const L=FEAT.ridges;if(!L.length)return false;const ax=a.x,ay=a.y,dx=b.x-ax,dy=b.y-ay;if(dx*dx+dy*dy<9e4)return false;
+  const x0=Math.min(ax,b.x),x1=Math.max(ax,b.x),y0=Math.min(ay,b.y),y1=Math.max(ay,b.y);
+  for(const R of L){if(R.x0>x1||R.x1<x0||R.y0>y1||R.y1<y0)continue;const P=R.pts;let s0=dx*(P[0][1]-ay)-dy*(P[0][0]-ax);
+    for(let i=1;i<P.length;i++){const s1=dx*(P[i][1]-ay)-dy*(P[i][0]-ax);
+      if(s0*s1<=0){const ex=P[i][0]-P[i-1][0],ey=P[i][1]-P[i-1][1],t0=ex*(ay-P[i-1][1])-ey*(ax-P[i-1][0]),t1=ex*(b.y-P[i-1][1])-ey*(b.x-P[i-1][0]);if(t0*t1<0)return true;}s0=s1;}}
+  return false;}
+const inBank=e=>{for(const b of FEAT.banks){const dx=e.x-b.x,dy=e.y-b.y;if(dx*dx+dy*dy<b.r*b.r)return b;}return null;};
+// what stops a lock from p to e: 'ridge' (any seeker), 'cloud' (heat-seekers), or ''
+const lockBlock=(p,e,wd)=>ridgeBetween(p,e)?'ridge':wd.cat==='irm'&&!e.isGround&&d2(p,e)>9e4&&inBank(e)?'cloud':'';
+function makeLayout(r,B){
+  const W=WORLD,C=W/2,A=(W/7000)**2,F=FEAT={ridges:[],banks:[],towns:[],lights:[],river:[],isles:null,coast:null,mark:null};
+  const base=(x,y)=>Math.min(Math.hypot(x-BX,(y-C)*0.8),Math.hypot(x-(W-BX),(y-C)*0.8));
+  if(B.river!==0){const h=[];let x=C+(r()-0.5)*300,y=C+220+r()*120;while(y<W+500){h.push([x,y]);y+=300+r()*250;x=clamp(x+(r()-0.5)*800,C-W*0.11,C+W*0.11);}
+    F.river=h.map(p=>[W-p[0],W-p[1]]).reverse().concat(h);}
+  if(B.sea){const d=C-2250,a=[];for(let x=-200;x<=W+250;x+=250)a.push([x,d+r()*350]);F.coast=[a,a.map(p=>[W-p[0],W-p[1]]).reverse()];F.coast[1].forEach((p,i)=>{p[0]=-200+i*250;});}
+  if(B===BIOMES.isles){const L=F.isles=[],add=(x,y,rx,ry)=>{const p=r()*TAU,q=r()*TAU;L.push({x,y,rx,ry,p,q});L.push({x:W-x,y:W-y,rx,ry,p,q,m:1});};add(BX+350,C,1380,1250);
+    for(let t=0;t<400&&L.length<2+2*Math.round(5*A);t++){const big=L.length<6,rx=(big?420:230)+r()*260,ry=(big?520:200)+r()*280,x=700+r()*(W-1400),y=1450+r()*(W-2900),m=Math.max(rx,ry);
+      if(Math.hypot(W-2*x,W-2*y)>2*m+200&&Math.abs(Math.abs(y-C)-2940)>ry*1.2+200&&L.every(I=>Math.hypot(I.x-x,I.y-y)>Math.max(I.rx,I.ry)*1.15+m*1.15+120))add(x,y,rx,ry);}}
+  const mk=(p,w)=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);F.ridges.push({pts:p,w,x0:Math.min(...xs),x1:Math.max(...xs),y0:Math.min(...ys),y1:Math.max(...ys)});};
+  const pair=(p,w)=>{mk(p,w);mk(p.map(q=>[W-q[0],W-q[1]]),w);};
+  const wet=(x,y,m)=>F.river.some((p,i)=>{const q=F.river[i+1];return q&&segD2(x,y,p[0],p[1],q[0],q[1])<m*m;});
+  if(B.walls)for(const s of [-1,1]){let cur=[];const R=F.river.filter(p=>p[1]>C+150&&p[1]<W-700),n=R.length; // canyon: broken cliff walls either side of the river
+    for(let i=0;i<n;i++){const a=R[Math.max(0,i-1)],b=R[Math.min(n-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;cur.push([R[i][0]+s*(b[1]-a[1])/l*(330+r()*60),R[i][1]-s*(b[0]-a[0])/l*330]);
+      if(cur.length>=3+(r()*2|0)){pair(cur,120+r()*40);cur=[];i+=s>0?0:(r()*2|0);}}}
+  const want=2*Math.round((B.ridges??1)*(0.6+0.4*A))+F.ridges.length;
+  for(let t=0;t<600&&F.ridges.length<want;t++){const len=800+r()*800,n=Math.max(4,Math.round(len/190)),a=Math.PI/2+(r()-0.5)*1.7,p=[];let x=600+r()*(C-500),y=700+r()*(W-1400),h=a;
+    for(let i=0;i<=n;i++){p.push([x,y]);h+=(r()-0.5)*0.55;h=a+(h-a)*0.8;x+=Math.cos(h)*len/n;y+=Math.sin(h)*len/n;}
+    const y0=F.coast?C-1750:500;
+    if(WKIND==='campaign'&&p.some(q=>Math.abs(q[0]-C)>700&&Math.abs(q[1]-C)<950))continue; // missions put targets here
+    if(p.every(q=>q[0]>400&&q[0]<W-400&&q[1]>y0&&q[1]<W-y0&&base(q[0],q[1])>1150&&!wet(q[0],q[1],330)&&Math.hypot(W-2*q[0],W-2*q[1])>700&&F.ridges.every(R=>R.pts.every(z=>Math.hypot(z[0]-q[0],z[1]-q[1])>620))))pair(p,130+r()*60);}
+  if(F.isles)for(let i=2;i<F.isles.length;i+=2){const I=F.isles[i];if(Math.max(I.rx,I.ry)<500)continue;const v=I.ry>I.rx,l=Math.max(I.rx,I.ry)*0.62,p=[];for(let k=-2;k<=2;k++)p.push(v?[I.x+(r()-0.5)*110,I.y+k*l/2]:[I.x+k*l/2,I.y+(r()-0.5)*110]);pair(p,120+r()*30);}
+  const nb=2*Math.round((B.banks??2)*(0.5+0.5*A));
+  for(let t=0;t<400&&F.banks.length<nb;t++){const x=500+r()*(W-1000),y=500+r()*(W-1000),R=300+r()*140;if(base(x,y)>1050&&Math.hypot(W-2*x,W-2*y)>900&&!(t<300&&nearRidge(x,y,R+60))&&F.banks.every(b=>Math.hypot(b.x-x,b.y-y)>950)){F.banks.push({x,y,r:R,v:r()*3|0},{x:W-x,y:W-y,r:R,v:r()*3|0});}}
+  const town=(kind,R,n)=>{for(let t=0;t<300&&n>0;t++){const x=R+300+r()*(C-R-300),y=R+300+r()*(W-2*R-600);
+      if(base(x,y)<R+800||wet(x,y,R+90)||nearRidge(x,y,R+140)||![[0,0],[R,0],[-R,0],[0,R],[0,-R]].every(o=>landAt(x+o[0],y+o[1]))||F.towns.some(q=>Math.hypot(q.x-x,q.y-y)<q.r+R+150))continue;
+      F.towns.push({x,y,r:R,kind},{x:W-x,y:W-y,r:R,kind});n--;}};
+  if(B.city)F.towns.push({x:C,y:C,r:980,kind:'city'});
+  if(B!==BIOMES.jungle&&B!==BIOMES.canyon&&!F.isles)town('industry',260,B.city?2:1);town('town',F.isles?170:300,F.isles?2:B.city?1:Math.round(1+(B.vk??1)*A*0.5));
+  if(B.mark==='light'){const P=F.coast[0],p=P[Math.round(P.length*(0.3+r()*0.4))];F.mark={x:p[0],y:p[1]-70,kind:'light'};} // on its own rock just off the beach
+  for(let t=0;t<300&&!F.mark;t++){const x=C+(r()-0.5)*W*0.5,y=C+(r()-0.5)*W*0.6;if(base(x,y)>1100&&!wet(x,y,330)&&!nearRidge(x,y,260)&&landAt(x-150,y-150)&&landAt(x+150,y+150)&&F.towns.every(q=>Math.hypot(q.x-x,q.y-y)>q.r+230))F.mark={x,y,kind:B.mark};}
+  return F;
+}
+// a mountain chain from above: faceted slopes lit from the upper left, with a bright crest. The crest line is exactly what ridgeBetween() tests
+function drawRidge(g,R,r,B){
+  const c=[],P=R.pts,rock=B.rock||['#8f8a72','#4d4a3c'];
+  for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],n=Math.max(2,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/48));for(let k=i>1?1:0;k<=n;k++)c.push([a[0]+(b[0]-a[0])*k/n+(r()-0.5)*14,a[1]+(b[1]-a[1])*k/n+(r()-0.5)*14]);}
+  const n=c.length,path=()=>{g.beginPath();c.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));};
+  g.save();g.lineCap='round';g.lineJoin='round';g.translate(34,46);g.lineCap='butt';g.strokeStyle='rgba(10,14,10,0.07)';for(let k=2.3;k>1.2;k-=0.18){g.lineWidth=R.w*k;path();g.stroke();}g.restore();
+  g.globalAlpha=B.cap?0.03:0.05;g.strokeStyle=rock[1];for(let k=3;k>1.6;k-=0.14){g.lineWidth=R.w*k;path();g.stroke();}g.globalAlpha=1; // scree skirt, so the slopes blend into the ground
+  const E=[[],[]],I=[[],[]],nrm=[];
+  for(let i=0;i<n;i++){const a=c[Math.max(0,i-1)],b=c[Math.min(n-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,ny=(b[0]-a[0])/l,tp=Math.min(1,0.25+Math.min(i,n-1-i)*0.22);nrm.push([nx,ny]);
+    for(const s of [0,1]){const d=(s?-1:1)*R.w*tp*(i%2?0.72:1.08)*(0.85+r()*0.35);E[s].push([c[i][0]+nx*d,c[i][1]+ny*d]);I[s].push([c[i][0]+nx*d*(0.28+r()*0.16),c[i][1]+ny*d*(0.28+r()*0.16)]);}}
+  for(const s of [0,1])for(let i=1;i<n;i++){const f=(s?-1:1),lit=f*(nrm[i][0]*-0.6+nrm[i][1]*-0.8),col=shade(lit>0?rock[0]:rock[1],Math.round((lit*0.22+(i%2?0.07:-0.07)+(r()-0.5)*0.08)*50)/50);
+    g.fillStyle=col;g.beginPath();g.moveTo(c[i-1][0],c[i-1][1]);g.lineTo(c[i][0],c[i][1]);g.lineTo(E[s][i][0],E[s][i][1]);g.lineTo(E[s][i-1][0],E[s][i-1][1]);g.closePath();g.fill();
+    g.fillStyle=B.cap?(lit>0?'rgba(255,255,255,0.95)':'rgba(176,198,216,0.9)'):(lit>0?'rgba(255,246,214,0.3)':'rgba(20,20,24,0.22)');g.beginPath();g.moveTo(c[i-1][0],c[i-1][1]);g.lineTo(c[i][0],c[i][1]);g.lineTo(I[s][i][0],I[s][i][1]);g.lineTo(I[s][i-1][0],I[s][i-1][1]);g.closePath();g.fill();}
+  g.strokeStyle='rgba(20,18,14,0.28)';g.lineWidth=2.5;g.beginPath();for(const s of [0,1])for(let i=0;i<n;i+=2){g.moveTo(c[i][0],c[i][1]);g.lineTo(E[s][i][0],E[s][i][1]);}g.stroke();
+  g.strokeStyle='rgba(255,250,232,0.8)';g.lineWidth=6;path();g.stroke();
+}
+function drawTown(g,q,r,rs,B){
+  const R=q.r,city=q.kind==='city',ind=q.kind==='industry',rot=city?0.12:r()*1.5,ca=Math.cos(rot),sa=Math.sin(rot),bl=city?150:ind?130:96,st=city?30:18;
+  const wet=(x,y,m)=>rs.some(p=>Math.abs(p[0]-x)<m&&Math.abs(p[1]-y)<m);
+  g.save();g.translate(q.x,q.y);g.rotate(rot);
+  g.fillStyle=ind?'rgba(120,116,104,0.75)':city?'rgba(112,114,110,0.8)':'rgba(128,122,100,0.6)';
+  const cells=[];for(let x=-R;x<R;x+=bl)for(let y=-R;y<R;y+=bl){const cx=x+bl/2,cy=y+bl/2,d=Math.hypot(cx,cy)/R;if(d>0.92+r()*0.16)continue;const wx=q.x+cx*ca-cy*sa,wy=q.y+cx*sa+cy*ca;if(wet(wx,wy,bl*0.5+62))continue;cells.push([cx,cy,d]);g.fillRect(x-st/2,y-st/2,bl+st,bl+st);}
+  g.fillStyle=city?'#4c5054':'#6f6b5e';for(const [x,y] of cells){g.fillRect(x-bl/2-st/2,y-bl/2-st/2,bl+st,st);g.fillRect(x-bl/2-st/2,y-bl/2-st/2,st,bl+st);}
+  if(city){g.fillStyle='rgba(240,232,190,0.5)';for(const [x,y] of cells)for(let k=0;k<bl;k+=30){g.fillRect(x-bl/2+k,y-bl/2-1,14,2);g.fillRect(x-bl/2-1,y-bl/2+k,2,14);}}
+  const roofs=city?['#8d9297','#a3a6a4','#767c84','#b0a898','#5f6a78']:['#9c5a44','#8a4a3a','#7d7f84','#6f5a4a','#a5683f','#5f6670'];
+  const box=(x,y,w,h,z,col)=>{g.fillStyle='rgba(0,0,0,0.34)';g.beginPath();g.moveTo(x,y+h);g.lineTo(x+z,y+h+z*1.2);g.lineTo(x+w+z,y+h+z*1.2);g.lineTo(x+w+z,y+z*1.2);g.lineTo(x+w,y);g.closePath();g.fill();
+    g.fillStyle=col;g.fillRect(x,y,w,h);g.fillStyle=shade(col,0.22);g.fillRect(x,y,w,3);g.fillRect(x,y,3,h);g.fillStyle=shade(col,-0.25);g.fillRect(x+w-3,y,3,h);g.fillRect(x,y+h-3,w,3);};
+  for(const [x,y,d] of cells){const a=bl-st-10,x0=x-a/2,y0=y-a/2+4,v=r();F_L(q.x+x*ca-y*sa,q.y+x*sa+y*ca,bl*0.45,city?7:3);
+    if(city&&v<0.09){g.fillStyle='#5d7d45';g.fillRect(x0,y0,a,a);g.fillStyle='#3d5c30';for(let k=0;k<9;k++){g.beginPath();g.arc(x0+10+r()*(a-20),y0+10+r()*(a-20),8+r()*6,0,TAU);g.fill();}continue;}
+    if(city&&d<0.5){const w=a*(0.55+r()*0.4),h=a*(0.55+r()*0.4),z=26+(0.5-d)*110*r()+10;box(x0+(a-w)/2,y0+(a-h)/2,w,h,z,roofs[r()*5|0]);g.fillStyle='rgba(255,255,255,0.16)';g.fillRect(x-w*0.2,y-h*0.2,w*0.4,h*0.4);if(r()<0.3){g.strokeStyle='rgba(255,255,255,0.75)';g.lineWidth=3;g.beginPath();g.arc(x,y+3,12,0,TAU);g.stroke();}continue;}
+    if(ind){if(v<0.4){for(let k=0;k<4;k++){const tx=x0+a*(k%2?0.74:0.26),ty=y0+a*(k>1?0.74:0.26);g.fillStyle='rgba(0,0,0,0.3)';g.beginPath();g.arc(tx+8,ty+10,23,0,TAU);g.fill();g.fillStyle='#c9ccc8';g.beginPath();g.arc(tx,ty,23,0,TAU);g.fill();g.fillStyle='#e6e8e4';g.beginPath();g.arc(tx-4,ty-5,14,0,TAU);g.fill();}}
+      else if(v<0.55){for(let k=0;k<2;k++){const tx=x0+28+k*46;g.fillStyle='rgba(0,0,0,0.3)';g.save();g.translate(tx,y);g.rotate(0.85);g.fillRect(0,-8,95,16);g.restore();g.fillStyle='#a04a3a';g.beginPath();g.arc(tx,y,14,0,TAU);g.fill();g.fillStyle='#e8e2da';g.beginPath();g.arc(tx,y,10,0,TAU);g.fill();g.fillStyle='#2c2a28';g.beginPath();g.arc(tx,y,6,0,TAU);g.fill();}}
+      else{box(x0,y0+6,a,a*0.72,12,roofs[2+(r()*4|0)]);g.strokeStyle='rgba(255,255,255,0.22)';g.lineWidth=3;g.beginPath();for(let k=10;k<a;k+=14){g.moveTo(x0+k,y0+8);g.lineTo(x0+k,y0+4+a*0.72);}g.stroke();}continue;}
+    const m=city?3:2,s=a/m;for(let i=0;i<m;i++)for(let j=0;j<m;j++)if(r()<0.86){const w=s*(0.55+r()*0.3),h=s*(0.5+r()*0.3);box(x0+i*s+(s-w)/2,y0+j*s+(s-h)/2,w,h,city?10+r()*10:6,roofs[(r()*roofs.length)|0]);}}
+  g.restore();
+}
+const F_L=(x,y,s,n)=>FEAT.lights.push([x,y,s,n]);
+// one landmark per map, so pilots can say where they are
+function drawMark(g,M,r){
+  g.save();g.translate(M.x,M.y);const E=(x,y,a,b,c,rot)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,rot||0,0,TAU);g.fill();},K=M.kind;
+  if(K==='crater'||K==='volcano'){const R=K==='crater'?210:150;for(let i=0;i<22;i++){const a=i/22*TAU+r()*0.2,l=R*(1.25+r()*0.6);g.strokeStyle='rgba(60,36,22,0.22)';g.lineWidth=26;g.beginPath();g.moveTo(Math.cos(a)*R*0.9,Math.sin(a)*R*0.9);g.lineTo(Math.cos(a)*l,Math.sin(a)*l);g.stroke();}
+    const v=K==='volcano';E(0,0,R*1.12,R*1.1,v?'#5a5048':'#d9ab78');E(8,10,R*0.98,R*0.96,v?'#3e3732':'#8a5a3a');E(14,18,R*0.8,R*0.78,v?'#2c2724':'#a87048');E(0,0,R*0.46,R*0.44,v?'#b8411c':'#c08a5c');if(v){E(-6,-4,R*0.3,R*0.28,'#f08a2c');E(-8,-8,R*0.14,R*0.12,'#ffd873');}else E(-20,-16,44,40,'#8f6040');F_L(0,0,60,6);}
+  else if(K==='stadium'){E(14,18,205,160,'rgba(0,0,0,0.35)');E(0,0,200,155,'#b9bcbd');E(0,0,186,142,'#7a828c');for(let i=0;i<28;i++){const a=i/28*TAU;g.strokeStyle='rgba(255,255,255,0.35)';g.lineWidth=3;g.beginPath();g.moveTo(Math.cos(a)*118,Math.sin(a)*80);g.lineTo(Math.cos(a)*186,Math.sin(a)*142);g.stroke();}E(0,0,122,84,'#b5563f');g.fillStyle='#4f9a48';g.fillRect(-84,-52,168,104);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(-78,-46,156,92);g.beginPath();g.moveTo(0,-46);g.lineTo(0,46);g.arc(0,0,18,Math.PI/2,TAU+Math.PI/2);g.stroke();F_L(0,0,150,30);}
+  else if(K==='temple'){E(0,0,230,220,'rgba(150,140,100,0.6)');g.fillStyle='rgba(0,0,0,0.35)';g.fillRect(-110,-95,250,245);for(let i=0;i<6;i++){const s=130-i*21;g.fillStyle=['#8d8766','#a39c78','#8d8766','#b0a984','#99926f','#cfc8a2'][i];g.fillRect(-s,-s,s*2,s*2);g.fillStyle='rgba(255,250,210,0.35)';g.fillRect(-s,-s,s*2,4);g.fillRect(-s,-s,4,s*2);}g.fillStyle='#6f6a50';g.fillRect(-14,25,28,105);g.fillRect(-14,-130,28,105);}
+  else if(K==='wind'){for(let i=0;i<9;i++){const x=(i%3-1)*170+(r()-0.5)*40,y=((i/3|0)-1)*160+(r()-0.5)*40,a=r()*2;g.strokeStyle='rgba(0,0,0,0.3)';g.lineWidth=7;g.beginPath();g.moveTo(x,y);g.lineTo(x+50,y+62);g.stroke();for(const [o,c] of [[8,'rgba(0,0,0,0.25)'],[0,'#f4f6f4']]){g.strokeStyle=c;g.lineWidth=8;g.beginPath();for(let k=0;k<3;k++){g.moveTo(x+o,y+o);g.lineTo(x+o+Math.cos(a+k*TAU/3)*62,y+o+Math.sin(a+k*TAU/3)*62);}g.stroke();}E(x,y,9,9,'#c8ccca');}}
+  else if(K==='station'){E(0,0,230,200,'rgba(150,175,195,0.5)');E(-190,120,170,110,'#9cc3d8',0.3);E(-190,120,140,84,'#b9d8e6',0.3);for(const [x,y,s] of [[-40,-60,52],[70,-80,36],[40,40,44]]){E(x+14,y+18,s,s,'rgba(20,40,60,0.3)');E(x,y,s,s,'#e9eef2');E(x-s*0.25,y-s*0.28,s*0.5,s*0.45,'#fff');}g.fillStyle='#c0392b';for(let i=0;i<5;i++)g.fillRect(-130+i*52,-150,38,24);g.strokeStyle='#e0542f';g.lineWidth=6;g.beginPath();g.arc(150,60,48,0,TAU);g.stroke();F_L(0,-40,120,16);}
+  else if(K==='light'){E(0,0,120,104,'#8b8a7a');E(0,0,96,82,'#6f8f4e');g.strokeStyle='rgba(0,0,0,0.3)';g.lineWidth=24;g.beginPath();g.moveTo(0,0);g.lineTo(62,78);g.stroke();for(const [s,c] of [[34,'#f2f2ee'],[27,'#c0392b'],[19,'#f2f2ee'],[11,'#ffd873']])E(0,0,s,s,c);g.fillStyle='#b35a44';g.fillRect(-84,-24,40,28);F_L(0,0,20,12);}
+  g.restore();
+}
+// archipelago: everything outside the island outlines becomes sea, with sand rims and turquoise shallows
+function drawIsleSea(g,F,r,B){
+  const W=WORLD,out=(I,k)=>{for(let i=0;i<=72;i++){const a=i/72*TAU,f=isleF(I,a+(I.m?Math.PI:0))*k,x=I.x+Math.cos(a)*I.rx*f,y=I.y+Math.sin(a)*I.ry*f;i?g.lineTo(x,y):g.moveTo(x,y);}g.closePath();};
+  const all=k=>{g.beginPath();for(const I of F.isles)out(I,k);};
+  g.strokeStyle='rgba(60,80,40,0.35)';g.lineWidth=150;all(1);g.stroke();g.strokeStyle=B.sand;g.lineWidth=90;all(1);g.stroke();
+  g.save();g.beginPath();g.rect(-300,-300,W+600,W+600);for(const I of F.isles)out(I,1);g.clip('evenodd');
+  softFill(g,'#1c5677',g=>{for(let i=0;i<W/60;i++){const x=r()*W,y=r()*W,R=400+r()*700,q=g.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,r()<0.5?'rgba(44,120,156,0.35)':'rgba(10,40,72,0.35)');q.addColorStop(1,'rgba(20,70,100,0)');g.fillStyle=q;g.fillRect(x-R,y-R,R*2,R*2);}});
+  for(const [w,c] of [[330,'rgba(60,160,180,0.22)'],[220,'rgba(80,185,195,0.28)'],[120,'rgba(130,215,210,0.35)'],[34,'rgba(235,250,250,0.55)']]){g.strokeStyle=c;g.lineWidth=w;all(1);g.stroke();}
+  g.strokeStyle='rgba(255,255,255,0.09)';g.lineWidth=3;g.beginPath();for(let i=0;i<W/9;i++){const x=r()*W,y=r()*W;g.moveTo(x,y);g.lineTo(x+20+r()*30,y);}g.stroke();
+  g.restore();
+  if(F.mark)drawMark(g,F.mark,r);
+}
+function softFill(g,col,paint){const c=document.createElement('canvas'),M=c.width=c.height=640,q=c.getContext('2d');q.scale(M/WORLD,M/WORLD);q.fillStyle=col;q.fillRect(0,0,WORLD,WORLD);paint(q);g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='medium';g.drawImage(c,0,0,WORLD,WORLD);g.restore();}
 function makeTerrain(seed,B){
-  B=B||BIOMES.green;const N=Math.round(WORLD*TS),c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');
-  const r=mulberry32(seed??1337);g.scale(TS,TS);
-  g.fillStyle=B.base;g.fillRect(0,0,WORLD,WORLD);
+  B=B||BIOMES.green;TS=Math.min(0.4,(LOWMEM?2900:4200)/WORLD);TVER++;
+  const N=Math.round(WORLD*TS),c=TERRAIN||document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'); // one canvas reused for every match, so two maps are never in memory together
+  const r=mulberry32(seed??1337),A=(WORLD/7000)**2,F=makeLayout(r,B);g.scale(TS,TS);
   const tones=B.tones;
-  for(let i=0;i<260;i++){const x=r()*WORLD,y=r()*WORLD,rad=200+r()*700,col=tones[(r()*tones.length)|0];
+  softFill(g,B.base,g=>{ // big soft gradients are painted on a small canvas and scaled up: same look, a fraction of the fill cost
+  for(let i=0;i<260*A;i++){const x=r()*WORLD,y=r()*WORLD,rad=200+r()*700,col=tones[(r()*tones.length)|0];
     const gr=g.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,`rgba(${col},0.55)`);gr.addColorStop(1,`rgba(${col},0)`);g.fillStyle=gr;g.fillRect(x-rad,y-rad,rad*2,rad*2);}
   // relief: paired light/dark blobs read as rolling hills lit from the upper left
-  for(let i=0;i<70;i++){const x=r()*WORLD,y=r()*WORLD,rad=250+r()*500;
+  for(let i=0;i<70*A;i++){const x=r()*WORLD,y=r()*WORLD,rad=250+r()*500;
     for(const [ox,oy,c] of [[-rad*0.25,-rad*0.25,'255,250,220,0.10'],[rad*0.25,rad*0.25,'20,35,10,0.16']]){const gr=g.createRadialGradient(x+ox,y+oy,0,x+ox,y+oy,rad);gr.addColorStop(0,`rgba(${c})`);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x+ox-rad,y+oy-rad,rad*2,rad*2);}}
+  });
   const fcols=B.fields;
-  for(let k=0;k<42;k++){const cx=r()*WORLD,cy=r()*WORLD,rot=r()*Math.PI,n=(5+r()*10)|0;g.save();g.translate(cx,cy);g.rotate(rot);
+  for(let k=0;k<42*A*(B.fk??1);k++){const cx=r()*WORLD,cy=r()*WORLD,rot=r()*Math.PI,n=(5+r()*10)|0;if(!landAt(cx,cy))continue;g.save();g.translate(cx,cy);g.rotate(rot);
     for(let i=0;i<n;i++){const fw=140+r()*260,fh=90+r()*200,fx=(r()-0.5)*800,fy=(r()-0.5)*800;g.globalAlpha=0.85;g.fillStyle=fcols[(r()*fcols.length)|0];g.fillRect(fx,fy,fw,fh);
       g.globalAlpha=0.16;g.strokeStyle='#3b4a26';g.lineWidth=2;g.beginPath();for(let l=6;l<fh;l+=10){g.moveTo(fx,fy+l);g.lineTo(fx+fw,fy+l);}g.stroke();
       // hedgerows
@@ -1951,34 +2085,45 @@ function makeTerrain(seed,B){
     g.restore();}
   g.globalAlpha=1;
   // fine speckle so the ground never looks flat up close
-  for(let i=0;i<26000;i++){const x=r()*WORLD,y=r()*WORLD,s=4+r()*12;g.fillStyle=r()<0.5?'rgba(255,255,230,0.05)':'rgba(10,25,5,0.07)';g.fillRect(x,y,s,s);}
+  {const sp=document.createElement('canvas');sp.width=sp.height=640;const q=sp.getContext('2d');for(let i=0;i<1400;i++){const s=(4+r()*12)*TS;q.fillStyle=r()<0.5?'rgba(255,255,230,0.05)':'rgba(10,25,5,0.07)';q.fillRect(r()*640,r()*640,s,s);}
+    g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=g.createPattern(sp,'repeat');g.fillRect(0,0,N,N);g.restore();}
   g.globalAlpha=1;g.lineCap='round';g.lineJoin='round';
   // river down the middle
-  const pts=[];let y=-200,x=WORLD*0.5;while(y<WORLD+400){pts.push([x,y]);y+=300+r()*250;x+=(r()-0.5)*700;x=clamp(x,WORLD*0.38,WORLD*0.62);}
-  const river=()=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length-1;i++){const mx=(pts[i][0]+pts[i+1][0])/2,my=(pts[i][1]+pts[i+1][1])/2;g.quadraticCurveTo(pts[i][0],pts[i][1],mx,my);}g.stroke();};
-  g.strokeStyle=B.bank;g.lineWidth=150;river();g.strokeStyle=B.sand;g.lineWidth=100;river();g.strokeStyle=B.water[0];g.lineWidth=80;river();
-  g.strokeStyle=B.water[1];g.lineWidth=58;river();g.strokeStyle='rgba(150,200,225,0.22)';g.lineWidth=22;river();g.setLineDash([30,60]);g.strokeStyle='rgba(255,255,255,0.12)';g.lineWidth=4;river();g.setLineDash([]);
-  for(let i=0;i<6;i++){const lx=r()*WORLD,ly=r()*WORLD;if(Math.abs(lx-WORLD/2)<600||Math.abs(ly-WORLD/2)<500&&(lx<1600||lx>WORLD-1600))continue;
+  const pts=F.river,rs=[];
+  for(let i=1;i<pts.length-1;i++){const a=pts[i],m0=i>1?[(pts[i-1][0]+a[0])/2,(pts[i-1][1]+a[1])/2]:pts[0],m1=[(a[0]+pts[i+1][0])/2,(a[1]+pts[i+1][1])/2];for(let k=0;k<6;k++){const t=k/6,u=1-t;rs.push([u*u*m0[0]+2*u*t*a[0]+t*t*m1[0],u*u*m0[1]+2*u*t*a[1]+t*t*m1[1]]);}}
+  if(pts.length){const RW=B.rw||1,river=()=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length-1;i++){const mx=(pts[i][0]+pts[i+1][0])/2,my=(pts[i][1]+pts[i+1][1])/2;g.quadraticCurveTo(pts[i][0],pts[i][1],mx,my);}g.stroke();};
+  if(B.walls){g.strokeStyle='rgba(90,44,26,0.35)';g.lineWidth=620;river();g.strokeStyle='rgba(120,64,40,0.4)';g.lineWidth=420;river();}
+  g.strokeStyle=B.bank;g.lineWidth=150*RW;river();g.strokeStyle=B.sand;g.lineWidth=100*RW;river();g.strokeStyle=B.water[0];g.lineWidth=80*RW;river();
+  g.strokeStyle=B.water[1];g.lineWidth=58*RW;river();g.strokeStyle='rgba(150,200,225,0.22)';g.lineWidth=22*RW;river();g.setLineDash([30,60]);g.strokeStyle='rgba(255,255,255,0.12)';g.lineWidth=4;river();g.setLineDash([]);}
+  if(!F.isles)for(let i=0;i<7*A;i++){const lx=r()*WORLD,ly=r()*WORLD;if(Math.abs(lx-WORLD/2)<600||Math.abs(ly-WORLD/2)<900&&(Math.abs(lx-BX)<900||Math.abs(WORLD-lx-BX)<900)||nearRidge(lx,ly,300)||!landAt(lx,ly)||F.towns.some(q=>Math.hypot(q.x-lx,q.y-ly)<q.r+330))continue;
     const rx=120+r()*220,ry=80+r()*160,rot=r()*3;g.fillStyle=B.bank;g.beginPath();g.ellipse(lx,ly,rx+30,ry+30,rot,0,TAU);g.fill();g.fillStyle=B.sand;g.beginPath();g.ellipse(lx,ly,rx+12,ry+12,rot,0,TAU);g.fill();
     const lg=g.createRadialGradient(lx,ly,0,lx,ly,Math.max(rx,ry));lg.addColorStop(0,B.water[0]);lg.addColorStop(1,B.water[1]);g.fillStyle=lg;g.beginPath();g.ellipse(lx,ly,rx,ry,rot,0,TAU);g.fill();}
-  g.strokeStyle='rgba(150,130,90,0.35)';g.lineWidth=5;for(let i=0;i<40;i++){const x=r()*WORLD,y=r()*WORLD,a=r()*TAU,l=300+r()*600;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a+0.6)*l*0.5,y+Math.sin(a+0.6)*l*0.5,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke();}
+  g.strokeStyle='rgba(150,130,90,0.35)';g.lineWidth=5;for(let i=0;i<40*A;i++){const x=r()*WORLD,y=r()*WORLD,a=r()*TAU,l=300+r()*600;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a+0.6)*l*0.5,y+Math.sin(a+0.6)*l*0.5,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke();}
   // roads: dark verge, asphalt, center dashes
-  const roads=[];for(let k=0;k<9;k++){const pts=[[r()*WORLD,r()*WORLD]];for(let s=0;s<6;s++){const l=pts[pts.length-1];pts.push([l[0]+(r()-0.5)*1600,l[1]+(r()-0.5)*1600]);}roads.push(pts);}
-  const drawRoads=()=>{for(const pts of roads){g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(const q of pts.slice(1))g.lineTo(q[0],q[1]);g.stroke();}
-    g.beginPath();g.moveTo(1000,WORLD/2);g.bezierCurveTo(2400,WORLD/2-700,4600,WORLD/2+700,WORLD-1000,WORLD/2);g.stroke();};
+  const roads=[];if(!F.isles)for(let k=0;k<9*A*(B.vk??1);k++){const pts=[[r()*WORLD,r()*WORLD]];let h=r()*TAU;for(let s=0;s<14;s++){const l=pts[pts.length-1];h+=(r()-0.5)*0.9;pts.push([l[0]+Math.cos(h)*330,l[1]+Math.sin(h)*330]);}roads.push(pts);}
+  {const H=WORLD/2,e=WORLD-BX,q=[];for(let i=0;i<=40;i++){const t=i/40,u=1-t;q.push([u*u*u*BX+3*u*u*t*(BX+1400)+3*u*t*t*(e-1400)+t*t*t*e,H+(3*u*u*t*-700+3*u*t*t*700)]);}roads.push(q);} // the main road joins the two bases
+  const drawRoads=()=>{for(const pts of roads){g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(const q of pts.slice(1))g.lineTo(q[0],q[1]);g.stroke();}};
   g.strokeStyle='rgba(40,45,30,0.5)';g.lineWidth=20;drawRoads();g.strokeStyle='#8f8670';g.lineWidth=13;drawRoads();g.setLineDash([16,22]);g.strokeStyle='rgba(235,230,200,0.45)';g.lineWidth=1.6;drawRoads();g.setLineDash([]);
+  // bridges wherever a road crosses the river
+  for(const R of roads)for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i],ex=b[0]-a[0],ey=b[1]-a[1];for(let j=1;j<rs.length;j++){const c=rs[j-1],d=rs[j],fx=d[0]-c[0],fy=d[1]-c[1],D=ex*fy-ey*fx;if(!D)continue;const t=((c[0]-a[0])*fy-(c[1]-a[1])*fx)/D,u=((c[0]-a[0])*ey-(c[1]-a[1])*ex)/D;if(t<0||t>1||u<0||u>1)continue;
+    const L=Math.min(150,60/Math.max(0.4,Math.abs(D)/(Math.hypot(ex,ey)*Math.hypot(fx,fy))))*(B.rw||1)+22;g.save();g.translate(a[0]+ex*t,a[1]+ey*t);g.rotate(Math.atan2(ey,ex));g.fillStyle='rgba(0,0,0,0.35)';g.fillRect(-L+8,-11,L*2,34);g.fillStyle='#6b6f70';g.fillRect(-L,-15,L*2,30);g.fillStyle='#a9aba6';g.fillRect(-L,-15,L*2,4);g.fillRect(-L,11,L*2,4);
+    g.fillStyle='#55595b';for(let k=-L+10;k<L;k+=38){g.fillRect(k,-19,7,5);g.fillRect(k,14,7,5);}g.fillStyle='rgba(240,235,200,0.7)';for(let k=-L+8;k<L;k+=30)g.fillRect(k,-1,16,2);g.restore();}}
   // forests
   const tcol=B.trees;
-  const tree=(tx,ty,tr)=>{const col=tcol[(r()*tcol.length)|0];g.fillStyle='rgba(10,22,8,0.35)';g.beginPath();g.ellipse(tx+tr*0.45,ty+tr*0.6,tr*1.05,tr*0.9,0.5,0,TAU);g.fill();
+  // trees are drawn once into 12 small sprites and stamped
+  const drawTree=(g,tx,ty,tr,col)=>{g.fillStyle='rgba(10,22,8,0.35)';g.beginPath();g.ellipse(tx+tr*0.45,ty+tr*0.6,tr*1.05,tr*0.9,0.5,0,TAU);g.fill();
       g.fillStyle=shade(col,-0.18);g.beginPath();g.arc(tx,ty,tr,0,TAU);g.fill();
       g.fillStyle=col;for(let l=0;l<3;l++){const a=r()*TAU,d=tr*0.3;g.beginPath();g.arc(tx+Math.cos(a)*d-tr*0.12,ty+Math.sin(a)*d-tr*0.12,tr*0.62,0,TAU);g.fill();}
       g.fillStyle='rgba(170,200,110,0.22)';g.beginPath();g.arc(tx-tr*0.35,ty-tr*0.35,tr*0.42,0,TAU);g.fill();};
-  for(let k=0;k<75;k++){const cx=r()*WORLD,cy=r()*WORLD,n=(20+r()*60)|0,spr=120+r()*320;
-    for(let i=0;i<n;i++){const a=r()*TAU,dd=Math.sqrt(r())*spr;tree(cx+Math.cos(a)*dd*1.2,cy+Math.sin(a)*dd,13+r()*22);}}
-  for(let i=0;i<900;i++)tree(r()*WORLD,r()*WORLD,9+r()*10);
+  const atlas=document.createElement('canvas');atlas.width=480;atlas.height=40;{const q=atlas.getContext('2d');for(let i=0;i<12;i++)drawTree(q,i*40+17,17,12,tcol[i%tcol.length]);}
+  const tree=(x,y,tr)=>{const k=tr/12;g.drawImage(atlas,((r()*12)|0)*40,0,40,40,x-17*k,y-17*k,40*k,40*k);};
+  const tk=B.tk??1;
+  for(let k=0;k<75*A*tk;k++){const cx=r()*WORLD,cy=r()*WORLD,n=(20+r()*60)|0,spr=120+r()*320;if(!landAt(cx,cy))continue;
+    for(let i=0;i<n;i++){const a=r()*TAU,dd=Math.sqrt(r())*spr,x=cx+Math.cos(a)*dd*1.2,y=cy+Math.sin(a)*dd;if(rs.length&&Math.abs(x-WORLD/2)<WORLD*0.13&&rs.some(q=>Math.abs(q[0]-x)<75&&Math.abs(q[1]-y)<75))continue;tree(x,y,13+r()*22);}}
+  for(let i=0;i<900*A*tk;i++)tree(r()*WORLD,r()*WORLD,9+r()*10);
   // villages
   const roofs=['#9c5a44','#8a4a3a','#7d7f84','#6f5a4a','#a5683f','#5f6670'];
-  for(let k=0;k<18;k++){const cx=r()*WORLD,cy=r()*WORLD,rot0=r()*Math.PI;
+  for(let k=0;k<18*A*(B.vk??1);k++){const cx=r()*WORLD,cy=r()*WORLD,rot0=r()*Math.PI;if(nearRidge(cx,cy,180)||rs.some(q=>Math.hypot(q[0]-cx,q[1]-cy)<240)||F.towns.some(q=>Math.hypot(q.x-cx,q.y-cy)<q.r+200))continue;F.lights.push([cx,cy,150,14]);
     g.fillStyle='rgba(120,110,80,0.25)';g.beginPath();g.ellipse(cx,cy,190,150,rot0,0,TAU);g.fill();
     g.strokeStyle='rgba(120,112,90,0.8)';g.lineWidth=7;g.beginPath();g.moveTo(cx-Math.cos(rot0)*220,cy-Math.sin(rot0)*220);g.lineTo(cx+Math.cos(rot0)*220,cy+Math.sin(rot0)*220);g.stroke();
     for(let i=0;i<16;i++){const t=(r()-0.5)*360,side=r()<0.5?-1:1,hx=cx+Math.cos(rot0)*t-Math.sin(rot0)*side*(22+r()*40),hy=cy+Math.sin(rot0)*t+Math.cos(rot0)*side*(22+r()*40);
@@ -1988,15 +2133,23 @@ function makeTerrain(seed,B){
       g.strokeStyle='rgba(0,0,0,0.35)';g.lineWidth=0.8;g.strokeRect(-bw/2,-bh/2,bw,bh);g.strokeStyle='rgba(255,240,220,0.35)';g.beginPath();g.moveTo(-bw/2,0);g.lineTo(bw/2,0);g.stroke();
       if(r()<0.5){g.fillStyle='rgba(90,120,60,0.5)';g.fillRect(-bw/2,bh/2+2,bw,8);}g.restore();}}
   // open sea along the north and south edges, with beaches and a few islands
-  if(B.sea){for(const side of [0,1]){const pts=[];for(let x=-200;x<=WORLD+200;x+=250)pts.push([x,side?WORLD-1250-r()*350:1250+r()*350]);
-    const coast=(w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();};
-    const fill=col=>{g.fillStyle=col;g.beginPath();g.moveTo(-200,side?WORLD+200:-200);pts.forEach(p=>g.lineTo(p[0],p[1]));g.lineTo(WORLD+200,side?WORLD+200:-200);g.closePath();g.fill();};
-    coast(140,B.sand);fill('#1f5878');const sg=g.createLinearGradient(0,side?WORLD-1300:1300,0,side?WORLD:0);sg.addColorStop(0,'rgba(60,140,180,0.5)');sg.addColorStop(1,'rgba(10,40,70,0.6)');g.fillStyle=sg;g.fillRect(-200,side?WORLD-1700:-200,WORLD+400,1900);
+  for(const q of F.towns)drawTown(g,q,r,rs,B);
+  if(F.mark&&F.mark.kind!=='volcano'&&F.mark.kind!=='light')drawMark(g,F.mark,r);
+  for(const q of F.ridges)drawRidge(g,q,r,B);
+  if(F.isles)drawIsleSea(g,F,r,B);
+  if(B.sea){const D=WORLD/2-2250;for(const side of [0,1]){const pts=F.coast[side];
+    const shore=()=>{g.lineTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length-1;i++)g.quadraticCurveTo(pts[i][0],pts[i][1],(pts[i][0]+pts[i+1][0])/2,(pts[i][1]+pts[i+1][1])/2);};
+    const coast=(w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(pts[0][0],pts[0][1]);shore();g.stroke();};
+    const fill=col=>{g.fillStyle=col;g.beginPath();g.moveTo(-200,side?WORLD+200:-200);shore();g.lineTo(WORLD+200,side?WORLD+200:-200);g.closePath();g.fill();};
+    coast(140,B.sand);fill('#1f5878');const sg=g.createLinearGradient(0,side?WORLD-D-50:D+50,0,side?WORLD:0);sg.addColorStop(0,'rgba(60,140,180,0.5)');sg.addColorStop(1,'rgba(10,40,70,0.6)');fill(sg);
+    g.save();g.beginPath();g.moveTo(-200,side?WORLD+200:-200);shore();g.lineTo(WORLD+200,side?WORLD+200:-200);g.closePath();g.clip();coast(300,'rgba(60,160,180,0.22)');coast(150,'rgba(110,205,205,0.28)');g.restore();
     coast(26,'rgba(220,240,250,0.35)');
-    for(let i=0;i<4;i++){const ix=500+r()*(WORLD-1000),iy=side?WORLD-400-r()*500:400+r()*500,ir=90+r()*160;g.fillStyle=B.sand;g.beginPath();g.ellipse(ix,iy,ir+25,ir*0.7+25,r()*3,0,TAU);g.fill();g.fillStyle='#4f7040';g.beginPath();g.ellipse(ix,iy,ir,ir*0.7,r()*3,0,TAU);g.fill();}}
-    g.globalAlpha=0.08;g.strokeStyle='#fff';g.lineWidth=3;for(let i=0;i<500;i++){const x=r()*WORLD,y=r()<0.5?r()*1100:WORLD-r()*1100;g.beginPath();g.moveTo(x,y);g.lineTo(x+20+r()*30,y);g.stroke();}g.globalAlpha=1;}
+    for(let i=0;i<4*A;i++){const ix=500+r()*(WORLD-1000),iy=side?WORLD-400-r()*(D-750):400+r()*(D-750),ir=90+r()*160;const ey=side?WORLD-iy:iy;if(Math.abs(Math.abs(iy-WORLD/2)-2940)<ir*0.7+230||Math.abs(ey-520)<ir*0.7+110)continue; // keep the carrier and convoy lanes clear
+g.fillStyle=B.sand;g.beginPath();g.ellipse(ix,iy,ir+25,ir*0.7+25,r()*3,0,TAU);g.fill();g.fillStyle='#4f7040';g.beginPath();g.ellipse(ix,iy,ir,ir*0.7,r()*3,0,TAU);g.fill();}}
+    g.globalAlpha=0.08;g.strokeStyle='#fff';g.lineWidth=3;for(let i=0;i<500*A;i++){const x=r()*WORLD,y=r()<0.5?r()*(D-150):WORLD-r()*(D-150);g.beginPath();g.moveTo(x,y);g.lineTo(x+20+r()*30,y);g.stroke();}g.globalAlpha=1;}
+  if(F.mark&&F.mark.kind==='light')drawMark(g,F.mark,r);
   // airbases
-  for(const bx of [1000,WORLD-1000]){const by=WORLD/2,side=bx<WORLD/2?1:-1;g.fillStyle='rgba(150,150,128,0.42)';g.beginPath();g.ellipse(bx,by,540,580,0,0,TAU);g.fill();
+  for(const bx of [BX,WORLD-BX]){const by=WORLD/2,side=bx<WORLD/2?1:-1;g.fillStyle='rgba(150,150,128,0.42)';g.beginPath();g.ellipse(bx,by,540,580,0,0,TAU);g.fill();
     g.fillStyle='rgba(0,0,0,0.25)';g.fillRect(bx-49,by-904,98,1808);g.fillStyle='#4e5356';g.fillRect(bx-45,by-900,90,1800);
     g.fillStyle='rgba(255,255,255,0.04)';for(let yy=by-900;yy<by+900;yy+=60)g.fillRect(bx-45,yy,90,30);
     g.strokeStyle='#e8e8e8';g.lineWidth=5;g.setLineDash([40,40]);g.beginPath();g.moveTo(bx,by-860);g.lineTo(bx,by+860);g.stroke();g.setLineDash([]);
@@ -2047,15 +2200,16 @@ function startMatch(){Portal.ad(()=>{startMatchNow();Portal.start();});}
 function startMatchNow(){
   const S=save.settings,D=DIFF[S.diff];
   if(!CLOUD_SPR)CLOUD_SPR=makeClouds();
-  const pdef0=PLANES[save.selected],bk=pdef0.branch===5&&Math.random()<0.6?'coastal':pick(Object.keys(BIOMES));
-  TERRAIN=makeTerrain((Math.random()*1e9)|0,BIOMES[bk]);const tod=S.tod==='day'||S.tod==='night'?S.tod:save.stats.matches<2?'day':pick(['day','day','day','dusk','night']);
+  const pdef0=PLANES[save.selected],sk=scKind(),sm=sk==='campaign'?ui.mission:null; // a mission's own map is picked here, so it is drawn only once
+  const bk=sm&&BIOMES[sm.biome]?sm.biome:sk==='carrier'||pdef0.branch===5&&Math.random()<0.6?pick(['coastal','isles']):pick(Object.keys(BIOMES));
+  setWorld(sk,sm);TERRAIN=makeTerrain((Math.random()*1e9)|0,BIOMES[bk]);const tod=sm&&sm.tod?sm.tod:S.tod==='day'||S.tod==='night'?S.tod:save.stats.matches<2?'day':pick(['day','day','day','dusk','night']);
   const wx=S.wx==='clear'||S.wx==='fog'||S.wx==='storm'?S.wx:save.stats.matches<2?'clear':pick(['clear','clear','clear','fog','storm']);if(tod==='night')bakeNight(TERRAIN);
   const pdef=PLANES[save.selected];const team=S.mode!=='ffa';
   G={mode:S.mode,diff:S.diff,D,time:S.minutes*60,total:S.minutes*60,t:0,planes:[],bullets:[],missiles:[],bombs:[],flares:[],parts:[],wrecks:[],decals:[],ground:[],
     feed:[],msgs:[],delayed:[],beams:[],score:[0,0],over:false,paused:false,cam:{x:0,y:0},zoom:1,hurt:0,hitT:0,shake:0,tier:pdef.tier,samOn:pdef.tier>=3,
     target:S.mode==='tdm'?S.team*9:S.mode==='ffa'?12:0,teamSize:S.team,gpts:[0,0],clouds:[],biome:bk,tod,wx,warn:false,endT:0,winner:null};
   const cr=mulberry32((Math.random()*1e9)|0);
-  for(let i=0;i<60;i++)G.clouds.push({x:cr()*WORLD*1.25,y:cr()*WORLD*1.25,s:1.3+cr()*2.4,v:(cr()*4)|0,a:0.35+cr()*0.3});
+  for(let i=0;i<60*(WORLD/7000)**2;i++)G.clouds.push({x:cr()*WORLD*1.25,y:cr()*WORLD*1.25,s:1.3+cr()*2.4,v:(cr()*4)|0,a:0.35+cr()*0.3});
   const pup=upFor(pdef.id);
   player=makePlane(pdef,team?0:100,'You',true,getLoad(pdef.id),pup,getPaint(pdef.id));
   G.planes.push(player);
@@ -2098,24 +2252,24 @@ function setupGround(){
   if(G.mode!=='ffa'){
     const strike=G.mode==='strike';
     for(const tm of [0,1]){
-      const dir=tm?-1:1,bx=tm?WORLD-1000:1000,by=WORLD/2;
+      const dir=tm?-1:1,bx=tm?WORLD-BX:BX,by=WORLD/2;
       add('hq',bx+dir*140,by,tm,{obj:strike});add('hangar',bx+dir*170,by-230,tm,{obj:strike});add('depot',bx+dir*170,by+240,tm,{obj:strike});
       if(strike){add('radar',bx-dir*170,by-120,tm,{obj:true});add('depot',bx-dir*170,by+160,tm,{obj:true});}
       for(let i=0;i<5;i++){const a=i/5*TAU+0.3;add('aa',bx+Math.cos(a)*420,by+Math.sin(a)*440,tm);}
       if(G.samOn)add('sam',bx-dir*260,by+10,tm);
       for(let i=0;i<4;i++)add('tank',bx+dir*900+rand(-200,200),by+rand(-600,600),tm,{hx:bx+dir*900,hy:by,roam:650});
       for(let i=0;i<3;i++)add('truck',bx+dir*500,by+rand(-500,500),tm,{hx:bx+dir*500,hy:by,roam:650});
-      for(const oy of [-1,1]){const ox=bx+dir*1500,oyy=by+oy*1900;add('aa',ox,oyy,tm);add('tank',ox+40,oyy+50,tm,{roam:300});add('tank',ox-50,oyy-30,tm,{roam:300});add('truck',ox,oyy+90,tm,{roam:350});}
+      for(const oy of [-1,1]){const {x:ox,y:oyy}=landPt(bx+dir*1500,by+oy*1900,150);add('aa',ox,oyy,tm);add('tank',ox+40,oyy+50,tm,{roam:300});add('tank',ox-50,oyy-30,tm,{roam:300});add('truck',ox,oyy+90,tm,{roam:350});}
     }
   } else {
     const r=mulberry32((Math.random()*1e9)|0);const spots=[];
-    for(let i=0;i<40&&spots.length<7;i++){const x=900+r()*(WORLD-1800),y=900+r()*(WORLD-1800);if(spots.every(s=>Math.hypot(s.x-x,s.y-y)>1500))spots.push({x,y});}
+    for(let i=0;i<200&&spots.length<Math.round(7*(0.5+0.5*(WORLD/7000)**2));i++){const x=900+r()*(WORLD-1800),y=900+r()*(WORLD-1800);if(landAt(x-150,y-100)&&landAt(x+150,y+150)&&!nearRidge(x,y,200)&&spots.every(s=>Math.hypot(s.x-x,s.y-y)>1500))spots.push({x,y});}
     for(const s of spots){add('depot',s.x,s.y,-1);add('aa',s.x+130,s.y-90,-1);add('aa',s.x-140,s.y+80,-1);add('tank',s.x+200,s.y+120,-1,{roam:350});add('tank',s.x-180,s.y-150,-1,{roam:350});add('truck',s.x,s.y+200,-1,{roam:400});}
   }
 }
 function spawn(p){
-  if(G.mode!=='ffa'){const left=p.team===0;p.x=left?rand(250,650):rand(WORLD-650,WORLD-250);p.y=WORLD/2+rand(-1700,1700);p.a=left?0:Math.PI;}
-  else{const ang=rand(0,TAU),R=WORLD*0.42;p.x=WORLD/2+Math.cos(ang)*R;p.y=WORLD/2+Math.sin(ang)*R;p.a=ang+Math.PI+rand(-0.4,0.4);}
+  if(G.mode!=='ffa'){const left=p.team===0;p.x=left?BX-rand(350,750):WORLD-BX+rand(350,750);p.y=WORLD/2+rand(-1700,1700);p.a=left?0:Math.PI;}
+  else{const ang=rand(0,TAU),R=2940+(WORLD-7000)*0.2;p.x=WORLD/2+Math.cos(ang)*R;p.y=WORLD/2+Math.sin(ang)*R;p.a=ang+Math.PI+rand(-0.4,0.4);}
   if(p.isDrone&&p.leader.alive){const L=p.leader,ca=Math.cos(L.a),sa=Math.sin(L.a);p.x=L.x-ca*110-sa*p.slot*80;p.y=L.y-sa*110+ca*p.slot*80;p.a=L.a;}
   if(G.sc&&G.sc.spawnAt&&!p.isDrone)G.sc.spawnAt(p);
   p.alive=true;p.hp=p.st.hp;p.v=p.st.speed*0.8;p.in.throttle=0.8;p.in.desired=p.a;p.abFuel=1;p.heat=0;p.overheat=false;p.cm=p.st.cm;p.inv=2.5;
@@ -2129,7 +2283,7 @@ const rackAmmo=(p,w)=>{const c=W[w].count;return c>1&&p.st.ammo>1?c+Math.max(1,M
 const hitR=q=>q.def._hr||(q.def._hr=(q.def.shape.len+q.def.shape.span)*0.2);
 const groupAmmo=(p,w)=>{let n=0;for(const s of p.pyl)if(s&&s.w===w)n+=s.ammo;return n;};
 const hostile=(a,b)=>a.team!==b.team;
-const isTeam=()=>G.mode!=='ffa';
+const isTeam=()=>G.mode!=='ffa'&&G.mode!=='last';
 const pilots=()=>G.planes.filter(q=>!q.isDrone);
 
 // =====================================================================
@@ -2450,7 +2604,7 @@ function startTutorial(){SFX.init();SFX.mute(save.settings.mute);const q=documen
   startTutorialNow();Portal.start();}
 function startTutorialNow(){
   if(!CLOUD_SPR)CLOUD_SPR=makeClouds();
-  const bk=Object.keys(BIOMES)[0];TERRAIN=makeTerrain((Math.random()*1e9)|0,BIOMES[bk]);
+  const bk=Object.keys(BIOMES)[0];setWorld('training');TERRAIN=makeTerrain((Math.random()*1e9)|0,BIOMES[bk]);
   G={mode:'training',diff:'normal',D:DIFF.normal,time:900,total:900,t:0,planes:[],bullets:[],missiles:[],bombs:[],flares:[],parts:[],wrecks:[],decals:[],ground:[],
     feed:[],msgs:[],delayed:[],beams:[],score:[0,0],over:false,paused:false,cam:{x:0,y:0},zoom:1,hurt:0,hitT:0,shake:0,tier:4,samOn:false,
     target:99,teamSize:1,gpts:[0,0],clouds:[],biome:bk,tod:'day',warn:false,endT:0,winner:null,help:false,helpT:0,bannerT:0};
@@ -2534,14 +2688,17 @@ document.getElementById('train-skip').addEventListener('click',()=>{if(G&&G.trai
 //  startMatchNow() builds a normal match (so weather, time of day etc. all apply), then scInit() clears the field
 //  and rebuilds it; scUpdate() runs the objectives; endMatch/payout/results read G.sc.
 // =====================================================================
-const SC_MODES={survival:1,carrier:1,assault:1,defend:1};
-const SC_ROLE={escort:'air',intercept:'air',duel:'air',defend:'air',sead:'strike',strike:'strike'};
+const SC_MODES={survival:1,carrier:1,assault:1,defend:1,zones:1,gauntlet:1,last:1,boss:1};
+const SC_TNAME={escort:'ESCORT',intercept:'INTERCEPT',sead:'SAM HUNT',defend:'DEFENSE',duel:'DUEL',strike:'STRIKE',recon:'PHOTO RECON',convoy:'CONVOY',night:'NIGHT RAID',boss:'GIANT HUNT'};
+const SC_ROLE={escort:'air',intercept:'air',duel:'air',defend:'air',sead:'strike',strike:'strike',recon:'air',convoy:'air',boss:'air',night:'strike'};
 const SC_DESC={escort:'Escort the bombers until the target complex is destroyed.',intercept:'Shoot down every bomber before they wreck the base.',
   sead:'Kill the SAM sites, then destroy the exposed HQ.',defend:'Beat back every strike wave and keep the base standing.',
-  duel:'One on one with an enemy ace. You have 3 lives.',strike:'Destroy the base buildings before the clock runs out.'};
-const SC_BONUS={escort:'Half the bombers survive',intercept:'Base above 90%',sead:'Destroy the radar station too',defend:'Base above 80%',duel:'Final kill with guns',strike:'Also destroy every AA gun'};
+  duel:'One on one with an enemy ace. You have 3 lives.',strike:'Destroy the base buildings before the clock runs out.',
+  recon:'Fly through each marked circle to take a photo, then return to your base. You have 3 lives.',convoy:'Protect the convoy from three raids until it arrives. At least half must survive.',
+  night:'Destroy the HQ and fuel depots. Enemy guns can only see you in a searchlight beam. You have 3 lives.',boss:'Shoot off the four turrets, then bring down the giant. You have 4 lives.'};
+const SC_BONUS={escort:'Half the bombers survive',intercept:'Base above 90%',sead:'Destroy the radar station too',defend:'Base above 80%',duel:'Final kill with guns',strike:'Also destroy every AA gun',recon:'Destroy nothing',convoy:'Nothing lost from the convoy',night:'Spotted for less than 8 s',boss:'Never shot down'};
 const scCamp=()=>save.camp||(save.camp={});
-const scEligible=(m,d)=>!!d&&!!save.owned[d.id]&&d.tier>=m.tier-1&&d.tier<=m.tier+1&&(SC_ROLE[m.type]!=='strike'||hasGround(d))&&!(m.type==='duel'&&forcedStrike(d));
+const scEligible=(m,d)=>!!d&&!!save.owned[d.id]&&d.tier>=m.tier-1&&d.tier<=m.tier+1&&(SC_ROLE[m.type]!=='strike'||hasGround(d))&&!((m.type==='duel'||m.type==='boss')&&forcedStrike(d));
 const scUp=lv=>({engine:lv,airframe:lv,controls:lv,guns:lv,ordnance:lv,cm:lv});
 function scKind(){return ui.mission?'campaign':SC_MODES[save.settings.mode]?save.settings.mode:null;}
 function scAdd(type,x,y,team,o){o=o||{};const T=GT[type],hp=Math.round(T.hp*(T.r>20?1+0.3*(G.tier-1):1)*(o.hpMul||1));
@@ -2575,8 +2732,9 @@ function scInit(){
   let def=PLANES[save.selected],load=getLoad(def.id),up=upFor(def.id);
   if(m&&!(ui.missionOwn&&scEligible(m,def))){def=PLANES[m.plane];up=scUp(2);load=autoLoad(def,SC_ROLE[m.type],false);}
   G.tier=m?m.tier:def.tier;G.samOn=G.tier>=3;
-  const biome=m?m.biome:kind==='carrier'?'coastal':null;
-  if(biome&&G.biome!==biome&&BIOMES[biome]){G.biome=biome;TERRAIN=makeTerrain((Math.random()*1e9)|0,BIOMES[biome]);}
+  const biome=m?m.biome:kind==='carrier'&&!BIOMES[G.biome].sea&&G.biome!=='isles'?'coastal':null;
+  const tod=m&&m.tod||G.tod;
+  if(biome&&BIOMES[biome]&&(G.biome!==biome||tod!==G.tod)){G.biome=biome;G.tod=tod;TERRAIN=makeTerrain((Math.random()*1e9)|0,BIOMES[biome]);if(tod==='night')bakeNight(TERRAIN);}
   scPlayer(def,load,up);
   if(m){s.title=m.name.toUpperCase();s.l1=SC_DESC[m.type];s.l2=`★ objectives done · ★★ also 1 of: fast finish, light damage, ${SC_BONUS[m.type].toLowerCase()} · ★★★ all three`;G.time=G.total=m.time;SCM[m.type](m);}
   else SCX[kind]();
@@ -2592,22 +2750,22 @@ const scAlive=L=>L.filter(q=>q.alive).length;
 function scWaveSpawn(list){const t=G.sc;t.spawned=(t.spawned||[]).concat(list);return list;}
 // ---- campaign mission types
 const SCM={
-  escort(m){const s=G.sc,T=m.tier;const tg=scBase(1,WORLD-1500,WORLD/2+rand(-700,700),true,{aa:3+T,radar:T>=3});
-    const bd=scPick(m.side,T,scBomber),bs=[];for(let i=0;i<(m.n||3);i++)bs.push(scBot(bd,0,'strike',{goals:tg,lv:3,x:700,y:WORLD/2-300+i*300,a:0,name:'Bomber '+(i+1)}));
+  escort(m){const s=G.sc,T=m.tier;const tg=scBase(1,WORLD-BX-500,WORLD/2+rand(-700,700),true,{aa:3+T,radar:T>=3});
+    const bd=scPick(m.side,T,scBomber),bs=[];for(let i=0;i<(m.n||3);i++)bs.push(scBot(bd,0,'strike',{goals:tg,lv:3,x:BX-300,y:WORLD/2-300+i*300,a:0,name:'Bomber '+(i+1)}));
     for(const b of bs){b.st.hp=Math.round(b.st.hp*1.6);b.hp=b.st.hp;} // mission bombers are hardened: the escort job should be winnable
     const foe=()=>{for(let i=0;i<1+Math.floor(T/3);i++)scBot(scPick(m.foe,T,scFighter),1,'air',{});};foe();s.w2=m.time*0.35;
     s.obj=[{text:'Destroy the target complex',done:()=>!scAlive(tg),prog:()=>`${tg.length-scAlive(tg)}/${tg.length}`},{text:'Keep the bombers alive',done:()=>false,prog:()=>`${scAlive(bs)}/${bs.length}`}];
     s.marks=()=>bs;s.bonus=()=>scAlive(bs)*2>=bs.length;
     s.upd=()=>{if(s.w2&&s.t>s.w2){s.w2=0;foe();msg('MORE BANDITS INBOUND','#ff8a80');}if(!scAlive(tg))scEnd(true);else if(!scAlive(bs))scEnd(false,'All bombers were shot down');};},
-  intercept(m){const s=G.sc,T=m.tier;const base=scBase(0,1000,WORLD/2,true,{aa:3,hpMul:3*(1+0.25*(T-1))});const bs=[];s.spawnAt=p=>{if(p.isPlayer&&!s.t){p.x=WORLD/2-600;p.y=WORLD/2;p.a=0;}}; // you start on CAP, halfway out
-    const wave=(n,y0)=>{const d=scPick(m.foe,T,scBomber);for(let i=0;i<n;i++)bs.push(scBot(d,1,'strike',{goals:base,x:WORLD-250,y:y0+i*260,a:Math.PI,name:'Bomber '+(bs.length+1)}));
-      for(let i=0;i<Math.floor(T/3);i++)scBot(scPick(m.foe,T,scFighter),1,'air',{x:WORLD-400,y:y0-300});};
+  intercept(m){const s=G.sc,T=m.tier;const base=scBase(0,BX,WORLD/2,true,{aa:3,hpMul:3*(1+0.25*(T-1))});const bs=[];s.spawnAt=p=>{if(p.isPlayer&&!s.t){p.x=WORLD/2-600;p.y=WORLD/2;p.a=0;}}; // you start on CAP, halfway out
+    const wave=(n,y0)=>{const d=scPick(m.foe,T,scBomber);for(let i=0;i<n;i++)bs.push(scBot(d,1,'strike',{goals:base,x:WORLD-BX+750,y:y0+i*260,a:Math.PI,name:'Bomber '+(bs.length+1)}));
+      for(let i=0;i<Math.floor(T/3);i++)scBot(scPick(m.foe,T,scFighter),1,'air',{x:WORLD-BX+600,y:y0-300});};
     const n=m.n||4;wave(Math.ceil(n/2),WORLD/2-1500);scBot(scPick(m.side,T,scFighter),0,'air',{lv:2,once:false,name:'Wingman',goals:bs,x:WORLD/2-700,y:WORLD/2+200,a:0});s.w2=35;s.total=n;
     s.obj=[{text:'Shoot down every bomber',done:()=>bs.length>=n&&!scAlive(bs),prog:()=>`${bs.length-scAlive(bs)}/${n}`},{text:'Keep the base above 50%',done:()=>false,prog:()=>Math.round(objFrac(0)*100)+'%'}];
     s.marks=()=>bs;s.bonus=()=>objFrac(0)>0.9;s.onTime=()=>false;
     s.upd=()=>{if(s.w2&&s.t>s.w2){s.w2=0;wave(n-Math.ceil(n/2),WORLD/2+900);msg('SECOND BOMBER GROUP ON RADAR','#ff8a80');}
       if(objFrac(0)<0.5)scEnd(false,'The bombers wrecked the base');else if(!s.w2&&!scAlive(bs))scEnd(true);};},
-  sead(m){const s=G.sc,T=m.tier;G.samOn=true;const cx=WORLD-1500,cy=WORLD/2+rand(-600,600);
+  sead(m){const s=G.sc,T=m.tier;G.samOn=true;const cx=WORLD-BX-500,cy=WORLD/2+rand(-600,600);
     const hq=scAdd('hq',cx,cy,1,{obj:true});hq.shielded=true;const rd=scAdd('radar',cx+150,cy-160,1,{});const sams=[];
     for(let i=0;i<(m.n||3);i++){const a=i/(m.n||3)*TAU+0.4;sams.push(scAdd('sam',cx+Math.cos(a)*700,cy+Math.sin(a)*700,1,{}));}
     for(let i=0;i<6;i++){const a=i/6*TAU;scAdd('aa',cx+Math.cos(a)*360,cy+Math.sin(a)*360,1,{});}
@@ -2617,10 +2775,10 @@ const SCM={
     s.obj=[{text:'Destroy the SAM sites',done:()=>!scAlive(sams),prog:()=>`${sams.length-scAlive(sams)}/${sams.length}`},{text:'Destroy the command HQ',done:()=>!hq.alive}];
     s.marks=()=>hq.shielded?sams:[hq];s.bonus=()=>!rd.alive;
     s.upd=()=>{if(s.w2&&s.t>s.w2){s.w2=0;foe();}if(hq.shielded&&!scAlive(sams)){hq.shielded=false;SFX.play('crit');msg('SAMS DOWN — THE HQ IS EXPOSED','#ffd36b');}if(!hq.alive)scEnd(true);};},
-  defend(m){const s=G.sc,T=m.tier;const base=scBase(0,1000,WORLD/2,true,{aa:4,radar:true,hpMul:2});const N=m.n||3,all=[];s.wv=0;s.next=6;
+  defend(m){const s=G.sc,T=m.tier;const base=scBase(0,BX,WORLD/2,true,{aa:4,radar:true,hpMul:2});const N=m.n||3,all=[];s.wv=0;s.next=6;
     scBot(scPick(m.side,T,scFighter),0,'air',{lv:2,once:false,name:'Wingman'});
-    const wave=()=>{s.wv++;const L=[],y0=WORLD/2+rand(-1500,1500);for(let i=0;i<Math.ceil((1+s.wv)*0.75);i++)L.push(scBot(scPick(m.foe,T,d=>hasGround(d)&&!d.heli),1,'strike',{goals:base,x:WORLD-300,y:y0+i*220,a:Math.PI}));
-      for(let i=0;i<Math.ceil(s.wv/2);i++)L.push(scBot(scPick(m.foe,T,scFighter),1,'air',{x:WORLD-350,y:y0-250}));all.push(...L);s.cur=L;msg(`STRIKE WAVE ${s.wv} OF ${N} INBOUND`,'#ff8a80');SFX.play('crit');};
+    const wave=()=>{s.wv++;const L=[],y0=WORLD/2+rand(-1500,1500);for(let i=0;i<Math.ceil((1+s.wv)*0.75);i++)L.push(scBot(scPick(m.foe,T,d=>hasGround(d)&&!d.heli),1,'strike',{goals:base,x:WORLD-BX+700,y:y0+i*220,a:Math.PI}));
+      for(let i=0;i<Math.ceil(s.wv/2);i++)L.push(scBot(scPick(m.foe,T,scFighter),1,'air',{x:WORLD-BX+650,y:y0-250}));all.push(...L);s.cur=L;msg(`STRIKE WAVE ${s.wv} OF ${N} INBOUND`,'#ff8a80');SFX.play('crit');};
     s.obj=[{text:`Defeat all ${N} strike waves`,done:()=>s.wv>=N&&!scAlive(all),prog:()=>`${s.wv}/${N}`},{text:'Keep the base above 30%',done:()=>false,prog:()=>Math.round(objFrac(0)*100)+'%'}];
     s.marks=()=>s.cur||[];s.bonus=()=>objFrac(0)>0.8;s.onTime=()=>objFrac(0)>=0.3;
     s.upd=dt=>{if(objFrac(0)<0.3)return scEnd(false,'The base was destroyed');if(s.wv<N&&(!s.cur||!scAlive(s.cur))){s.next-=dt;if(s.next<=0){wave();s.next=8;}}
@@ -2629,7 +2787,7 @@ const SCM={
     const ace=scBot(scPick(m.foe,T,scFighter),1,'air',{ace:true,name:m.ace,lv:3,x:WORLD/2+1000,y:WORLD/2,a:Math.PI});
     s.obj=[{text:`Shoot down ${ace.name} (${ace.def.name})`,done:()=>!ace.alive},{text:'Lives',done:()=>false,prog:()=>`${Math.max(0,3-player.deaths)}/3`}];
     s.marks=()=>[ace];s.bonus=()=>!!(player.kc.gun);s.upd=()=>{if(!ace.alive)scEnd(true);};},
-  strike(m){const s=G.sc,T=m.tier;const tg=scBase(1,WORLD-1000,WORLD/2,true,{aa:5,radar:true,sam:T>=3?2:0,hpMul:0.75*(1+0.1*(T-1))/(1+0.3*(T-1))}),aa=G.ground.filter(g=>g.type==='aa'&&g.team===1);
+  strike(m){const s=G.sc,T=m.tier;const tg=scBase(1,WORLD-BX,WORLD/2,true,{aa:5,radar:true,sam:T>=3?2:0,hpMul:0.75*(1+0.1*(T-1))/(1+0.3*(T-1))}),aa=G.ground.filter(g=>g.type==='aa'&&g.team===1);
     const cap=()=>{for(let i=0;i<1+Math.floor(T/3);i++)scBot(scPick(m.foe,T,scFighter),1,'air',{});};cap();s.w2=m.time*0.4; // a patrol, then one reinforcement flight
     s.upd0=()=>{if(s.w2&&s.t>s.w2){s.w2=0;cap();msg('ENEMY REINFORCEMENTS SCRAMBLING','#ff8a80');}};
     scBot(scPick(m.side,T,scFighter),0,'air',{lv:2,once:false,name:'Wingman'});
@@ -2639,13 +2797,13 @@ const SCM={
 // ---- standalone modes
 const SCX={
   survival(){const s=G.sc;G.time=1e9;G.total=300;s.title='SURVIVAL';s.l1='Endless waves of escalating enemies. Every 5th wave brings an ace.';s.l2='3 lives · land on your strip to repair and rearm between waves.';
-    s.lives=3;s.livesWin=()=>s.wave>5;scBase(0,1000,WORLD/2,false,{aa:3});s.next=4;s.cur=[];
+    s.lives=3;s.livesWin=()=>s.wave>5;scBase(0,BX,WORLD/2,false,{aa:3});s.next=4;s.cur=[];
     s.obj=[{text:'Survive',done:()=>false,prog:()=>`wave ${s.wave} · lives ${Math.max(0,3-player.deaths)} · score ${player.score}`}];s.marks=()=>s.cur;s.onTime=()=>s.wave>5;
     s.upd=dt=>{if(s.cur.length&&!scAlive(s.cur)){s.cur=[];s.next=6;G.planes=G.planes.filter(q=>q.alive||!q.noRespawn);msg(`WAVE ${s.wave} CLEARED — NEXT IN 6 S`,'#5bd38b');
         if(player.alive){player.hp=Math.min(player.st.hp,player.hp+player.st.hp*0.35);player.cm=player.st.cm;}}
       if(!s.cur.length){s.next-=dt;if(s.next<=0)scWave();}};},
   carrier(){const s=G.sc,S=save.settings,T=G.tier;G.time=G.total=S.minutes*60;s.title='CARRIER OPS';s.l1='Sink the enemy carrier and protect yours. Ships throw flak.';s.l2='Land on your carrier deck (slow down over it) to repair and rearm.';
-    const c0=scAdd('carrier',2000,WORLD-560,0,{obj:true,a:0}),c1=scAdd('carrier',WORLD-2000,560,1,{obj:true,a:Math.PI});c0.dir=1;c1.dir=-1;const esc=[];
+    const c0=scAdd('carrier',WORLD/2-1500,WORLD/2+2940,0,{obj:true,a:0}),c1=scAdd('carrier',WORLD/2+1500,WORLD/2-2940,1,{obj:true,a:Math.PI});c0.dir=1;c1.dir=-1;const esc=[];
     for(const c of [c0,c1])for(let i=0;i<2+(T>=3?1:0);i++){const off={x:[-380,380,0][i],y:(c===c0?-1:1)*[150,150,-200][i]};const g=scAdd('ship',c.x+off.x,c.y+off.y,c.team,{roam:40});g.esc=c;g.off=off;g.a=c.a;esc.push(g);}
     s.zone=[{c:c0,x:c0.x,y:c0.y,r:280},{c:c1,x:c1.x,y:c1.y,r:280}];
     s.spawnAt=p=>{const c=p.team===1?c1:c0;if(!c.alive)return;p.x=c.x+rand(-250,250);p.y=c.y+(p.team===1?300:-300);p.a=p.team===1?Math.PI/2:-Math.PI/2;};
@@ -2654,13 +2812,13 @@ const SCX={
       scBot(d,tm,str?'strike':'air',{once:false,goals:str?[foeC].concat(esc.filter(g=>g.team===foeC.team)):null});}
     s.obj=[{text:'Sink the enemy carrier',done:()=>!c1.alive,prog:()=>Math.round(c1.hp/c1.maxHp*100)+'%'},{text:'Protect our carrier',done:()=>false,prog:()=>Math.round(Math.max(0,c0.hp)/c0.maxHp*100)+'%'}];
     s.marks=()=>[c1];s.onTime=()=>c1.hp/c1.maxHp<Math.max(0,c0.hp)/c0.maxHp;
-    s.upd=dt=>{for(const c of [c0,c1]){if(!c.alive)continue;c.x+=c.dir*12*dt;if(c.x<1300||c.x>WORLD-1300)c.dir*=-1;c.a=c.dir>0?0:Math.PI;}
+    s.upd=dt=>{for(const c of [c0,c1]){if(!c.alive)continue;c.x+=c.dir*12*dt;if(Math.abs(c.x-WORLD/2)>2200&&(c.x>WORLD/2)===(c.dir>0))c.dir*=-1;c.a=c.dir>0?0:Math.PI;}
       for(const g of esc)if(g.alive&&g.esc.alive)g.home={x:g.esc.x+g.off.x,y:g.esc.y+g.off.y};
       if(!c1.alive)scEnd(true,'The enemy carrier is sunk');else if(!c0.alive)scEnd(false,'Our carrier was sunk');};},
   assault(){scAssault(true);},defend(){scAssault(false);},
 };
 function scAssault(attack){const s=G.sc,S=save.settings,T=G.tier,dT=attack?1:0,aT=1-dT;G.time=G.total=S.minutes*60;G.samOn=T>=3; // no SAMs against propeller eras
-  const L=scBase(dT,dT?WORLD-1000:1000,WORLD/2,true,{aa:T>=3?6:4,radar:true,sam:T>=3?2:0,aaRe:true,tanks:4});s.tickets=S.team*6;
+  const L=scBase(dT,dT?WORLD-BX:BX,WORLD/2,true,{aa:T>=3?6:4,radar:true,sam:T>=3?2:0,aaRe:true,tanks:4});s.tickets=S.team*6;
   s.title=attack?'BASE ASSAULT':'BASE DEFENSE';
   s.l1=attack?'Destroy the enemy HQ complex before the clock runs out.':'Hold the HQ complex until the clock runs out.';
   s.l2=`The attackers have ${s.tickets} reinforcements; drain them and the attack fails.`;
@@ -2676,6 +2834,111 @@ function scWave(){const s=G.sc,n=++s.wave,cnt=Math.min(9,1+Math.ceil(n*0.7)),lv=
   for(let i=0;i<cnt;i++){const b=scBot(pickBotPlane(clamp(G.tier+(n>=8&&Math.random()<0.3?1:0),1,7),scFighter),1,'air',{lv,D,ace:n%5===0&&i===0,x:ax+rand(-200,200),y:ay+i*120,a:Math.atan2(P.y-ay,P.x-ax)});
     b.ai.noRtb=true;s.cur.push(b);}
   msg(`WAVE ${n}${n%5===0?' — ACE INBOUND':''}`,'#ffb02e');SFX.play('crit');}
+// ---- v4.3 modes and mission types. All positions are measured from the map centre, so they work on any WORLD size.
+const ERA_RIDES=['sm1','p51','f86','mig21','f16a','su27','f22','ax70','ax90']; // Era Gauntlet loaners, Tier 0 to VIII
+// put the player in another aircraft mid-flight, keeping position, score and kills
+function scSwap(id){const o=player,ex=G.planes.indexOf(o)>=0&&o.alive;o.alive=false;G.planes=G.planes.filter(q=>q!==o&&!(q.isDrone&&q.leader===o));
+  const def=PLANES[id],p=scPlayer(def,autoLoad(def,'air',false),scUp(2));for(const k of ['kills','deaths','assists','gkills','score','pts','kc','kAA'])p[k]=o[k];
+  spawn(p);if(ex){p.x=o.x;p.y=o.y;p.a=p.in.desired=p.va=o.a;p.vx=Math.cos(p.a)*p.v;p.vy=Math.sin(p.a)*p.v;}
+  for(const q of G.planes)if(q.isDrone&&q.leader===p)spawn(q);
+  for(const L of [G.bullets,G.missiles,G.bombs])for(const b of L)if(b.owner===o)b.owner=p;G.missiles=G.missiles.filter(m=>m.target!==o);return p;}
+const scHome=(s,aa)=>{const C=WORLD/2,z={x:C-2500,y:C,r:420};s.zone=[z,{x:C+2500,y:C,r:420}];scBase(0,z.x,z.y,false,{aa:aa??2});return z;};
+// giant aircraft: four gun turrets soak up all damage; once they are gone the hull takes hits
+function partHit(t,amt,src){const L=t.parts.filter(q=>q.hp>0);if(!L.length)return amt;const ca=Math.cos(t.a),sa=Math.sin(t.a),f=src&&src.x!=null?src:t;let b=L[0],bd=1e18;
+  for(const q of L){const d=(t.x+q.fx*ca-q.fy*sa-f.x)**2+(t.y+q.fx*sa+q.fy*ca-f.y)**2;if(d<bd){bd=d;b=q;}}
+  b.hp-=amt;b.hit=G.t;if(b.hp<=0){fx(t.x+b.fx*ca-b.fy*sa,t.y+b.fx*sa+b.fy*ca,2,false);const k=src&&src.isDrone?src.leader:src,n=L.length-1;if(k&&k.pts){k.score+=80;k.pts.kill+=80;}
+    msg(n?`TURRET DESTROYED — ${n} LEFT`:'ALL TURRETS DOWN — SHOOT THE HULL','#ffd36b');SFX.play('crit');}
+  return 0;}
+function scBoss(T){const s=G.sc,C=WORLD/2,def=T<3?BOSS_P:BOSS_J,S=save.settings;s.lives=4;scHome(s);
+  const F=PLANE_LIST.filter(p=>p.tier===T&&scFighter(p)),H=F.reduce((a,p)=>a+p.hp,0)/F.length,k={easy:0.75,normal:1,hard:1.3}[G.diff]||1;
+  s.spawnAt=p=>{if(p.team===0){p.x=C-1500+rand(-80,80);p.y=C+(p.isPlayer?0:rand(-500,500));p.a=0;}};
+  const b=scBot(def,1,'air',{lv:0,name:def.name,x:C+500,y:C,a:Math.PI/2});b.ai=null;b.boss=true;b.st.hp=b.hp=Math.round(H*6*k);
+  b.parts=[[0.3,0],[-0.02,0.3],[-0.02,-0.3],[-0.36,0]].map(([x,y],i)=>({fx:x*def.shape.len,fy:y*def.shape.span,hp:H*1.8*k,max:H*1.8*k,cd:i*0.1}));s.boss=b;
+  for(let i=0;i<clamp(S.team-1,1,3);i++)scBot(pickBotPlane(T,scFighter),0,'air',{lv:1,once:false,goals:i?null:[b]});
+  const up=()=>b.parts.filter(q=>q.hp>0).length;
+  s.obj=[{text:'Destroy the four turrets',done:()=>!up(),prog:()=>`${4-up()}/4`},{text:'Bring down '+def.name,done:()=>!b.alive,prog:()=>Math.round(Math.max(0,b.hp)/b.st.hp*100)+'%'},{text:'Lives',done:()=>false,prog:()=>Math.max(0,4-player.deaths)+'/4'}];
+  s.marks=()=>[b];s.bonus=()=>player.deaths===0;s.ph=0;s.mcd=6;const esc=()=>{for(let i=0;i<2;i++)scBot(pickBotPlane(T,scFighter),1,'air',{x:b.x+rand(-200,200),y:b.y+rand(-200,200)});msg('ESCORT FIGHTERS LAUNCHED','#ff8a80');};
+  s.upd=dt=>{if(!b.alive){for(let i=0;i<9;i++)fx(b.x+rand(-120,120),b.y+rand(-120,120),2.4,false);G.shake=1;return scEnd(true,def.name+' is down');}
+    const an=Math.atan2(b.y-C,b.x-C),ca=Math.cos(b.a),sa=Math.sin(b.a);b.in.desired=an+Math.PI/2+clamp((Math.hypot(b.x-C,b.y-C)-800)/800,-1,1);b.in.throttle=0.6;b.mods={eng:0,ctl:0,fuel:0};
+    for(const q of b.parts){if(q.hp<=0)continue;q.cd-=dt;if(q.cd>0)continue;q.cd=0.24;const x=b.x+q.fx*ca-q.fy*sa,y=b.y+q.fx*sa+q.fy*ca;let t=null,bd=600*600;
+      for(const e of G.planes){if(!e.alive||e.team===1||e.inv>0)continue;const d=(e.x-x)**2+(e.y-y)**2;if(d<bd){bd=d;t=e;}}
+      if(!t)continue;const tt=Math.sqrt(bd)/900,a=Math.atan2(t.y+t.vy*tt-y,t.x+t.vx*tt-x)+rand(-0.09,0.09);G.bullets.push({x,y,vx:Math.cos(a)*900,vy:Math.sin(a)*900,life:0.66,dmg:4+T*1.6,owner:b,team:1,gm:1,aa:true,wn:TGW});if(Math.random()<0.2)sfxAt('flak',x,y);}
+    if(s.ph===0&&!up()){s.ph=1;esc();}if(s.ph===1&&b.hp<b.st.hp*0.5){s.ph=2;esc();}
+    if(T>=3&&s.ph&&(s.mcd-=dt)<=0){s.mcd=8;const L=G.planes.filter(e=>e.alive&&e.team===0&&!e.isDrone&&e.inv<=0);if(L.length){const t=pick(L),a=Math.atan2(t.y-b.y,t.x-b.x);
+      G.missiles.push({x:b.x,y:b.y,a,v:150,base:0,wd:SAMW,owner:b,team:1,t:0,life:SAMW.life,target:t,seek:true,lost:false,dmg:SAMW.dmg,turn:SAMW.turn,trail:0});sfxAt('launch',b.x,b.y);if(t.isPlayer){SFX.play('rwr');msg('MISSILE FROM THE GIANT','#ff5b4f');}}}};}
+Object.assign(SCX,{
+  zones(){const s=G.sc,S=save.settings,C=WORLD/2,T=G.tier;G.time=G.total=S.minutes*60;s.title='ZONE CONTROL';s.l1='Fly into a circle and stay inside to capture it. Circles you hold score points.';s.l2='First team to 100 wins. More pilots in a circle capture it faster.';
+    scHome(s);scBase(1,C+2500,C,false,{aa:2});s.pts=[0,0];s.zs=['A','B','C'].map((n,i)=>({n,x:C,y:C+(i-1)*1500,r:430,c:0,own:-1}));
+    s.spawnAt=p=>{const L=p.team===0;p.x=C+(L?-1:1)*rand(1700,2000);p.y=C+rand(-1300,1300);p.a=L?0:Math.PI;};
+    for(let i=0;i<S.team*2-1;i++)scBot(pickBotPlane(T,scFighter),i<S.team-1?0:1,'air',{once:false}).zt=0;
+    s.nav=p=>{if(p.zt==null)return null;const t=p.ai.target;if(!p.nz||G.t>p.zt){p.zt=G.t+rand(4,7);const L=s.zs.filter(z=>z.own!==p.team||z.hot);p.nz=(L.length?L:s.zs).map(z=>[Math.sqrt(d2(z,p))+rand(0,1300),z]).sort((a,b)=>a[0]-b[0])[0][1];}
+      const d=Math.sqrt(d2(p.nz,p));if(t&&t.alive&&!t.isGround&&d2(t,p)<(d<500?700*700:380*380))return null;return d<p.nz.r*0.6?p.a+0.8:Math.atan2(p.nz.y-p.y,p.nz.x-p.x);};
+    s.obj=[{text:'Score',done:()=>s.pts[0]>=100,prog:()=>`us ${Math.floor(s.pts[0])} · them ${Math.floor(s.pts[1])} (first to 100)`},{text:'Circles held',done:()=>false,prog:()=>s.zs.map(z=>z.n+(z.own===0?' ours':z.own===1?' theirs':' free')).join(' · ')}];
+    s.marks=()=>[];s.onTime=()=>s.pts[0]>s.pts[1];
+    s.upd=dt=>{for(const z of s.zs){const n=[0,0];for(const q of G.planes)if(q.alive&&!q.isDrone&&d2(q,z)<z.r*z.r)n[q.team]++;z.hot=n[0]&&n[1];const o=z.own;z.c=clamp(z.c+clamp(n[0]-n[1],-3,3)*0.2*dt,-1,1);
+        if(z.c>=1)z.own=0;else if(z.c<=-1)z.own=1;else if(o>=0&&z.c*(o?-1:1)<=0)z.own=-1;
+        if(z.own!==o&&z.own>=0){const me=z.own===0&&player.alive&&d2(player,z)<z.r*z.r;if(me){player.score+=60;player.pts.assist+=60;}msg((z.own?'ENEMY TOOK CIRCLE ':me?'+60  YOU CAPTURED CIRCLE ':'WE TOOK CIRCLE ')+z.n,z.own?'#ff8a80':'#5bd38b');SFX.play(z.own?'crit':'kill');}
+        if(z.own>=0)s.pts[z.own]+=0.3*dt;}
+      if(s.pts[0]>=100||s.pts[1]>=100)scEnd(s.pts[0]>s.pts[1],`Circles ${Math.floor(s.pts[0])} – ${Math.floor(s.pts[1])}`);};},
+  gauntlet(){const s=G.sc,C=WORLD/2;G.time=G.total=480;G.samOn=false;s.title='ERA GAUNTLET';s.l1='Every kill moves you into the next era\'s fighter, from 1940 to 2050.';s.l2='Nine kills to win. Being shot down only costs you time.';
+    s.rung=0;s.k0=0;s.gap=0;G.tier=0;s.zone=[0,1].map(()=>({x:C,y:C,r:300}));s.foes=[];s.spawnAt=p=>{if(p.isPlayer){p.x=C-600;p.y=C+rand(-300,300);p.a=0;}};scSwap(ERA_RIDES[0]);
+    const foe=()=>{const a=player.a+rand(-0.9,0.9),x=clamp(player.x+Math.cos(a)*1250,300,WORLD-300),y=clamp(player.y+Math.sin(a)*1250,300,WORLD-300),F=PLANE_LIST.filter(p=>p.tier===s.rung&&scFighter(p)&&p.branch!==7);
+      const b=scBot(pick(F),1,'air',{lv:s.rung<4?0:1,D:s.rung<4&&G.diff!=='hard'?DIFF.easy:G.D,x,y,a:Math.atan2(player.y-y,player.x-x)});b.ai.noRtb=true;s.foes.push(b);};
+    s.obj=[{text:`Era`,done:()=>false,prog:()=>`${s.rung+1} of 9 · ${ERAS[s.rung]} · ${player.def.name}`}];s.marks=()=>s.foes;s.onTime=()=>false;
+    s.upd=dt=>{const p=player;if(s.gap>0){s.gap-=dt;if(s.gap<=0){if(!p.alive){s.gap=0.1;return;}s.rung++;G.tier=s.rung;for(const q of s.foes)q.alive=false;G.planes=G.planes.filter(q=>!s.foes.includes(q));G.missiles=G.missiles.filter(m=>m.team===0);s.foes=[];
+          scSwap(ERA_RIDES[s.rung]);s.k0=player.kills;SFX.play('buy');msg(`ERA ${s.rung+1} OF 9 — ${player.def.name.toUpperCase()}`,'#ffd36b');}return;}
+      if(p.kills>s.k0){if(s.rung>=8){s.done=true;return scEnd(true,'All nine eras cleared');}s.gap=0.8;return;}
+      s.foes=s.foes.filter(q=>q.alive);if(s.foes.length<(s.rung<3?1:G.diff==='hard'?3:2)&&p.alive)foe();};},
+  last(){const s=G.sc,C=WORLD/2,n=clamp(save.settings.team*2,6,12);G.time=G.total=240;s.title='LAST ONE STANDING';s.l1='One life each. Be the last pilot flying.';s.l2='Stay inside the shrinking ring. The pad in the middle repairs and rearms.';
+    s.ring={x:C,y:C,r:2500};s.zone=[0,1].map(()=>({x:C,y:C,r:230}));s.lives=1;player.team=100;player.slot0=0;for(const q of G.planes)q.team=100; // your drones stay on your side
+    s.spawnAt=p=>{const a=(p.slot0||0)/n*TAU;p.x=C+Math.cos(a)*2000;p.y=C+Math.sin(a)*2000;p.a=a+Math.PI;};
+    for(let i=1;i<n;i++){const b=scBot(pickBotPlane(G.tier,scFighter),100+i,'air',{x:C+Math.cos(i/n*TAU)*2000,y:C+Math.sin(i/n*TAU)*2000,a:i/n*TAU+Math.PI});b.ai.noRtb=true;}
+    const left=()=>pilots().filter(q=>q.alive).length;s.n=n;s.nav=p=>d2(p,s.ring)>(s.ring.r*0.88)**2?Math.atan2(C-p.y,C-p.x):null;
+    s.obj=[{text:'Pilots left',done:()=>false,prog:()=>`${left()} of ${n}`},{text:'Stay inside the ring',done:()=>false,prog:()=>d2(player,s.ring)>s.ring.r**2?'YOU ARE OUTSIDE':'ok'}];s.marks=()=>[];s.onTime=()=>left()===1&&player.alive;
+    for(const q of G.planes){q.st.hp=Math.round(q.st.hp*(q.isPlayer?2.4:2));q.hp=q.st.hp;} // one life only, so airframes are tougher here
+    s.upd=dt=>{if(!s.go){s.go=true;for(const q of G.planes)q.inv=8;msg('8 SECONDS OF COVER — PICK YOUR FIGHT','#9fd0ff');}s.ring.r=s.t<15?2500:s.t<150?2500-(s.t-15)*15:Math.max(0,475-(s.t-150)*8);for(const q of G.planes){if(q.alive&&!q.isDrone&&d2(q,s.ring)>s.ring.r**2)damage(q,q.st.hp*(s.ring.r>0?0.07:0.15)*dt,null);if(!q.alive&&q.outT==null)q.outT=G.t;}
+      if(!player.alive)scEnd(false);else if(left()<=1)scEnd(true);};},
+  boss(){const s=G.sc;G.time=G.total=300;s.title='GIANT HUNT';s.l1='Bring down a giant gunship: shoot off its four turrets, then attack the hull.';s.l2='4 lives. Turret fire is short-ranged: attack, then break away.';scBoss(G.tier);},
+});
+Object.assign(SCM,{
+  boss(m){scBoss(m.tier);},
+  recon(m){const s=G.sc,T=m.tier,C=WORLD/2,home=scHome(s,3),n=m.n||3;G.samOn=false;s.spawnAt=p=>{if(p.team===0){p.x=home.x+200;p.y=C+rand(-200,200);p.a=0;}};
+    const kinds=['radar','depot','hangar','hq'];s.sites=[];for(let i=0;i<n;i++){let x=C+(i%2?1700:500)+rand(-200,200),y=C+(i-(n-1)/2)*1150;for(let k=0;k<60&&!landAt(x,y);k++){x=C+rand(200,2300);y=C+(i-(n-1)/2)*1150+rand(-450,450);} // island maps: keep the site on dry land
+scAdd(kinds[i%4],x,y,1,{});if(T>1||i===1){const q=landPt(x+(i%2?330:-330),y+rand(-120,120),40);scAdd('aa',q.x,q.y,1,{});}s.sites.push({x,y,r:260,p:0,alive:true,team:1,isGround:true});}
+    const foe=k=>{for(let i=0;i<k;i++)scBot(scPick(m.foe,T,scFighter),1,'air',{lv:T<2?0:1,D:T<2?DIFF.easy:G.D,x:C+2400,y:C+rand(-1200,1200),a:Math.PI});};foe(1);
+    const got=()=>s.sites.filter(q=>q.p>=1).length;s.obj=[{text:'Photograph the marked sites (fly through the circles)',done:()=>got()===n,prog:()=>`${got()}/${n}`},{text:'Bring the film home',done:()=>false}];
+    s.marks=()=>got()<n?s.sites.filter(q=>q.p<1):[{x:home.x,y:home.y,alive:true,team:0,isGround:true}];s.bonus=()=>player.kills+player.gkills===0;s.onTime=()=>false;s.lives=3;
+    s.upd=dt=>{if(!player.alive)return;for(const q of s.sites)if(q.p<1&&d2(player,q)<q.r*q.r){q.p+=dt/1.1;if(q.p>=1){SFX.play('buy');G.flash=0.35;player.score+=80;player.pts.assist+=80;msg(got()<n?'PHOTO TAKEN':'ALL PHOTOS TAKEN — FLY HOME','#5bd38b');if(got()===n)foe(1+Math.floor(T/4));}}
+      if(got()===n&&d2(player,home)<home.r*home.r)scEnd(true,'The photos made it home');};},
+  convoy(m){const s=G.sc,T=m.tier,C=WORLD/2,n=m.n||4,sea=m.biome==='coastal',x0=C-1900,len=3000,spd=len/(m.time*0.82),y0=sea?Math.min(WORLD-500,C+2850):C+rand(-500,500),V=[];scHome(s);
+    for(let i=0;i<n;i++){const g=scAdd(sea?'ship':'truck',x0-i*(sea?190:120),y0+(i%2?60:-60),0,{obj:true,a:0,name:sea?'Freighter':'Supply truck',hpMul:(sea?1:12)*(1+T*0.12)});g.drv=true;V.push(g);}
+    s.spawnAt=p=>{if(p.team===0){p.x=x0+rand(0,300);p.y=y0-400+rand(-150,150);p.a=0;}};scBot(scPick(m.side,T,scFighter),0,'air',{lv:2,once:false,name:'Wingman'});
+    const all=[],N=3;s.wv=0;const wave=()=>{s.wv++;const top=sea||s.wv%2,x=V[0].x+rand(500,1100),y=clamp(y0+(top?-2000:2000),250,WORLD-250);for(let i=0;i<Math.min(T>4?3:2,s.wv+(T>4?1:0));i++)all.push(scBot(scPick(m.foe,T,d=>hasGround(d)&&!d.heli&&scFighter(d)),1,'strike',{goals:V,x:x+i*170,y,a:top?Math.PI/2:-Math.PI/2}));
+      if(s.wv>1)all.push(scBot(scPick(m.foe,T,scFighter),1,'air',{x:x-250,y}));msg(`RAID ${s.wv} OF ${N} ON THE CONVOY`,'#ff8a80');SFX.play('crit');};
+    const need=Math.ceil(n/2);s.end={x:x0+len,y:y0};s.obj=[{text:'Convoy progress',done:()=>false,prog:()=>Math.round(clamp((s.lead-x0)/len,0,1)*100)+'%'},{text:`Keep at least ${need} ${sea?'ships':'trucks'} alive`,done:()=>false,prog:()=>`${scAlive(V)}/${n}`}];s.lead=x0;
+    s.marks=()=>V;s.bonus=()=>scAlive(V)===n;s.onTime=()=>scAlive(V)>=need;
+    s.upd=dt=>{s.lead+=spd*dt;for(const g of V)if(g.alive){g.x+=spd*dt;g.vx=spd;g.home.x=g.x;}if(s.wv<N&&s.t>6+s.wv*m.time*0.25)wave();if(scAlive(V)<need)scEnd(false,'Too many were lost');else if(s.lead>=x0+len)scEnd(true,'The convoy got through');};},
+  night(m){const s=G.sc,T=m.tier,C=WORLD/2,home=scHome(s);G.samOn=false;s.spot=0;s.spawnAt=p=>{if(p.team===0){p.x=C-1200;p.y=C+rand(-300,300);p.a=0;}};
+    const x=C+1500,y=C,hm={obj:true,hpMul:T?0.5:0.3},tg=[scAdd('hq',x,y,1,hm),scAdd('depot',x+120,y-330,1,hm),scAdd('depot',x+120,y+330,1,hm)];
+    scBot(scPick(m.side,T,scFighter),0,'air',{lv:2,once:false,name:'Wingman'});
+    s.lights=[];for(let i=0;i<4;i++){const a=i/4*TAU+0.8,g=scAdd('aa',x+Math.cos(a)*560,y+Math.sin(a)*600,1,{name:'Searchlight battery'});s.lights.push({g,a:rand(0,TAU),w:(i%2?1:-1)*0.45});}
+    for(let i=0;i<2;i++)scAdd('aa',x+(i?330:-330),y,1,{});
+    s.obj=[{text:'Destroy the HQ and both fuel depots',done:()=>!scAlive(tg),prog:()=>`${tg.length-scAlive(tg)}/${tg.length}`},{text:'Stay out of the searchlights',done:()=>false,prog:()=>player.lit>G.t?'SPOTTED':'hidden'}];s.marks=()=>tg;s.bonus=()=>s.spot<8;s.lives=3;s.onTime=()=>false;
+    s.upd=dt=>{for(const L of s.lights){if(!L.g.alive)continue;L.a+=L.w*dt;for(const q of G.planes)if(q.alive&&q.team===0&&d2(q,L.g)<950*950&&Math.abs(angDiff(L.a,Math.atan2(q.y-L.g.y,q.x-L.g.x)))<0.17){if(q.isPlayer&&!(q.lit>G.t)){msg('SPOTTED — GET OUT OF THE LIGHT','#ffd36b');SFX.play('rwr');}q.lit=G.t+1.6;}}
+      if(player.lit>G.t)s.spot+=dt;if(s.spot>6&&!s.scr){s.scr=true;scBot(scPick(m.foe,T,scFighter),1,'air',{lv:0,D:DIFF.easy,x:C+2500,y:C+rand(-400,400),a:Math.PI});msg('NIGHT FIGHTER SCRAMBLING','#ff8a80');}
+      if(!scAlive(tg))scEnd(true);};},
+});
+// world-space markers for the modes above (drawn under the aircraft)
+function scWorld(){const s=G.sc;if(!s)return;const ring=(x,y,r,col,w,fill)=>{ctx.beginPath();ctx.arc(x,y,Math.max(0,r),0,TAU);if(fill){ctx.fillStyle=fill;ctx.fill();}ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();};ctx.save();
+  for(const z of s.zs||[]){const c=z.own===0?'92,182,255':z.own===1?'255,91,79':'230,230,230';ring(z.x,z.y,z.r,`rgba(${c},0.75)`,5,`rgba(${c},0.07)`);ctx.strokeStyle=z.c>0?'#5cb6ff':'#ff5b4f';ctx.lineWidth=12;ctx.beginPath();ctx.arc(z.x,z.y,z.r-12,-Math.PI/2,-Math.PI/2+TAU*Math.abs(z.c));ctx.stroke();txt(z.n,z.x,z.y+28,84,`rgba(${c},0.75)`,'center',700);}
+  if(s.ring){const r=s.ring.r,R=WORLD*1.5;ctx.fillStyle='rgba(200,60,30,0.2)';ctx.beginPath();ctx.rect(WORLD/2-R,WORLD/2-R,R*2,R*2);ctx.arc(s.ring.x,s.ring.y,r,0,TAU,true);ctx.fill();ring(s.ring.x,s.ring.y,r,'rgba(255,120,60,0.9)',7);}
+  for(const q of s.sites||[]){const d=q.p>=1;ring(q.x,q.y,q.r,d?'rgba(91,211,139,0.6)':'rgba(255,208,138,0.9)',4,d?null:'rgba(255,208,138,0.07)');if(!d&&q.p>0){ctx.strokeStyle='#fff';ctx.lineWidth=9;ctx.beginPath();ctx.arc(q.x,q.y,q.r-10,-Math.PI/2,-Math.PI/2+TAU*q.p);ctx.stroke();}}
+  for(const L of s.lights||[])if(L.g.alive){const g=ctx.createRadialGradient(L.g.x,L.g.y,10,L.g.x,L.g.y,950);g.addColorStop(0,'rgba(255,250,210,0.5)');g.addColorStop(1,'rgba(255,250,210,0.04)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(L.g.x,L.g.y);ctx.arc(L.g.x,L.g.y,950,L.a-0.17,L.a+0.17);ctx.closePath();ctx.fill();}
+  if(s.end)ring(s.end.x,s.end.y,130,'rgba(91,211,139,0.8)',5,'rgba(91,211,139,0.08)');
+  ctx.restore();}
+function scBossMarks(){const b=G.sc&&G.sc.boss;if(!b||!b.alive)return;const ca=Math.cos(b.a),sa=Math.sin(b.a);for(const q of b.parts){const x=b.x+q.fx*ca-q.fy*sa,y=b.y+q.fx*sa+q.fy*ca;
+  if(q.hp<=0){ctx.fillStyle='rgba(20,15,12,0.75)';ctx.beginPath();ctx.arc(x,y,9,0,TAU);ctx.fill();if(Math.random()<0.15)addPart('smoke',x,y,rand(-10,10),rand(-10,10),1,7,[70,65,60]);continue;}
+  ctx.fillStyle=G.t-(q.hit??-9)<0.1?'#fff':'#39414a';ctx.beginPath();ctx.arc(x,y,9,0,TAU);ctx.fill();ctx.strokeStyle='#ff5b4f';ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,15,-Math.PI/2,-Math.PI/2+TAU*Math.max(0,q.hp/q.max));ctx.stroke();}}
 // ---- rating, rewards, texts
 function scStars(win){const s=G.sc,m=s.m;if(!win||!m)return 0;
   s.crit=[G.total-G.time<=m.time*0.6,player.deaths===0&&s.dmg<player.st.hp*1.2,!!(s.bonus&&s.bonus())];return 1+Math.floor(s.crit.filter(Boolean).length*2/3);}
@@ -2688,19 +2951,26 @@ function scRewards(win,ex){const s=G.sc;
     if(w){ex.rp+=90*w*w;ex.cr+=120*w*w;ex.lines.push([`Survival: ${w} waves cleared`,90*w*w,120*w*w]);}
     const B=save.survival||(save.survival={best:0,score:0});if(w>B.best){B.best=w;s.newBest=true;}B.score=Math.max(B.score,player.score);
     if(save.rec){const r=save.rec.survival||(save.rec.survival={score:0,kills:0,streak:0,fast:0});r.wave=Math.max(r.wave||0,w);} // Vega's records: score/kills by mode, plus best wave
-  }}
+  }
+  else if(s.kind==='gauntlet'){const n=s.rung+(s.done?1:0);s.cleared=n;if(n){ex.rp+=150*n;ex.cr+=200*n;ex.lines.push([`Gauntlet: ${n} eras cleared`,150*n,200*n]);}if(win){ex.rp+=800;ex.cr+=1100;ex.lines.push(['All nine eras',800,1100]);}
+    const r=save.rec.gauntlet||(save.rec.gauntlet={score:0,kills:0,streak:0,fast:0});r.rung=Math.max(r.rung||0,n);}
+  else if(s.kind==='boss'){const n=s.boss.parts.filter(q=>q.hp<=0).length,r=n*80+(win?600+150*G.tier:0),c=n*110+(win?800+200*G.tier:0);if(r){ex.rp+=r;ex.cr+=c;ex.lines.push([win?'Giant destroyed':`${n} turrets destroyed`,r,c]);}}
+  else if(s.kind==='last'){const pl=pilots().sort(rankSort).indexOf(player),k=s.n-1-pl;s.place=pl+1;if(k>0){ex.rp+=60*k;ex.cr+=80*k;ex.lines.push([`Outlasted ${k} pilots`,60*k,80*k]);}}}
 function scSub(win){const s=G.sc;
   if(s.kind==='campaign'){if(!win)return `${s.m.name}: mission failed${s.why?' — '+s.why:''}`;const st=s.stars||1,c=s.crit||[];
     return `${s.m.name}: ${'★'.repeat(st)}${'☆'.repeat(3-st)} · fast finish ${c[0]?'✔':'✘'} · light damage ${c[1]?'✔':'✘'} · ${SC_BONUS[s.m.type].toLowerCase()} ${c[2]?'✔':'✘'}`;}
   if(s.kind==='survival')return `Reached wave ${s.wave} · ${s.cleared||0} cleared · score ${player.score}${s.newBest?' · NEW BEST':''}`;
+  if(s.kind==='gauntlet')return s.done?`All nine eras cleared in ${mmss(G.t)}`:`Reached era ${s.rung+1} of 9 (${ERAS[s.rung]})`;
+  if(s.kind==='last')return `You outlasted ${Math.max(0,s.n-(s.place||s.n))} of ${s.n-1} rivals · ${player.kills} kills`;
   return s.why||'';}
 function scBanner(){const s=G.sc;return [s.title,s.l1,s.l2];}
 function scTopBar(){const s=G.sc,w=Math.min(470,CW-40),h=32+s.obj.length*15,x=CW/2-w/2;panel(x,8,w,h);
   const tl=G.time>1e5?'':`  ·  ${Math.floor(G.time/60)}:${String(Math.floor(G.time%60)).padStart(2,'0')}`;
   txt(s.title+tl,CW/2,26,13,'#ffd08a','center',700);
   s.obj.forEach((o,i)=>{const d=o.done();txt((d?'✔ ':'• ')+o.text+(o.prog?': '+o.prog():''),x+14,43+i*15,11,d?'#5bd38b':'rgba(255,255,255,0.85)','left',500);});
+  if(G.flash>0){ctx.fillStyle=`rgba(255,255,255,${G.flash})`;ctx.fillRect(0,0,CW,CH);G.flash-=0.02;} // recon camera
   for(const q of (s.marks&&s.marks())||[]){if(!q.alive)continue;const sp=w2s(q.x,q.y),fr=q.team===player.team;
-    if(!edgeArrow(sp,fr?'#5cb6ff':'#ff5b4f',fr?'ESCORT':'',false)&&!q.isGround){ctx.strokeStyle=fr?'#5cb6ff':'#ff5b4f';ctx.lineWidth=1.5;ctx.strokeRect(sp.x-18,sp.y-18,36,36);}}}
+    if(!edgeArrow(sp,fr?'#5cb6ff':'#ff5b4f',fr?(s.sites?'HOME':'ESCORT'):'',false)&&!q.isGround){ctx.strokeStyle=fr?'#5cb6ff':'#ff5b4f';ctx.lineWidth=1.5;ctx.strokeRect(sp.x-18,sp.y-18,36,36);}}}
 // results: a "Next mission" button after a won campaign mission
 function scResultsHook(){const s=G&&G.sc;if(!s||s.kind!=='campaign'||!G.paid||!G.paid.win)return;const nx=scNext(s.m);if(!nx)return;
   const row=document.querySelector('#res-box .row:last-child');if(!row)return;const b=document.createElement('button');b.className='btn primary';b.textContent='Next mission ▶';
@@ -2713,7 +2983,7 @@ const CAMPAIGNS=[
     {id:'us3',name:'Iron Hand',type:'sead',tier:4,plane:'a7',foe:['USSR'],biome:'green',time:210,n:3,brief:'A SAM belt guards the enemy command post. Take the launchers down first; the HQ only opens up once its umbrella is gone.'},
     {id:'us4',name:'Hold the Line',type:'defend',tier:4,plane:'f16a',foe:['USSR'],biome:'desert',time:210,n:3,brief:'Our desert base is the only thing between the armour and the coast. Three strike waves are coming. Keep the runway alive.'},
     {id:'us5',name:'Lone Eagle',type:'duel',tier:5,plane:'f15c',foe:['USSR'],biome:'snow',time:180,ace:'Snowfox',brief:'The pilot they call Snowfox has seven of ours. He challenged the squadron on an open channel. You answered.'},
-    {id:'us6',name:'Silent Hammer',type:'strike',tier:6,plane:'f35',foe:['Russia','China'],biome:'desert',time:200,brief:'First night of the campaign. Their airbase must be out of action before dawn. Get in, hit everything, get out.'}]},
+    {id:'us6',name:'Silent Hammer',type:'strike',tier:6,plane:'f35',foe:['Russia','China'],biome:'desert',time:280,brief:'First night of the campaign. Their airbase must be out of action before dawn. Get in, hit everything, get out.'}]},
   {id:'ussr',name:'Red Banner',side:['USSR','Russia'],blurb:'Forty years of the northern front, from the first swept-wing jets to stealth.',ms:[
     {id:'su1',name:'Frontier Watch',type:'intercept',tier:2,plane:'mig15',foe:['USA','UK'],biome:'snow',time:180,n:4,brief:'1952. Foreign strike jets have crossed the frontier heading for our airfield. Scramble and stop them.'},
     {id:'su2',name:'Iron Shield',type:'defend',tier:3,plane:'mig21',foe:['USA'],biome:'green',time:210,n:3,brief:'Our forward base is under daily attack. Three raids are expected this afternoon. The base must stay operational.'},
@@ -2723,7 +2993,7 @@ const CAMPAIGNS=[
     {id:'su6',name:'First Light',type:'strike',tier:6,plane:'su57',foe:['USA'],biome:'snow',time:200,brief:'A new stealth fighter, a first real mission. Destroy the enemy airbase before their fighters can recover.'}]},
   {id:'uk',name:'Channel Guard',side:['UK','Europe','France','Italy','Sweden','Germany'],blurb:'Holding the western line, from early jets to loyal-wingman drones.',ms:[
     {id:'uk1',name:'Coastal Dawn',type:'defend',tier:2,plane:'hunter',foe:['USSR'],biome:'coastal',time:200,n:3,brief:'A coastal radar base is the first target of any attack from the east. The raids start at dawn.'},
-    {id:'uk2',name:'Low and Fast',type:'strike',tier:3,plane:'bucc',foe:['USSR'],biome:'green',time:200,brief:'Fly under their radar and wreck the enemy forward airbase before it can launch.'},
+    {id:'uk2',name:'Low and Fast',type:'strike',tier:3,plane:'bucc',foe:['USSR'],biome:'green',time:280,brief:'Fly under their radar and wreck the enemy forward airbase before it can launch.'},
     {id:'uk3',name:'Harbour Patrol',type:'intercept',tier:4,plane:'seaharrier',foe:['USSR'],biome:'coastal',time:180,n:4,brief:'Bombers are heading for the harbour airfield. Few jets, many targets. Make every missile count.'},
     {id:'uk4',name:'The Gauntlet',type:'sead',tier:4,plane:'tornado',foe:['USSR'],biome:'green',time:210,n:3,brief:'Their SAM sites are holding up the whole offensive. Kill them, then the HQ that directs them.'},
     {id:'uk5',name:'Frozen Lakes',type:'duel',tier:6,plane:'typhoon',foe:['Russia'],biome:'snow',time:180,ace:'Iron Lotus',brief:'Iron Lotus flies alone, at dusk, and never misses. Tonight you meet her over the frozen lakes.'},
@@ -2733,16 +3003,39 @@ const CAMPAIGNS=[
     {id:'pa2',name:'Scramble!',type:'defend',tier:1,plane:'p47',foe:['Japan'],biome:'coastal',time:200,n:3,brief:'Radar shows raids inbound on the island strip. Get airborne and keep them off the runway.'},
     {id:'pa3',name:'Island Hop',type:'escort',tier:1,plane:'p51',foe:['Japan'],biome:'coastal',time:210,n:3,brief:'Medium bombers are going after the fuel depot on the next island. Long flight, many fighters. Stay close.'},
     {id:'pa4',name:'Divine Wind',type:'intercept',tier:1,plane:'f4u',foe:['Japan'],biome:'coastal',time:180,n:3,brief:'A strike group is diving on our airfield. Every one that gets through costs us. Stop them all.'},
-    {id:'pa5',name:'Atoll Strike',type:'strike',tier:1,plane:'f4u',foe:['Japan'],biome:'coastal',time:200,brief:'Final push. Rockets and bombs on their island airbase before reinforcements arrive.'}]},
+    {id:'pa5',name:'Atoll Strike',type:'strike',tier:1,plane:'f4u',foe:['Japan'],biome:'coastal',time:280,brief:'Final push. Rockets and bombs on their island airbase before reinforcements arrive.'}]},
 ];
-for(const C of CAMPAIGNS)for(const m of C.ms){m.side=C.side;m.camp=C.id;}
+CAMPAIGNS.push(
+  {id:'early',name:'Canvas and Wire',side:['UK'],blurb:'Tier 0, 1917 to 1940: open cockpits, machine guns and nerve.',ms:[
+    {id:'ea1',name:'Eyes over the Lines',type:'recon',tier:0,plane:'sf1',foe:['Germany'],biome:'green',time:200,n:3,brief:'Spring 1917. Headquarters needs pictures of three positions behind the lines. Fly over them, take the photos and come home.'},
+    {id:'ea2',name:'The Red Kite',type:'duel',tier:0,plane:'sf1',foe:['Germany'],biome:'green',time:180,ace:'Red Kite',brief:'A pilot in a bright red machine has been waiting above the clouds every morning. Today you are looking for him.'},
+    {id:'ea3',name:'Wagons West',type:'convoy',tier:0,plane:'cr42',foe:['Germany'],biome:'desert',time:170,n:5,brief:'A supply column is crossing open desert with no cover at all. You are the cover.'},
+    {id:'ea4',name:'September Dawn',type:'defend',tier:0,plane:'pz11',side:['Poland'],foe:['Germany'],biome:'green',time:200,n:3,brief:'1939. The first raids come out of the morning mist. Your fighter is slower than theirs, but it turns tighter.'},
+    {id:'ea5',name:'The Few',type:'intercept',tier:0,plane:'sm1',foe:['Germany'],biome:'coastal',time:180,n:4,brief:'Summer 1940. Two bomber groups are crossing the coast toward your airfield. Go for the bombers, not their escort.'},
+    {id:'ea6',name:'Lights Out',type:'night',tier:0,plane:'pz37',side:['Poland','UK'],foe:['Germany'],biome:'green',tod:'night',time:220,brief:'A night raid on a fuel depot. The guns are blind until a searchlight finds you, so fly between the beams.'}]},
+  {id:'world',name:'Joint Wings',side:['UK'],blurb:'A multinational exercise: one mission each for eight air forces, 1950s to today.',ms:[
+    {id:'jw1',name:'Long Road North',type:'convoy',tier:2,plane:'ca27',side:['Australia','UK'],foe:['USSR'],biome:'desert',time:180,n:5,brief:'Australia leads. Trucks must cross the outback range while the red team sends raid after raid.'},
+    {id:'jw2',name:'Red Canyon',type:'recon',tier:3,plane:'j35',side:['Sweden'],foe:['USSR'],biome:'canyon',time:150,n:4,brief:'Sweden flies the camera ship. Four sites are hidden along the canyon. Use the cliffs to stay out of trouble.'},
+    {id:'jw3',name:'Night Hussars',type:'night',tier:4,plane:'su22',side:['Poland'],foe:['Germany','UK'],biome:'green',tod:'night',time:210,brief:'Poland takes the night shift. Slip between the searchlights and hit the command post and its fuel.'},
+    {id:'jw4',name:'Harbour Run',type:'convoy',tier:5,plane:'f2a',side:['Japan'],foe:['Russia','USSR'],biome:'coastal',time:180,n:4,brief:'Japan escorts four freighters down the coast. The raiders come in from the sea.'},
+    {id:'jw5',name:'Thunder Pass',type:'intercept',tier:5,plane:'jf17',side:['Pakistan'],foe:['USA','France'],biome:'snow',time:180,n:4,brief:'Pakistan defends the mountain strip. Two attack groups are on the way and you are halfway out to meet them.'},
+    {id:'jw6',name:'Monsoon Duel',type:'duel',tier:6,plane:'su30mki',side:['India'],foe:['France','Europe'],biome:'jungle',time:180,ace:'Night Owl 1',brief:'India sends its best against the exercise champion, over the jungle, one on one.'},
+    {id:'jw7',name:'Tiger and Crane',type:'defend',tier:6,plane:'kf21',side:['South Korea'],foe:['Russia','China'],biome:'city',time:210,n:3,brief:'South Korea holds the city airbase against three waves. Nothing gets through to the runway.'},
+    {id:'jw8',name:'Crescent Hammer',type:'strike',tier:6,plane:'tfx',side:['Turkey'],foe:['Russia'],biome:'desert',time:250,brief:'Turkey closes the exercise with a stealth strike on the red team airbase.'}]},
+  {id:'future',name:'Horizon 2060',side:['USA','South Korea','Japan','Australia','Europe'],blurb:'Tier VIII, 2050 and later: lasers, railguns and machines the size of a street.',ms:[
+    {id:'hz1',name:'Ghost Picture',type:'recon',tier:8,plane:'ax90',foe:['Russia','Turkey'],biome:'isles',time:130,n:4,brief:'2058. Something very large is being built across four island sites. Get pictures before they know you were there.'},
+    {id:'hz2',name:'Lifeline',type:'convoy',tier:8,plane:'nx88',foe:['Russia','Turkey'],biome:'coastal',time:170,n:4,brief:'The last freighters out of the harbour carry the only people who know what it is. Keep them afloat.'},
+    {id:'hz3',name:'Swarm Lord',type:'duel',tier:8,plane:'kx90',foe:['Turkey'],biome:'city',time:180,ace:'Hive Mother',brief:'An unmanned ace that has never lost controls the sky over the city. Your three drones are the only fair part of this fight.'},
+    {id:'hz4',name:'Dark Foundry',type:'night',tier:8,plane:'au95',foe:['Russia'],biome:'canyon',tod:'night',time:150,brief:'The factory hides in a canyon and runs at night. Railguns against searchlights.'},
+    {id:'hz5',name:'Leviathan Wakes',type:'boss',tier:8,plane:'ax90',foe:['Russia'],biome:'snow',time:300,brief:'It flies. A gunship the size of a street is heading for the coast. Take its turrets, then take it down.'}]});
+for(const C of CAMPAIGNS)for(const m of C.ms){m.side=m.side||C.side;m.camp=C.id;}
 function scNext(m){const C=CAMPAIGNS.find(c=>c.id===m.camp),i=C.ms.indexOf(m);return C.ms[i+1]||null;}
 const scUnlocked=m=>{const C=CAMPAIGNS.find(c=>c.id===m.camp),i=C.ms.indexOf(m);return i===0||!!scCamp()[C.ms[i-1].id];};
 function renderCampaign(){const C=scCamp();
-  $('#camp-body').innerHTML=`<p class="note" style="margin:0 0 12px">Story missions of 2–4 minutes. First completion pays credits and research; each new star pays a bonus. Fly the suggested aircraft, or your own if it fits the mission.</p>`+
+  $('#camp-body').innerHTML=`<p class="note" style="margin:0 0 12px">Story missions of 1–5 minutes. First completion pays credits and research; each new star pays a bonus. Fly the suggested aircraft, or your own if it fits the mission.</p>`+
     CAMPAIGNS.map(c=>{const got=c.ms.reduce((a,m)=>a+(C[m.id]||0),0);return `<div class="camp"><h3>${c.name} <small>${got}/${c.ms.length*3} ★ · ${c.blurb}</small></h3><div class="camp-ms">`+
       c.ms.map((m,i)=>{const u=scUnlocked(m),st=C[m.id]||0;return `<button class="cm ${u?'':'lock'} ${st?'done':''}" data-cm="${m.id}" ${u?'':'disabled'}>
-        <small>${i+1} · ${m.type.toUpperCase()} · TIER ${ROMAN[m.tier]}</small><b>${m.name}</b><span>${u?('★'.repeat(st)+'☆'.repeat(3-st)):'🔒 finish the previous mission'}</span></button>`;}).join('')+'</div></div>';}).join('');}
+        <small>${i+1} · ${SC_TNAME[m.type]} · TIER ${ROMAN[m.tier]}</small><b>${m.name}</b><span>${u?('★'.repeat(st)+'☆'.repeat(3-st)):'🔒 finish the previous mission'}</span></button>`;}).join('')+'</div></div>';}).join('');}
 function scBrief(m){document.querySelectorAll('.tut-modal').forEach(x=>x.remove());const own=PLANES[save.selected],ok=scEligible(m,own),lo=PLANES[m.plane],st=scCamp()[m.id]||0,
   b={rp:500+350*m.tier,cr:700+450*m.tier};
   const el=document.createElement('div');el.className='tut-modal';
@@ -2775,7 +3068,7 @@ function aimAssist(p,a){
 // sharper than before: ~0.75× at 50% speed, 1.1× at corner, ~0.75× at top speed, 0.55× on afterburner
 const turnCurve=vr=>vr<0.7?Math.max(0.4,0.4+0.7*(vr-0.3)/0.4):Math.max(0.55,1.1-1.15*(vr-0.7));
 const MODN={eng:'ENGINE',ctl:'CONTROLS',fuel:'FUEL TANK'};
-function baseZone(team){if(G.sc&&G.sc.zone)return G.sc.zone[team===1?1:0];return G.mode==='ffa'?{x:WORLD/2,y:WORLD/2,r:420}:{x:team===0?1000:WORLD-1000,y:WORLD/2,r:480};}
+function baseZone(team){if(G.sc&&G.sc.zone)return G.sc.zone[team===1?1:0];return G.mode==='ffa'?{x:WORLD/2,y:WORLD/2,r:420}:{x:team===0?BX:WORLD-BX,y:WORLD/2,r:480};}
 function startMnv(p,type,dir){
   dir=dir||(Math.random()<0.5?-1:1);
   if(type==='roll'){p.mnv={type,t:0,T:0.75,dir};p.mnvCd=5*p.st.mnvCd;p.v*=0.9;
@@ -2961,7 +3254,9 @@ function lockOK(p,wd,e,cone,hold){
   let r=wd.lockRange*(0.9+0.1*p.st.seek)*(wd.cat==='rdm'&&p.st.radar||1)*wxLock(wd);if(e.def&&e.def.stealth)r*=e.def.stealth===2?0.5:0.62;const dd=d2(e,p);if(dd>r*r)return false;
   const ang=Math.atan2(e.y-p.y,e.x-p.x),off=Math.abs(angDiff(p.a,ang));if(off>cone)return false;
   if(wd.cat==='gbomb'&&!hold&&Math.sqrt(dd)*Math.cos(off)<130)return false; // too close / underneath: can't glide back to it
-  if(wd.rear&&Math.abs(angDiff(e.a,ang))>1.1)return false;return off;
+  if(wd.rear&&Math.abs(angDiff(e.a,ang))>1.1)return false;
+  const bk=lockBlock(p,e,wd);if(bk){if(p.isPlayer&&(e===p.desig||!p.desig)){p.mask=bk;p.maskT=G.t;}return false;}
+  return off;
 }
 function fireSecondary(p){
   const wid=p.groups[p.sel];if(!wid)return;const wd=W[wid];
@@ -3048,7 +3343,7 @@ function acquire(m){
   const R=(air?(wd.cat==='rdm'&&m.active?1700:Math.min(1100,wd.lockRange||900)):wd.arm?2600:Math.min(1500,wd.lockRange||1000))*wxLock(wd),cone=Math.max(0.45,(wd.cone||0.4)*1.1);
   // anti-radiation seekers only see emitters (SAM, AA, radar), but hear them from much further away
   for(const e of air?G.planes:G.ground){if(!e.alive||e.team===m.team||wd.arm&&!EMIT[e.type])continue;const dd=d2(e,m);if(dd>R*R)continue;const off=Math.abs(angDiff(m.a,Math.atan2(e.y-m.y,e.x-m.x)));if(off>cone)continue;
-    const s=off/cone+0.6*Math.sqrt(dd)/R;if(s<bs){bs=s;best=e;}}
+    const s=off/cone+0.6*Math.sqrt(dd)/R;if(s<bs&&!lockBlock(m,e,wd)){bs=s;best=e;}}
   return best;
 }
 // v4.1 per-type missile behaviour, run before normal guidance; returns true when the missile is used up (swarm split)
@@ -3085,6 +3380,9 @@ function updMissiles(dt){
     if(m.seek){
       if(m.target&&!m.target.alive)m.target=null;
       if(!m.target&&!m.lost&&m.t>0.15&&m.t<(m.active?3:1.2))m.target=acquire(m);
+      // terrain: a mountain between the missile and its target (or a cloud bank, for heat-seekers) breaks the track after a third of a second
+      if(m.target&&!m.target.isFlare&&!m.target.isGround&&m.t>0.4&&(m.mk=(m.mk||0)-dt)<=0){m.mk=0.1;const T=m.target,b=lockBlock(m,T,wd)||(m.sarh&&m.owner.alive&&ridgeBetween(m.owner,T)?'ridge':'');m.hid=b?(m.hid||0)+0.1:0;
+        if(m.hid>0.35){m.target=null;m.lost=true;if(T.isPlayer)msg(b==='cloud'?'HIDDEN IN CLOUD — MISSILE LOST YOU':'MOUNTAIN BLOCKED THE MISSILE','#5bd38b');else if(m.owner===player)msg(b==='cloud'?'TARGET HID IN CLOUD':'TARGET HID BEHIND A MOUNTAIN','#ffd36b');}}
       const T=m.target;
       if(T&&!T.isFlare&&!T.isGround&&wd.cat==='rdm'){const dmT=d2(m,T),far=dmT>550*550;
         // semi-active radar: the launching jet must keep the target within ~65° of its nose until the missile is close
@@ -3156,17 +3454,17 @@ function updGround(dt){
     // Strike objectives slowly repair (0.25%/s) after 8 s without damage, but never once below half health or in the final 'base exposed' phase
     if(g.obj&&!G.over&&g.hp<g.maxHp&&g.hp>g.maxHp*0.5&&!G.exposed&&G.t-g.hitAt>8)g.hp=Math.min(g.maxHp,g.hp+g.maxHp*0.0025*dt);
     const T=GT[g.type];
-    if(T.speed){if(!g.wp||d2(g,g.wp)<900)g.wp={x:clamp(g.home.x+rand(-g.roam,g.roam),150,WORLD-150),y:clamp(g.home.y+rand(-g.roam,g.roam),150,WORLD-150)};
+    if(T.speed&&!g.drv){if(!g.wp||d2(g,g.wp)<900){const sea=g.type==='ship'||g.type==='carrier';for(let k=0;k<6;k++){g.wp={x:clamp(g.home.x+rand(-g.roam,g.roam),150,WORLD-150),y:clamp(g.home.y+rand(-g.roam,g.roam),150,WORLD-150)};if(landAt(g.wp.x,g.wp.y)!==sea&&!(!sea&&nearRidge(g.wp.x,g.wp.y,90)))break;if(k===5)g.wp={x:g.home.x,y:g.home.y};}} // stay off water and mountains
       const a=Math.atan2(g.wp.y-g.y,g.wp.x-g.x);g.a+=clamp(angDiff(g.a,a),-dt,dt);g.vx=Math.cos(g.a)*T.speed;g.vy=Math.sin(g.a)*T.speed;g.x+=g.vx*dt;g.y+=g.vy*dt;
       if(g.type==='tank')g.ta+=clamp(angDiff(g.ta,g.a),-dt*0.5,dt*0.5);}
     if(g.type==='aa'||T.aa){
-      intercept(g,dt);g.cd-=dt;let tgt=null,bd=560*560;for(const q of G.planes){if(!q.alive||q.team===g.team||q.inv>0)continue;const dd=d2(q,g);if(dd<bd){bd=dd;tgt=q;}}
+      intercept(g,dt);g.cd-=dt;let tgt=null,bd=560*560;const dark=G.sc&&G.sc.lights;for(const q of G.planes){if(!q.alive||q.team===g.team||q.inv>0||(dark&&!(q.lit>G.t)))continue;const dd=d2(q,g);if(dd<bd){bd=dd;tgt=q;}}
       if(tgt){const dist=Math.sqrt(bd),tti=dist/950,la=Math.atan2(tgt.y+tgt.vy*tti-g.y,tgt.x+tgt.vx*tti-g.x);g.ta+=clamp(angDiff(g.ta,la),-dt*4,dt*4);
         if(g.cd<=0&&Math.abs(angDiff(g.ta,la))<0.3){g.cd=0.17;const a=g.ta+rand(-0.07,0.07);
           G.bullets.push({x:g.x+Math.cos(a)*10,y:g.y+Math.sin(a)*10,vx:Math.cos(a)*950,vy:Math.sin(a)*950,life:rand(0.45,0.62),dmg:aaDmg,owner:g,team:g.team,gm:1,aa:true,wn:AAW});
           if(Math.random()<0.3)sfxAt('flak',g.x,g.y);}}
     }else if(g.type==='sam'&&G.samOn){
-      g.cd-=dt;if(g.cd<=0){let tgt=null,bd=1300*1300;for(const q of G.planes){if(!q.alive||q.team===g.team||q.inv>0)continue;const dd=d2(q,g);if(dd<bd&&dd>300*300){bd=dd;tgt=q;}}
+      g.cd-=dt;if(g.cd<=0){let tgt=null,bd=1300*1300;for(const q of G.planes){if(!q.alive||q.team===g.team||q.inv>0)continue;const dd=d2(q,g);if(dd<bd&&dd>300*300&&!ridgeBetween(g,q)){bd=dd;tgt=q;}}
         if(tgt){const a=Math.atan2(tgt.y-g.y,tgt.x-g.x);G.missiles.push({x:g.x,y:g.y,a,v:150,base:0,wd:SAMW,owner:g,team:g.team,t:0,life:SAMW.life,target:tgt,seek:true,lost:false,dmg:SAMW.dmg,turn:SAMW.turn,trail:0});
           g.cd=rand(9,13);sfxAt('launch',g.x,g.y);if(tgt.isPlayer){SFX.play('rwr');msg('LAUNCH — SAM','#ff5b4f');}}else g.cd=1;}
       intercept(g,dt);
@@ -3191,6 +3489,7 @@ function damage(t,amt,src){
   if(t.isGround){if(t.shielded){if(src&&src.isPlayer&&G.t-(G.shMsg||-9)>3){G.shMsg=G.t;msg('HQ IS PROTECTED — KILL THE SAM SITES FIRST','#ffd36b');}return;}if(src&&src.st)amt*=src.st.gndDmg;if(G.exposed&&t.obj)amt*=1.4;t.hp-=amt;t.hitAt=G.t;if(src&&src.isPlayer)G.hitT=0.12;if(t.hp<=0)killGround(t,src);return;}
   if(t.inv>0)return;
   if(src&&src.isGround)amt*=t.st.gndTaken;
+  if(t.parts){if(DMGW&&(DMGW.cat==='irm'||DMGW.cat==='rdm'))amt*=0.4;if(src&&!src.isPlayer&&!(src.isDrone&&src.leader.isPlayer))amt*=0.4;amt=partHit(t,amt,src);} // giants shrug off air-to-air warheads, and the wingmen leave the kill to you
   amt*=t.st.armor||1;t.hitAt=G.t;if(t.isPlayer&&G.sc)G.sc.dmg+=Math.min(amt,Math.max(0,t.hp));
   const dealt=Math.min(amt,Math.max(0,t.hp));t.hp-=amt;if(DMGW)t.lastW=DMGW;else if(src&&src.isGround)t.lastW=src.type==='sam'?SAMW:AAW;
   // remember who did how much, for damage-share assists
@@ -3264,6 +3563,9 @@ function botThink(p,dt){
   if(p.x<M||p.y<M||p.x>WORLD-M||p.y>WORLD-M){I.desired=Math.atan2(cy-p.y,cx-p.x);I.throttle=0.9;if(ai.target&&!ai.target.isGround&&ai.target.alive)attackAirFire(p,ai.target);return;}
   if(threat&&td>=600*600&&td<4500*4500&&threat.wd.cat==='rdm'&&threat.t>ai.react){
     if(threat.aiN==null)threat.aiN=Math.random()<ai.skill*0.8+0.15;
+    // some pilots run for the far side of a nearby mountain instead of beaming the missile
+    if(threat.cov===undefined){threat.cov=null;if(Math.random()<ai.skill*0.7){let bd=950*950;for(const R of FEAT.ridges)for(const q of R.pts){const dx=q[0]-p.x,dy=q[1]-p.y,dd=dx*dx+dy*dy;if(dd<bd&&dd<td*0.4){const ux=q[0]-threat.x,uy=q[1]-threat.y,l=Math.hypot(ux,uy)||1;bd=dd;threat.cov={x:clamp(q[0]+ux/l*330,500,WORLD-500),y:clamp(q[1]+uy/l*330,500,WORLD-500)};}}}}
+    if(threat.cov&&d2(p,threat.cov)>150*150){I.desired=Math.atan2(threat.cov.y-p.y,threat.cov.x-p.x);I.throttle=1;return;}
     if(threat.aiN){const los=Math.atan2(p.y-threat.y,p.x-threat.x),b1=los+Math.PI/2,b2=los-Math.PI/2;I.desired=Math.abs(angDiff(p.a,b1))<Math.abs(angDiff(p.a,b2))?b1:b2;I.throttle=1;return;}}
   if(threat&&td<600*600&&threat.t>ai.react){
     const ma=Math.atan2(p.y-threat.y,p.x-threat.x),side=angDiff(ma,p.a)>0?1:-1;
@@ -3295,6 +3597,7 @@ function botThink(p,dt){
   if(ai.breakT>0){I.desired=p.a+ai.breakDir*2;I.boost=p.abFuel>0.3;I.throttle=0.7;return;}
   if(ai.t<=0||!ai.target||!ai.target.alive){ai.target=chooseTarget(p);ai.t=rand(2.5,5);}
   const t=ai.target;
+  if(G.sc&&G.sc.nav){const h=G.sc.nav(p);if(h!=null){I.desired=h;I.throttle=0.9;if(t&&!t.isGround)attackAirFire(p,t);return;}} // zones and the shrinking ring steer the bots
   if(!t){I.desired=Math.atan2(cy-p.y,cx-p.x)+Math.sin(G.t*0.3+p.id)*0.8;I.throttle=0.75;return;}
   if(t.isGround)attackGround(p,t);else attackAir(p,t,dt);
 }
@@ -3404,7 +3707,7 @@ function updParts(dt){
 // ---------- End of match
 function endMatch(reason){
   if(G.over)return;G.over=true;G.endT=2.6;Portal.stop();G.reason=reason;
-  if(G.sc){if(G.sc.result==null)G.sc.result=scOnTime();G.winner=G.sc.result?0:1;}
+  if(G.sc){if(G.sc.result==null)G.sc.result=scOnTime();G.winner=G.sc.result?0:1;if(!isTeam()){for(const q of pilots())if(!q.alive&&q.outT==null)q.outT=G.t;G.winner=pilots().sort(rankSort)[0].team;}}
   else if(isTeam()){
     if(G.mode==='strike'&&reason!=='score'){
       const a=objFrac(0),b=objFrac(1),sp=strikePts();G.objFrac=[a,b];G.strikePts=sp;
@@ -3415,7 +3718,7 @@ function endMatch(reason){
   }else{const s=pilots().sort(rankSort);G.winner=s[0].team;}
   input.lmb=input.rmb=false;
 }
-const rankSort=(a,b)=>b.kills-a.kills||b.score-a.score;
+const rankSort=(a,b)=>(G.mode==='last'&&((b.outT??1e9)-(a.outT??1e9)))||b.kills-a.kills||b.score-a.score;
 function objFrac(t){let h=0,m=0;for(const g of G.ground)if(g.obj&&g.team===t){h+=Math.max(0,g.hp);m+=g.maxHp;}return m?h/m:0;}
 // Strike points: % of the enemy base destroyed, plus 1 point per air kill
 function strikePts(){return [Math.round((1-objFrac(1))*100)+G.score[0],Math.round((1-objFrac(0))*100)+G.score[1]];}
@@ -3493,6 +3796,11 @@ const MEDALS=[
   {id:'vet',g:1,name:'Veteran',desc:'Fly 100 matches',n:100,v:()=>save.stats.matches,cr:6000},
   {id:'win25',g:1,name:'Winner',desc:'Win 25 matches',n:25,v:()=>save.stats.wins,cr:4000},
   {id:'strike10',g:1,name:'Strike Commander',desc:'Win 10 Ground Strike matches',n:10,v:c=>c.C.strikeW,cr:4000},
+  {id:'zones5',g:1,name:'Ring Master',desc:'Win 5 Zone Control matches',n:5,v:()=>save.medals.c.w_zones||0,cr:3000},
+  {id:'eras9',g:1,name:'Through the Ages',desc:'Clear all nine eras in the Era Gauntlet',n:1,v:()=>save.medals.c.w_gauntlet||0,cr:4000},
+  {id:'last3',g:1,name:'Last Light',desc:'Win Last One Standing 3 times',n:3,v:()=>save.medals.c.w_last||0,cr:4000},
+  {id:'giant1',g:1,name:'Giant Slayer',desc:'Win a Giant Hunt',n:1,v:()=>save.medals.c.w_boss||0,cr:3000},
+  {id:'camp60',g:2,name:'Story Pilot',desc:'Earn 60 campaign stars',n:60,v:()=>Object.values(save.camp||{}).reduce((a,x)=>a+x,0),cr:8000},
   {id:'coll',g:2,name:'Collector',desc:'Own 25 aircraft',n:25,v:()=>Object.keys(save.owned).filter(id=>PLANES[id]).length,cr:5000},
   {id:'maxed',g:2,name:'Maxed Out',desc:'Every upgrade at level 5 on one aircraft',n:1,v:()=>PLANE_LIST.some(d=>save.owned[d.id]&&save.upgrades[d.id]&&UPS.every(u=>(save.upgrades[d.id][u.k]||0)>=5))?1:0,cr:4000},
   {id:'kit',g:2,name:'Fully Kitted',desc:'Buy every special add-on in one tech-tree line',n:1,v:()=>BRANCHES.some((b,i)=>{const L=PLANE_LIST.filter(d=>d.branch===i&&ADDON[d.id]);return L.length>1&&L.every(d=>save.addons[d.id]);})?1:0,cr:6000},
@@ -3528,7 +3836,7 @@ function medTick(dt){if(G.train||!player)return;const m=medG();
   if(!G.over){m.t-=dt;if(m.t<=0){m.t=0.5;medCheck(null);}}}
 // end of match (called from payout after save.stats is updated): bank career counters, end-of-match medals, records, weekly challenge
 function medEnd(p,win,R){if(G.train)return;const md=save.medals,m=medG();
-  if(!m.banked){for(const k of MED_KEYS)if(!MED_STAT[k])md.c[k]=(md.c[k]||0)+medMatch(k);if(win&&G.mode==='strike')md.c.strikeW=(md.c.strikeW||0)+1;m.banked=true;}
+  if(!m.banked){for(const k of MED_KEYS)if(!MED_STAT[k])md.c[k]=(md.c[k]||0)+medMatch(k);if(win&&G.mode==='strike')md.c.strikeW=(md.c.strikeW||0)+1;if(win&&['zones','gauntlet','last','boss'].includes(G.mode))md.c['w_'+G.mode]=(md.c['w_'+G.mode]||0)+1;m.banked=true;}
   medCheck({win});recEnd(p,win,R);weeklyEnd(p,win,R);
   for(const id of (G.medGot||[])){const M=MEDALS.find(x=>x.id===id);if(M){R.extras.push(['Medal: '+M.name,0,M.cr]);R.cr+=M.cr;}}
   persist();}
@@ -3537,6 +3845,7 @@ const REC_N={score:'Best score',kills:'Most kills',streak:'Longest kill streak',
 function recEnd(p,win,R){const m=medG(),vals={score:p.score,kills:p.kills,streak:m.lifeBest},fast=win&&G.mode==='strike'?Math.max(1,Math.round(G.t)):0;
   for(const key of ['all',G.mode]){const r=save.rec[key]||(save.rec[key]={score:0,kills:0,streak:0,fast:0});
     for(const k in vals)if(vals[k]>r[k]){if(key==='all'&&r[k]>0){R.extras.push(['New record: '+REC_N[k]+' ('+fmt(vals[k])+')',0,REC_CR]);R.cr+=REC_CR;save.cr+=REC_CR;}r[k]=vals[k];}
+    if(key!=='all'&&win&&(key==='gauntlet'||key==='boss')&&!(r.fast<=G.t&&r.fast))r.fast=Math.max(1,Math.round(G.t));
     if(fast&&(!r.fast||fast<r.fast)){if(key==='all'&&r.fast){R.extras.push(['New record: '+REC_N.fast,0,REC_CR]);R.cr+=REC_CR;save.cr+=REC_CR;}r.fast=fast;}}}
 const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 // ---- weekly challenge: one big task a week, seeded by the week number (weeks start Monday, local only)
@@ -3546,7 +3855,9 @@ const WEEKLY=[
   {id:'rdm',n:15,text:'Get 15 kills with radar missiles',f:p=>p.kc.rdm||0},{id:'gun',n:20,text:'Get 20 gun kills',f:p=>p.kc.gun||0},
   {id:'hard',n:4,text:'Win 4 matches on Hard difficulty',f:(p,w)=>w&&G.diff==='hard'?1:0},{id:'night',n:3,text:'Win 3 night matches',f:(p,w)=>w&&G.tod==='night'?1:0},
   {id:'heli',n:25,text:'Destroy 25 ground targets flying a helicopter',f:p=>p.def.heli?p.gkills:0},{id:'dodge',n:25,text:'Survive 25 missiles fired at you',f:()=>medG().dodged},
-  {id:'weather',n:2,text:'Win 2 matches in fog or a storm',f:(p,w)=>w&&(G.wx==='fog'||G.wx==='storm')?1:0},{id:'aces',n:2,text:'Shoot down 2 enemy aces',f:()=>G.aceKilled?1:0}];
+  {id:'weather',n:2,text:'Win 2 matches in fog or a storm',f:(p,w)=>w&&(G.wx==='fog'||G.wx==='storm')?1:0},{id:'aces',n:2,text:'Shoot down 2 enemy aces',f:()=>G.aceKilled?1:0},
+  {id:'zones',n:3,text:'Win 3 Zone Control matches',f:(p,w)=>w&&G.mode==='zones'?1:0},{id:'eras',n:18,text:'Clear 18 eras in the Era Gauntlet',f:()=>G.mode==='gauntlet'?G.sc.cleared||0:0},
+  {id:'giants',n:2,text:'Win 2 Giant Hunts',f:(p,w)=>w&&G.mode==='boss'?1:0},{id:'mission',n:4,text:'Win 4 campaign missions',f:(p,w)=>w&&G.mode==='campaign'?1:0}];
 const WEEKLY_RP=2500,WEEKLY_CR=4000;
 const weekNo=()=>Math.floor((Date.now()/864e5+3)/7);
 function getWeekly(){const wk=weekNo();if(!save.weekly||save.weekly.wk!==wk){const r=mulberry32(hashStr('wk'+wk));save.weekly={wk,id:WEEKLY[(r()*WEEKLY.length)|0].id,p:0,done:false};}return save.weekly;}
@@ -3558,9 +3869,9 @@ function renderMedals(){
   const cosName=id=>{const x=PATTERNS.find(q=>q.id===id)||DECALS.find(q=>q.id===id);return x?x.name+(PATTERNS.includes(x)?' paint':' decal'):'';};
   let h=`<h3>Weekly challenge <small style="color:var(--dim);font-weight:400">· resets in ${dl} day${dl===1?'':'s'}</small></h3>
     <div class="weekly"><div class="bd" style="margin:0;background:none;border:0;padding:0"><span style="min-width:260px">${wl.done?'✔ ':''}<b style="color:var(--text)">${wd.text}</b></span><div class="pbar"><i style="width:${wl.p/wd.n*100}%;background:var(--${wl.done?'green':'accent'})"></i></div><span>${wl.p} / ${wd.n}</span><span><b class="rp">+${fmt(WEEKLY_RP)} RP</b> · <b class="cr">+${fmt(WEEKLY_CR)} CR</b></span></div></div>`;
-  const rows=[['all','Overall'],...MODES.map(m=>[m.id,m.name]),...Object.keys(save.rec).filter(k=>k!=='all'&&!MODES.some(m=>m.id===k)).map(k=>[k,k])];
-  h+=`<h3>Personal records</h3><table class="rtab"><tr><th>MODE</th><th>BEST SCORE</th><th>MOST KILLS</th><th>LONGEST STREAK</th><th>FASTEST STRIKE WIN</th></tr>`+
-    rows.map(([k,n])=>{const r=save.rec[k]||{};return `<tr><td>${n}</td><td>${r.score?fmt(r.score):'—'}</td><td>${r.kills||'—'}</td><td>${r.streak||'—'}</td><td>${r.fast&&(k==='all'||k==='strike')?mmss(r.fast):'—'}</td></tr>`;}).join('')+`</table>`;
+  const rows=[['all','Overall'],...MODES.map(m=>[m.id,m.name]),...Object.keys(save.rec).filter(k=>k!=='all'&&!MODES.some(m=>m.id===k)).map(k=>[k,k==='campaign'?'Campaign':k])];
+  h+=`<h3>Personal records</h3><table class="rtab"><tr><th>MODE</th><th>BEST SCORE</th><th>MOST KILLS</th><th>LONGEST STREAK</th><th>MODE RECORD</th></tr>`+
+    rows.map(([k,n])=>{const r=save.rec[k]||{};return `<tr><td>${n}</td><td>${r.score?fmt(r.score):'—'}</td><td>${r.kills||'—'}</td><td>${r.streak||'—'}</td><td>${k==='all'?'—':r.fast?'Fastest win '+mmss(r.fast):r.rung?`Era ${Math.min(9,r.rung+1)} of 9`:r.wave?`Wave ${r.wave}`:'—'}</td></tr>`;}).join('')+`</table>`;
   h+=`<h3>Medals <small style="color:var(--dim);font-weight:400">· ${nGot} / ${MEDALS.length} earned</small></h3>`;
   MEDAL_G.forEach(([gn,ic],gi)=>{h+=`<h3 style="font-size:12px;color:var(--muted);margin-top:4px">${gn.toUpperCase()}</h3><div class="mgrid">`+MEDALS.filter(M=>M.g===gi).map(M=>{const got=!!md.got[M.id];
     let v=0;try{v=+M.v(c)||0;}catch(e){}v=Math.min(M.n,Math.max(v,md.prog[M.id]||0));if(got)v=M.n;
@@ -3587,7 +3898,7 @@ function showResults(){
   if(G.left){title='LEFT MATCH';sub=`You flew ${Math.floor(G.t/60)}:${String(Math.floor(G.t%60)).padStart(2,'0')} — rewards for everything you earned so far`;}
   else if(isTeam()){title=G.winner===-1?'DRAW':win?'VICTORY':'DEFEAT';
     sub=G.sc?scSub(win):G.mode==='strike'?(G.reason==='objectives'?(win?'Enemy base destroyed':G.winner===-1?'Both bases destroyed':'Our base was destroyed'):`Strike points ${G.strikePts[0]} – ${G.strikePts[1]} (base damage % + air kills) · our base ${Math.round(G.objFrac[0]*100)}% · theirs ${Math.round(G.objFrac[1]*100)}%`):`Team score ${G.score[0]} – ${G.score[1]} (air kills + ground kills)`;}
-  else{title=win?'1ST PLACE':`#${place+1} PLACE`;sub=`${p.kills} kills of ${G.target} to win`;}
+  else{title=win?'1ST PLACE':`#${place+1} PLACE`;sub=G.sc?scSub(win):`${p.kills} kills of ${G.target} to win`;}
   const rp=R.rp,cr=R.cr,xp=R.xp,lvUp=R.lvUp;
   const bd=(k,lbl)=>{const a=Math.round(R.r[k]),b=Math.round(R.c[k]);return a||b?`<span>${lbl} <b class="rp">${fmt(a)}</b> / <b class="cr">${fmt(b)}</b></span>`:'';};
   const exl=(R.extras||[]).map(e=>`<span>${e[0]} <b class="rp">${fmt(e[1])}</b> / <b class="cr">${fmt(e[2])}</b></span>`).join(' · ');
@@ -3675,9 +3986,11 @@ function render(){
   for(const zt of (isTeam()?[0,1]:[player.team])){const z=baseZone(zt);if(!inView(z.x,z.y,z.r))continue;const own=zt===player.team;
     ctx.strokeStyle=own?'rgba(120,200,255,0.5)':'rgba(255,110,90,0.35)';ctx.lineWidth=3;ctx.setLineDash([18,14]);ctx.lineDashOffset=-G.t*20;ctx.beginPath();ctx.arc(z.x,z.y,z.r,0,TAU);ctx.stroke();ctx.setLineDash([]);
     if(own){ctx.fillStyle='rgba(120,200,255,0.05)';ctx.fill();}}
+  if(G.sc)scWorld();
   // plane shadows (soft: two passes) — height grows with flips
-  for(const p of G.planes)if(p.alive&&inView(p.x,p.y,140)){const hgt=p.mnv&&p.mnv.type==='flip'?1+Math.sin(p.mnv.t/p.mnv.T*Math.PI)*0.9:1;
+  for(const p of G.planes)if(p.alive&&inView(p.x,p.y,p.boss?320:140)){const hgt=p.mnv&&p.mnv.type==='flip'?1+Math.sin(p.mnv.t/p.mnv.T*Math.PI)*0.9:1;
     for(const [o,a] of [[0,'rgba(8,18,6,0.14)'],[1.6,'rgba(8,18,6,0.1)']]){ctx.save();ctx.translate(p.x+16*hgt,p.y+26*hgt);ctx.rotate(p.a);ctx.scale(0.92+o*0.02,(0.92+o*0.02)*(1-Math.abs(p.bank)*0.35));drawPlane(ctx,p.def,p.paint,{shadow:true,shadowCol:a,sw:swingK(p)});ctx.restore();}}
+  drawBanks(inView,0.85);
   // smoke particles (below)
   drawParts(false,inView);
   drawTrails(inView);
@@ -3700,7 +4013,7 @@ function render(){
   // wrecks
   for(const w of G.wrecks){const s=1-w.t/w.T*0.5;ctx.save();ctx.translate(w.x,w.y);ctx.rotate(w.a);ctx.scale(s,s);ctx.globalAlpha=0.9;drawPlane(ctx,w.def,{c1:'#3a3a38',c2:'#222',pat:'solid'},{});ctx.restore();ctx.globalAlpha=1;}
   // planes
-  for(const p of G.planes){if(!p.alive||!inView(p.x,p.y,100))continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);
+  for(const p of G.planes){if(!p.alive||!inView(p.x,p.y,p.boss?320:100))continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);
     let sx=1,sy=1-Math.abs(p.bank)*0.3;
     if(p.mnv){const f=p.mnv.t/p.mnv.T;if(p.mnv.type==='roll')sy=Math.cos(f*TAU)*0.85+0.15*Math.sign(Math.cos(f*TAU)||1);else{const k=Math.sin(f*Math.PI);sx=1-k*0.55;sy=1+k*0.12;}}
     ctx.scale(sx*(p.mnv&&p.mnv.type==='flip'?1+Math.sin(p.mnv.t/p.mnv.T*Math.PI)*0.18:1),sy);
@@ -3708,6 +4021,8 @@ function render(){
     drawPlane(ctx,p.def,p.paint,{sw:swingK(p),boost:p.boosting,throttle:p.in.throttle,stores:p.pyl.map(s=>s&&s.ammo>0?s.w:null),storesTop:sy<0,mark:isTeam()?TEAMC[p.team]:p.isPlayer?'#4fa8ff':'#c9483e',
       light:LIGHT_A-p.a,t:G.t+p.id,lights:true,muz:p.muz>0});
     ctx.restore();ctx.globalAlpha=1;}
+  if(G.sc&&G.sc.boss)scBossMarks();
+  drawBanks(inView,0.3); // a thin layer above the aircraft: you look like you're in it, but stay readable
   drawParts(true,inView);
   // clouds (parallax above)
   ctx.setTransform(DPR,0,0,DPR,0,0);
@@ -3735,7 +4050,9 @@ function makeGrade(){GRADE=document.createElement('canvas');const w=GRADE.width=
   gr=g.createRadialGradient(w/2,h/2,Math.min(w,h)*0.45,w/2,h/2,Math.max(w,h)*0.75);gr.addColorStop(0,'rgba(5,15,25,0)');gr.addColorStop(1,'rgba(5,15,25,0.38)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
 // ---- v4.0 night and weather
 // night: the terrain is darkened once when the match starts (baked into TERRAIN), then an additive glow pass lights engines, nav lights, tracers, missiles, fire and SAM searchlights
-function bakeNight(T){const g=T.getContext('2d');g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='multiply';g.fillStyle='rgb(58,74,118)';g.fillRect(0,0,T.width,T.height);g.restore();}
+function bakeNight(T){const g=T.getContext('2d');g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='multiply';g.fillStyle='rgb(58,74,118)';g.fillRect(0,0,T.width,T.height);g.restore();TVER++;
+  // lit windows in the towns
+  if(T===TERRAIN){const r=mulberry32(7);for(const [x,y,s,n] of FEAT.lights){if(!landAt(x,y))continue;for(let i=0;i<n;i++){const a=x+(r()-0.5)*2*s,b=y+(r()-0.5)*2*s;g.fillStyle='rgba(255,190,90,0.16)';g.beginPath();g.arc(a,b,13,0,TAU);g.fill();g.fillStyle=r()<0.8?'rgba(255,214,130,0.9)':'rgba(210,230,255,0.9)';g.fillRect(a-2.5,b-2.5,5,5);}}}}
 const wxLock=wd=>!G||wd.arm||wd.gps?1:G.wx==='fog'?0.72:G.wx==='storm'&&wd.cat==='irm'?0.8:1; // fog shortens every seeker; rain and cloud blunt IR seekers
 let CONE_SPR=null,FOG=null;
 function makeCone(){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(0,64,0,0,64,256);
@@ -3885,6 +4202,7 @@ function drawHUD(){
       if(!p.locked){ctx.beginPath();ctx.arc(s.x,s.y,r+6,-Math.PI/2,-Math.PI/2+TAU*f);ctx.stroke();}else{ctx.fillStyle='rgba(255,91,79,0.25)';ctx.fill();txt('LOCK',s.x,s.y+r+16,11,'#ff5b4f','center',700);}}
     if(wd&&(isAirW(wd)||isGndW(wd))&&groupAmmo(p,wid)>0){let st=null,col='#ffd08a';const t=p.lockTgt;
       if(p.jam>0){st='EMP — LOCKS DOWN '+p.jam.toFixed(1)+' s';col='#7fd0ff';}
+      else if(!t&&p.mask&&G.t-(p.maskT??-9)<0.2){st=p.mask==='cloud'?'TARGET IN CLOUD — NO HEAT LOCK':'MOUNTAIN IN THE WAY — NO LOCK';col='#ffb347';}
       else if(t&&p.locked&&!launchOK(p,wd,t)){st='LOCK HELD — TURN TOWARD TARGET';col='#ffb347';}
       else if(t&&p.locked){const km=(Math.sqrt(d2(t,p))*0.000778).toFixed(1);st=wd.cat==='gbomb'?'IN ENVELOPE — RELEASE':'LOCK · '+km+' km · '+(wd.cat==='rdm'?(wd.active?'ACTIVE — FIRE & FORGET':'SEMI-ACTIVE — KEEP NOSE ON TARGET'):wd.cat==='irm'?'IR':'FIRE & FORGET');col=wd.cat==='gbomb'?'#5bd38b':'#ff5b4f';}
       else if(t)st='LOCKING '+Math.round(clamp(p.lockT/p.lockNeed,0,1)*100)+'%';
@@ -3893,6 +4211,7 @@ function drawHUD(){
         if(rd){st=(wd.cat==='gbomb'?key+' TO DROP':'LOCKED — '+key+' TO FIRE')+(wd.cat==='rdm'&&!wd.active?' · THEN KEEP IT IN FRONT':'');col='#5bd38b';}
         else if(t&&!p.locked)st='LOCKING '+Math.round(clamp(p.lockT/p.lockNeed,0,1)*100)+'% — KEEP IT IN FRONT';}
       if(st)txt(st,CW/2,CH-74,simpleOn()?15:12,col,'center',700);}
+    if(G.tier>=2&&inBank(p))txt('IN CLOUD — HEAT-SEEKERS CAN\'T SEE YOU',CW/2,CH-94,12,'#cfe6f5','center',600);
     // semi-active radar missiles need the launching jet to keep painting the target
     if(G.missiles.some(m=>m.owner===p&&m.sarh&&m.target&&!m.target.isFlare))txt('GUIDING — keep the target within 65° of your nose',CW/2,CH*0.45,13,'#ffd36b','center',700);
     // missile warnings
@@ -3978,10 +4297,29 @@ function drawFeed(){
       if(f.k){const mw=ctx.measureText(mid).width;txt(f.k,x-vw-mw,y,12,relColor(f.kt),'right');}}
     y+=18;ctx.globalAlpha=1;}
 }
+// cloud banks (gameplay: hide you from heat-seekers). One sprite per match, tinted for the biome and time of day
+let BANK_SPR=null;
+function makeBanks(){const tint={canyon:'236,206,176',desert:'238,216,176',jungle:'222,236,224',snow:'252,254,255',city:'226,226,222'}[G.biome]||'246,250,255',k=G.tod==='night'?0.42:G.tod==='dusk'?0.86:1,col=tint.split(',').map((v,i)=>Math.round(v*k*(G.tod==='night'&&i===2?1.35:1))).join(',');
+  const out=[];for(let v=0;v<3;v++){const c=document.createElement('canvas');c.width=c.height=400;const g=c.getContext('2d'),r=mulberry32(500+v);
+    const puff=(x,y,R,a)=>{const q=g.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,`rgba(${col},${a})`);q.addColorStop(0.65,`rgba(${col},${a*0.6})`);q.addColorStop(1,`rgba(${col},0)`);g.fillStyle=q;g.fillRect(x-R,y-R,R*2,R*2);};
+    for(let i=0;i<26;i++){const a=i/26*TAU;puff(200+Math.cos(a)*128,200+Math.sin(a)*128,40+r()*22,0.5);}for(let i=0;i<30;i++){const a=r()*TAU,d=Math.sqrt(r())*115;puff(200+Math.cos(a)*d,200+Math.sin(a)*d,40+r()*34,0.42);}
+    out.push(c);}
+  out.k=G.biome+G.tod;BANK_SPR=out;}
+function drawBanks(inView,a){const L=FEAT.banks;if(!L.length)return;if(!BANK_SPR||BANK_SPR.k!==G.biome+G.tod)makeBanks();
+  ctx.globalAlpha=a;for(const b of L)if(inView(b.x,b.y,b.r*1.25)){const s=b.r*2.35;ctx.drawImage(BANK_SPR[b.v],b.x-s/2,b.y-s/2,s,s);}ctx.globalAlpha=1;}
+// the minimap background is scaled once per match, with mountains and cloud banks picked out
+let MMAP=null;
+function miniMap(){const S=360;if(MMAP&&MMAP.v===TVER)return MMAP;const c=MMAP||document.createElement('canvas');c.width=c.height=S;c.v=TVER;const g=c.getContext('2d'),k=S/WORLD;
+  g.imageSmoothingQuality='high';g.drawImage(TERRAIN,0,0,S,S);g.scale(k,k);g.lineCap=g.lineJoin='round';
+  for(const [w,col] of [[300,'rgba(30,24,18,0.85)'],[150,'#e8dcc0']])for(const R of FEAT.ridges){g.strokeStyle=col;g.lineWidth=w;g.beginPath();R.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();}
+  for(const b of FEAT.banks){g.fillStyle='rgba(255,255,255,0.5)';g.beginPath();g.arc(b.x,b.y,b.r,0,TAU);g.fill();g.strokeStyle='rgba(20,30,44,0.6)';g.lineWidth=100;g.stroke();g.strokeStyle='rgba(255,255,255,0.95)';g.lineWidth=45;g.stroke();}
+  MMAP=c;return c;}
 function drawMinimap(){
   const S=TOUCH.on?140:176,x=CW-S-16,y=TOUCH.on?16:CH-S-16,k=S/WORLD;panel(x-4,y-4,S+8,S+8);G.mm={x,y,S};
-  ctx.save();ctx.beginPath();ctx.rect(x,y,S,S);ctx.clip();ctx.globalAlpha=0.55;ctx.drawImage(TERRAIN,x,y,S,S);ctx.globalAlpha=1;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,S,S);ctx.clip();ctx.globalAlpha=0.62;ctx.drawImage(miniMap(),x,y,S,S);ctx.globalAlpha=1;
   {const z=baseZone(player.team);ctx.strokeStyle='rgba(159,208,255,0.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+z.x*k,y+(z.y-z.r)*k);ctx.lineTo(x+(z.x+z.r)*k,y+z.y*k);ctx.lineTo(x+z.x*k,y+(z.y+z.r)*k);ctx.lineTo(x+(z.x-z.r)*k,y+z.y*k);ctx.closePath();ctx.stroke();}
+  if(G.sc){const C=(q,r,c)=>{ctx.strokeStyle=c;ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(x+q.x*k,y+q.y*k,Math.max(1,r*k),0,TAU);ctx.stroke();};for(const z of G.sc.zs||[])C(z,z.r,z.own===0?'#5cb6ff':z.own===1?'#ff5b4f':'#fff');
+    if(G.sc.ring)C(G.sc.ring,G.sc.ring.r,'#ff9a3c');for(const q of G.sc.sites||[])if(q.p<1)C(q,q.r,'#ffd08a');if(G.sc.end)C(G.sc.end,130,'#5bd38b');}
   for(const g of G.ground){if(!g.alive)continue;ctx.fillStyle=relColor(g.team);const s=g.r>20?4:2;ctx.fillRect(x+g.x*k-s/2,y+g.y*k-s/2,s,s);}
   for(const q of G.planes){if(!q.alive||q===player)continue;ctx.fillStyle=relColor(q.team);ctx.beginPath();ctx.arc(x+q.x*k,y+q.y*k,q.isDrone?1.6:2.4,0,TAU);ctx.fill();if(q.ace){ctx.strokeStyle='#ffd700';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x+q.x*k,y+q.y*k,5.5,0,TAU);ctx.stroke();}}
   {const D=player.desig;if(D&&D.alive){ctx.strokeStyle='#ffb347';ctx.lineWidth=1.6;const r=5+Math.sin(G.t*6);ctx.strokeRect(x+D.x*k-r,y+D.y*k-r,r*2,r*2);}
@@ -4145,18 +4483,23 @@ function renderTreeDetail(){
   drawPlaneFit($('#td-canvas'),p,getPaint(p.id),{up:true,stores:autoLoad(p,isStrikeDef(p)?'strike':'air',false),fill:0.85,shadow:true,mark:'#3a63b8'});
 }
 const MODES=[
-  {id:'tdm',name:'Team Deathmatch',tag:'TEAM',desc:'Two squadrons, one sky. Air kills score a point, and destroying enemy ground units adds team points too (1 per 150 ground score). First team to the target — or most points when time runs out — wins.'},
-  {id:'ffa',name:'Free-For-All',tag:'SOLO',desc:'Every pilot for themselves. First to 12 kills wins. Neutral AA nests and depots are hostile to everyone.'},
-  {id:'strike',name:'Ground Strike',tag:'TEAM',desc:'Destroy the enemy airbase — HQ, hangar, depots, radar — while defending your own. Damaged buildings slowly repair. On time, base damage plus air kills decides. Bring bombs and rockets.'},
-  {id:'survival',name:'Survival',tag:'SOLO',desc:'Endless waves of escalating enemies with 3 lives; every 5th wave brings an ace. Repair on your strip between waves. Rewards grow with every wave cleared.'},
-  {id:'carrier',name:'Carrier Ops',tag:'TEAM',desc:'Open sea. Each side has a moving aircraft carrier and escort ships; land on your deck to rearm. Sink their carrier, protect yours. Anti-ship missiles shine here.'},
-  {id:'assault',name:'Base Assault',tag:'TEAM',desc:'Your team attacks a fortified HQ complex (SAMs, AA, tanks). Destroy all four buildings before time runs out, with limited reinforcements.'},
-  {id:'defend',name:'Base Defense',tag:'TEAM',desc:'The same fortress, other side: hold the HQ complex until the clock runs out, or drain the attackers\' reinforcements.'},
+  {id:'tdm',grp:0,name:'Team Deathmatch',tag:'TEAM',desc:'Two squadrons. First team to the target score wins.'},
+  {id:'zones',grp:0,name:'Zone Control',tag:'TEAM · NEW',desc:'Capture three circles in the sky and hold them to score.'},
+  {id:'ffa',grp:0,name:'Free-For-All',tag:'SOLO',desc:'Everyone against everyone. First to 12 kills wins.'},
+  {id:'last',grp:0,name:'Last One Standing',tag:'SOLO · NEW',desc:'One life each, inside a shrinking ring.'},
+  {id:'gauntlet',grp:1,name:'Era Gauntlet',tag:'SOLO · NEW',desc:'Each kill puts you in the next era\'s fighter, 1940 to 2050. Aircraft provided.'},
+  {id:'boss',grp:1,name:'Giant Hunt',tag:'CO-OP · NEW',desc:'Shoot the turrets off a giant gunship, then bring it down.'},
+  {id:'survival',grp:1,name:'Survival',tag:'SOLO',desc:'Endless waves, 3 lives. See how far you get.'},
+  {id:'strike',grp:2,name:'Ground Strike',tag:'TEAM',desc:'Bomb the enemy airbase and protect your own.'},
+  {id:'assault',grp:2,name:'Base Assault',tag:'TEAM',desc:'Destroy a fortified base before time runs out.'},
+  {id:'defend',grp:2,name:'Base Defense',tag:'TEAM',desc:'Hold the fortified base until time runs out.'},
+  {id:'carrier',grp:2,name:'Carrier Ops',tag:'TEAM',desc:'Sink the enemy aircraft carrier and protect yours.'},
 ];
+const MODE_GRP=['Dogfights','Challenges','Bombs and bases'];
 function renderPlay(){
   const S=save.settings;
-  $('#modes').innerHTML=MODES.map(m=>`<button class="mode ${S.mode===m.id?'on':''}" data-mode="${m.id}"><span class="tag">${m.tag}</span><b>${m.name}</b><p>${m.desc}</p></button>`).join('');
-  $('#o-team').value=S.team;$('#o-team-v').textContent=S.mode==='ffa'?`${S.team*2} pilots`:`${S.team} vs ${S.team}`;
+  $('#modes').innerHTML=MODE_GRP.map((g,i)=>`<h4 class="mgrp">${g}</h4>`+MODES.filter(m=>m.grp===i).map(m=>`<button class="mode ${S.mode===m.id?'on':''}" data-mode="${m.id}"><span class="tag">${m.tag}</span><b>${m.name}</b><p>${m.desc}</p></button>`).join('')).join('');
+  $('#o-team').value=S.team;$('#o-team-v').textContent=S.mode==='ffa'?`${S.team*2} pilots`:S.mode==='last'?`${clamp(S.team*2,6,12)} pilots`:S.mode==='boss'?`You + ${clamp(S.team-1,1,3)} wingmen`:S.mode==='gauntlet'||S.mode==='survival'?'Solo mode: not used':`${S.team} vs ${S.team}`;
   document.querySelectorAll('#o-diff button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.diff));
   document.querySelectorAll('#o-min button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.minutes));
   document.querySelectorAll('#o-tod button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.tod||'random')));
