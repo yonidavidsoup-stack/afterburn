@@ -432,15 +432,19 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 <button class="btn small" style="width:100%;margin:3px 0" data-dev="max">Max upgrades on all owned</button>
 <button class="btn small" style="width:100%;margin:3px 0" data-dev="cr">+100,000 credits</button>
 <button class="btn small" style="width:100%;margin:3px 0" data-dev="rp">+100,000 research</button>
+<button class="btn small" style="width:100%;margin:3px 0" data-dev="wall">Unlock all weapons and guns</button>
+<button class="btn small" style="width:100%;margin:3px 0" data-dev="wp">+10,000 weapon points</button>
+<button class="btn small" style="width:100%;margin:3px 0" data-dev="bp">+500 Blueprints</button>
 </div><!--/DEV-->
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()},canReward:false,rewarded(ok,fail){if(fail)fail();}}; // PORTAL-HOOK: no ads in the personal build (canReward false hides every rewarded-ad button)
-const VERSION='5.0';
+const VERSION='5.1';
 'use strict';
 // =====================================================================
 //  UTILITIES
 // =====================================================================
+const RAM={willReadFrequently:true}; // pictures that must survive a graphics hiccup are kept in ordinary memory
 const TAU=Math.PI*2;let WORLD=7000,BX=1000; // map size and home-base x, both set per match by setWorld()
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -742,7 +746,7 @@ const BRANCHES=[
   {name:'Drones / UCAV',desc:'Unmanned strikers: hard to lock, endless afterburner, fragile. Needs any Tier III aircraft.'},
   {name:'Prototypes',desc:'Experimental one-offs that never entered service. Each starts its line from any aircraft of the tier below.'},
   {name:'Heavies',desc:'Four-engine giants: bombers with turrets all round, gunships that fire from the left side, and cargo aircraft that repair the team. Slow and tough.'},
-  {name:'Blueprint Specials',desc:'Rare designs bought with Blueprints. You earn Blueprints by playing. No research needed.'},
+  {name:'Blueprint Specials',desc:'Rare designs bought with Blueprints: one for every role at every tier, each a little better than the standard aircraft. You earn Blueprints by playing. No research needed.'},
 ];
 const ROLES={
   fighter:{name:'Fighter',perk:'+8% turn rate · maneuvers recharge 30% faster'},
@@ -1352,6 +1356,77 @@ P({id:'vx77',prem:22,perk:'Quick-cycle laser turret',fx:{},name:'VX-77 Monarch',
 P({id:'vx88',prem:25,perk:'Adaptive hull',fx:{regen:0.005},name:'VX-88 Eclipse',branch:10,tier:8,cls:'fighter',nation:'USA (concept)',role:'A black manta with a hull that slowly mends itself between fights. Flies with one wingman drone.',speed:578,turn:3.2,hp:445,gun:'pulse',stealth:2,laser:true,lzCd:6,drones:1,
   shape:{type:'jet',len:60,span:50,chord:38,tip:3,sweep:0.95,wx:-5,w:12,eng:2,tail:false,fins:2,crank:[0.3,0.62]},
   pylons:[{f:-0.1,allow:'A'},{f:0.1,allow:'A'},{f:-0.2,allow:'AG'},{f:0.2,allow:'AG'},{f:-0.4,allow:'I'},{f:0.4,allow:'I'}],paint:{c1:'#17191d',c2:'#7a5cff',pat:'nose'}});
+// ---- v5.1: one Blueprint aircraft for every role at every tier. Each starts from a service aircraft of that role (its guns, stations and equipment), with its own airframe lines,
+// paint and trick, and is a little better all round: +12% durability, +3% speed and turn, its own perk on top of the original's, no easier to hit, and 6% more damage (in baseStats).
+// tier | based on | name | country | perk | effect | length, span, chord (x), sweep (+) | extra shape | colours, pattern | description
+const PREMC=[8,12,13,15,16,18,20,22,25];
+for(const l of [
+  '0|sf1|Marigold Scout|UK|Lightened ribs|turn:1.06|1.05,0.94,1.05,0.04||#f0b429,#3a2f1c,nose|Bright little scout that turns inside almost anything on the early front.',
+  '0|bf1|Copperhead|Germany|Tuned supercharger|speed:1.05|1.08,0.95,1,0.06||#8a4b2d,#e0c9a0,stripes|Early dash fighter with a long nose and no patience for circling.',
+  '0|ca12|Bulldozer Mk I|Australia|Boiler-plate belly|gndArmor:0.8|1.02,1.08,1.1,0||#5a4a3a,#c8772e,nose|Low-level bruiser that shrugs off flak on the way in.',
+  '0|pz37|Night Baker|Poland|Padded bomb racks|ord:1.07|1.08,1.06,1,0.05||#2c3344,#e7d9b0,two|Twin-engine bomber that packs a little extra into every bomb.',
+  '0|ff3|Harbour Wasp|USA|Cushioned hook|turn:1.05|1.06,0.96,1,0||#1f5f7a,#f2e6c8,stripes|Stubby deck fighter with a happy engine and a tight turn.',
+  '1|ho229|Ivory Boomerang|Germany|Smooth-sanded skin|speed:1.05|1.05,1.08,1,0.12||#e9e4d4,#8d2f2f,nose|Flying wing polished until it whistles. Fast in, fast out.',
+  '1|p47|Iron Orchard|USA|Extra plating|armor:0.93|1.05,1.04,1.08,0.04||#39543a,#d8b24a,nose|A barn door with eight guns. Takes hits that fold lighter fighters.',
+  '1|b25|Sunday Hammer|USA|Wide bomb doors|ord:1.07|1.06,1.04,1.05,0.03||#4a3b52,#e3a53c,two|Medium bomber with a heavier punch than its size suggests.',
+  '1|f4u|Coral Baron|USA|Two-stage blower|accel:1.1|1.05,0.97,1.04,0.03||#d2584a,#1d3b56,nose|Deck fighter that gets back up to speed quicker than its rivals.',
+  '1|b17|Golden Cathedral|USA|Armoured crew stations|armor:0.93|1.03,1.05,1,0.03||#c9a24a,#3b2c18,stripes|Four-engine giant wrapped in guns and polished brass.',
+  '2|xf91|Silver Lance|USA|Bigger rocket tank|abFuel:1.1|1.08,0.96,1,0.08||#dfe4e8,#1f4fa3,stripes|Short-legged interceptor with a longer boost than anything around it.',
+  '2|f84|Gravel Truck|USA|Reinforced racks|ord:1.07|1.06,1.04,1.05,0.06||#6b5c45,#d46a2a,splinter|Rugged jet that hauls more than it should and never complains.',
+  '2|canberra|Moonlit Courier|UK|Cold exhaust|ecm:1.1|1.06,1.04,0.95,0.12||#20263a,#9fb4d8,nose|Night bomber that is annoying to lock and gone before you try twice.',
+  '2|f9f|Pacific Lantern|USA|Boosted ailerons|turn:1.05|1.05,0.98,1.02,0.15||#134a6b,#f0c54b,nose|Straight-winged deck jet with surprisingly quick hands.',
+  '2|b29|Porcelain Titan|USA|Pressurised gun bays|rof:1.08|1.04,1.03,1,0.05||#e6ebee,#b23a48,stripes|Polished long-range bomber with quick-feeding turrets.',
+  '3|ajeet|Saffron Dart|India|Lightweight frame|turn:1.05|1.08,1,1.04,0.1||#e08a1e,#2c3a2e,nose|Tiny dogfighter that is very hard to keep in a gunsight.',
+  '3|a4|Thistle|UK|Toughened spine|armor:0.93|1.06,1.03,1.05,0.06||#5b3f73,#a9c65a,splinter|Compact striker that flies home with pieces missing.',
+  '3|bucc|Slate Harrier|UK|Ground-hugging radar|gndArmor:0.8|1.05,1.03,1.04,0.08||#46525c,#e0d3a8,two|Low-level bomber built for running under the flak.',
+  '3|f8|Crimson Gull|USA|Reworked cannons|gdmg:1.07|1.05,0.98,1.05,0.06||#a52a34,#eae6da,nose|Deck fighter for pilots who still trust their guns.',
+  '3|uh1c|Bayou Hornet|USA|Balanced rotor|turn:1.06|1.04,1,1,0||#2f4b2c,#e8c33a,nose|Early gunship that swings round faster than it looks.',
+  '3|tu95|Winter Choir|Russia|Reinforced wing boxes|armor:0.93|1.03,1.03,1,0.04||#c8d4dc,#27415e,two|Swept-wing turboprop giant that takes a lot of convincing to fall.',
+  '4|x29|Ember Fox|USA|Fly-by-wire tuning|turn:1.05|1.05,1.03,1.03,-0.06||#c4501f,#26221f,nose|Forward-swept acrobat with a short fuse.',
+  '4|mig31|Long Comet|Russia|Wide-sweep radar|radar:1.08|1.04,1,1.04,0.05||#33475b,#ff8a3c,stripes|Heavy interceptor that sees you before you see it.',
+  '4|su25|Anvil Crow|Russia|Titanium seat tub|armor:0.92|1.05,1.04,1.04,0.04||#3c3f38,#b9a15c,blotch|Armoured close-support jet that treats flak as weather.',
+  '4|f111|Velvet Guillotine|USA|Deep bomb bay|ord:1.07|1.04,1,1.02,0||#2a2438,#8f3f6b,splinter|Swing-wing bomber for single, very final passes.',
+  '4|f14a|Monsoon Tiger|USA|Upgraded fire control|lock:0.92|1.03,1.02,1.03,0||#24587a,#f08a24,stripes|Swing-wing deck fighter with a quicker radar lock.',
+  '4|mi24d|Rust Dragon|Russia|Armoured belly|armor:0.92|1.04,1.04,1,0||#7a3d22,#d8c08a,splinter|Flying tank with rotor blades and a bad temper.',
+  '4|mq1|Paper Heron|USA|Quiet propeller|ecm:1.1|1.08,1.06,1.05,0.04||#e8e2cf,#4d7c8a,nose|Patient drone that is very easy to overlook.',
+  '4|ac130h|Judge of the North|USA|Heavy recoil mounts|gdmg:1.07|1.03,1.03,1,0.03||#1f2a2e,#c7b06a,nose|Side-firing gunship with a little more weight behind every shell.',
+  '5|tornadoadv|Glass Arrow|UK|Cooled seeker heads|lock:0.92|1.05,1,1.03,0||#7fa3b5,#f4efe2,stripes|Interceptor that settles its lock while others are still searching.',
+  '5|m2000|Royal Kestrel|France|Digital jammer|ecm:1.1|1.05,1.04,1.02,0.05|canard:true|#1d3f8f,#e6c65a,nose|Delta all-rounder that missiles struggle to like.',
+  '5|a10|Titan Boar|USA|Second armour tub|armor:0.92|1.05,1.04,1.06,0.05||#4b3a2c,#c23a2c,nose|The classic tank-buster, somehow with even more armour.',
+  '5|f117|Raven Origami|USA|Folded-edge coating|ecm:1.12|1.05,1.04,1.03,0.05||#15161c,#54306b,splinter|Faceted night bomber made of angles and bad intentions.',
+  '5|f18c|Reef Shark|USA|Wide flaps|turn:1.05|1.05,1.02,1.04,0.04||#2d6f78,#dfe7e3,splinter|Deck fighter that keeps turning when others stall.',
+  '5|ka50|Obsidian Hornet|Russia|Feathered rotors|speed:1.06|1.05,1.04,1,0||#17191b,#d6402f,nose|Twin-rotor hunter that crosses the field in a hurry.',
+  '5|mq9|Prairie Ghost|USA|Extra warhead fill|ord:1.07|1.06,1.05,1.04,0.04||#b9ad8e,#4a5a3c,two|Long-winged drone that makes each missile count.',
+  '5|tu160|White Leviathan|Russia|Tuned afterburners|speed:1.05|1.03,1.02,1,0||#eef1f3,#8a1f2b,nose|Enormous swing-wing bomber that outruns plenty of fighters.',
+  '6|j20|Jade Spear|China|Long-range radar face|radar:1.08|1.04,1.03,1.02,0.04||#1f6b52,#d9c27a,splinter|Stealth interceptor with a very long first look.',
+  '6|gripene|Aurora Falk|Sweden|Quick-turn avionics|lock:0.92|1.06,1.04,1.03,0.05||#274b6e,#7fe0c0,stripes|Compact multirole fighter that is always ready first.',
+  '6|amx|Basalt Ram|Italy|Reactive plating|armor:0.92|1.06,1.05,1.05,0.06||#3b3b3f,#e0672a,splinter|Modern ground-pounder that keeps flying out of pure stubbornness.',
+  '6|b21|Quiet Continent|USA|Colder engines|ecm:1.12|1.04,1.04,1.02,0.04||#3a4048,#22262c,two|Flying-wing bomber that barely exists on radar.',
+  '6|rafale|Tidebreaker|France|Naval power boost|accel:1.1|1.05,1.02,1.03,0.04||#14405c,#f1f1e6,stripes|Deck fighter that leaps back to speed after every turn.',
+  '6|tigerhad|Copper Mantis|Spain|Steadied cannon|gdmg:1.07|1.05,1.03,1,0||#8b5a33,#25372f,splinter|Slim gunship with a very straight-shooting nose gun.',
+  '6|x47b|Pale Manta|USA|Edge-aligned bay|ecm:1.1|1.05,1.06,1.03,0.06||#dcdfe0,#4c5a70,nose|Flying-wing drone that slips in and leaves only smoke.',
+  '6|ac130j|Brass Verdict|USA|Faster loaders|rof:1.08|1.03,1.03,1,0.03||#5c4a2a,#d9b85f,stripes|Side-firing gunship with a crew that really hates waiting.',
+  '7|ax72|Scarlet Paradox|USA|Vectoring trim|turn:1.05|1.05,1.03,1.03,0.05||#8f1f3a,#1a1c22,splinter|Sixth-generation fighter that turns first and explains later.',
+  '7|jx38|Cobalt Meteor|China|Supercruise intakes|speed:1.05|1.05,1.02,1.03,0.05||#1b3fa0,#9fd0ff,nose|High-speed interceptor painted the colour of the sky it leaves behind.',
+  '7|ls75|Obsidian Plough|USA|Layered armour|armor:0.92|1.05,1.05,1.05,0.05||#1c1e20,#d9a441,blotch|Strike jet that goes in low, slow and completely unbothered.',
+  '7|b77|Violet Horizon|USA|Dense munitions|ord:1.07|1.04,1.04,1.03,0.05||#3d2f66,#b99ae8,splinter|Stealth bomber whose payload hits a little harder.',
+  '7|n77|Storm Petrel|USA|Hardened gear|armor:0.93|1.05,1.03,1.03,0.05||#39586b,#f2c14e,stripes|Deck fighter built for bad weather and worse odds.',
+  '7|ah70|Night Mantis|USA|Ducted tail fan|speed:1.06|1.05,1.03,1,0||#1d2b24,#7bd88f,nose|Fast stealth gunship that arrives before its sound does.',
+  '7|lx90|Hollow King|Europe|Predictive autopilot|turn:1.05|1.05,1.04,1.03,0.05||#23252b,#d8d2f0,splinter|Pilotless hunter that always seems to know your next move.',
+  '7|bh75|Iron Cathedral|USA|Dense bomb racks|ord:1.07|1.03,1.03,1,0.04||#5a5f66,#c0392b,nose|Blended-wing colossus with laser cover and heavier bombs.',
+  '8|kr95|Solar Lancer|Russia|Plasma igniters|abFuel:1.1|1.05,1.03,1.03,0.05||#f0a01e,#2a1c12,nose|Interceptor that stays on full burn longer than seems healthy.',
+  '8|kx90|Mirror Dancer|Japan|Adaptive skin|ecm:1.12|1.05,1.03,1.03,0.05||#aab7c4,#e34f7a,splinter|Multirole fighter whose skin argues with your radar.',
+  '8|au95|Tectonic|Australia|Braced rails|gdmg:1.07|1.04,1.04,1.04,0.05||#6e3b1f,#e8c98a,splinter|Railgun striker. When it fires, the ground notices.',
+  '8|hb99|Last Horizon|Europe|Shock-wave rider|speed:1.04|1.03,1.04,1.02,0.04||#16181d,#e5533c,stripes|Hypersonic bomber that is already leaving when the bombs land.',
+  '8|nx88|Abyss Runner|USA|Active hull cooling|regen:0.004|1.05,1.03,1.03,0.05||#0f2a44,#39d0c8,nose|Deck fighter with a hull that slowly patches itself.',
+  '8|vh90|Glass Scorpion|France|Overcharged coil|gdmg:1.07|1.05,1.04,1,0||#4b7f86,#f5efe0,splinter|Electric gunship with a very pointed opinion.',
+  '8|tx90|Empty Throne|UK|Swarm memory|lock:0.92|1.05,1.04,1.03,0.05||#2a2a30,#c9a7ff,nose|The last word in unmanned fighters. Nobody is on board to feel sorry.',
+  '8|gh90|Worldbreaker|USA|Auto-loading battery|rof:1.08|1.03,1.03,1,0.04||#24272c,#ff6a3d,splinter|Flying artillery that barely pauses for breath.',
+]){const [tier,base,name,nat,perk,fx,dim,ex,paint,role]=l.split('|'),B=PLANES[base],t=+tier,up=t-B.tier,[fk,fv]=fx.split(':'),[L,S,C,sw]=dim.split(',').map(Number),sh={...B.shape},[c1,c2,pat]=paint.split(',');
+  sh.len=Math.round(sh.len*L*10)/10;sh.span=Math.round(sh.span*S*10)/10;sh.chord=Math.round(sh.chord*C*10)/10;sh.sweep=+(sh.sweep+sw).toFixed(2);if(ex)for(const e of ex.split(','))sh[e.split(':')[0]]=true;
+  const o={...B,id:'vp'+t+B.cls.slice(0,3)+(B.cls==='attacker'?'k':''),name,branch:10,tier:t,cls:B.cls,prem:PREMC[t],perk,fx:{...B.fx,[fk]:fk==='regen'?+fv+(B.fx&&B.fx.regen||0):+((B.fx&&B.fx[fk]||1)*fv).toFixed(3)},_hr:(B.shape.len+B.shape.span)*0.2,nation:nat+' (concept)',role,shape:sh,paint:{c1,c2,pat},gun:B.gunId,basis:base,
+    hp:B.hp/(2*(1+0.1*(B.tier-1)))*1.12*(1+0.06*up),turn:+(B.turn*1.03).toFixed(2),speed:Math.round(B.speed*1.03*(1+0.03*up))};
+  for(const k of ['rp','cr','cm','prevs','prev','_gs','_g','gunner'])delete o[k];P(o);}
 for(const d of PLANE_LIST)if(d.hv){d.hp=Math.round(d.hp*1.5);d.tur=d.tur.map(k=>HVT[k]);d.nEng=d.shape.nacs?d.shape.nacs.length*2:2;
   const k=d.tier>=8?'laser':d.tier===7?'coil':d.tier>=4?'rotary':'mg';d.tg={k,dmg:5+d.tier*2.5,cd:0.2,rg:580+d.tier*22,big:d.tier>=4};}
 // prerequisites: any aircraft at the nearest lower tier of the same branch (alternates at a tier share them)
@@ -1462,9 +1537,9 @@ const addonCost=def=>Math.round(COST[def.tier][1]*0.45/50)*50;
 const upFor=id=>Object.assign({addon:!!(save.addons&&save.addons[id])},getUp(id));
 function baseStats(def,e,a,c,g,o,m,r){
   return {armor:1,lock:1,irLock:1,radar:1,ammo:1,regen:0,speed:def.speed*(1+0.035*e)*(r==='interceptor'?1.06:1),minSpeed:def.minSpeed,accel:def.accel*(1+0.06*e),
-    turn:def.turn*(1+0.035*c)*(r==='fighter'?1.08:1),hp:Math.round(def.hp*(1+0.07*a)*(r==='carrier'?1.15:r==='ucav'?0.85:1)),sig:r==='ucav'?1.3:1,
-    gunDmg:1+0.07*g,gunRof:1+0.04*g,ord:1+0.06*o,seek:1+0.06*o,cm:def.cm+m*2+(r==='multirole'?2:0)+(r==='bomber'&&def.tier>=4?4:0)+(r==='heavy'?6:0),ab:def.ab,
-    cls:r,abFuel:r==='interceptor'?1.2:r==='ucav'?1e6:1,lockMul:r==='interceptor'?0.75:1,gndTaken:r==='attacker'?0.65:r==='gunship'||r==='heavy'?0.75:1,gndDmg:r==='attacker'?1.2:r==='gunship'?1.3:1,
+    turn:def.turn*(1+0.035*c)*(r==='fighter'?1.08:1),hp:Math.round(def.hp*(1+0.07*a)*(r==='carrier'?1.15:r==='ucav'?0.85:1)*(def.prem&&!def.basis?1.08:1)),sig:r==='ucav'?1.3:1,
+    gunDmg:(1+0.07*g)*(def.prem?1.06:1),gunRof:1+0.04*g,ord:(1+0.06*o)*(def.prem?1.06:1),seek:1+0.06*o,cm:def.cm+m*2+(r==='multirole'?2:0)+(r==='bomber'&&def.tier>=4?4:0)+(r==='heavy'?6:0),ab:def.ab,
+    cls:r,abFuel:r==='interceptor'?1.2:r==='ucav'?1e6:1,lockMul:r==='interceptor'?0.75:1,gndTaken:r==='attacker'?0.65:r==='heavy'?0.5:r==='gunship'?0.75:1,gndDmg:r==='attacker'?1.2:r==='gunship'?1.3:1,
     bombDmg:r==='bomber'||r==='heavy'?1.25:1,rearm:r==='multirole'?2:r==='heavy'?1.5:1,brake:r==='carrier'?1.6:1,mnvCd:r==='fighter'?0.7:1};
 }
 // flat cost curve: a full upgrade (6 stats × 5 levels) costs about 1.5× the tier's purchase price
@@ -2029,7 +2104,7 @@ function drawStores(X,def,stores,g){
 const MFX={solid:['solid',26,9,1.5,3.4,'238,238,236',0.62],radar:['solid',34,11,2.1,4.2,'240,240,238',0.66],agm:['solid',24,10,1.3,4.4,'214,212,206',0.55],rocket:['solid',17,6,0.75,2.6,'226,222,214',0.5],
   ram:['ram',36,8,1.1,2.4,'198,214,236',0.34],hyper:['hyper',52,12,1.7,4,'255,226,206',0.6],cruise:['cruise',13,6,0.7,1.8,'206,206,206',0.22],exo:['exo',30,9,1.1,2.8,'176,226,255',0.5],plas:['plas',26,16,0.6,4,'196,140,255',0.5],quick:['solid',17,6,0.9,2.2,'236,236,234',0.5],sam:['solid',40,13,2.4,5.6,'232,228,220',0.7]};
 function mfx(wd){return wd._fx||(wd._fx=MFX[wd.plas?'plas':wd.cruise?'cruise':wd.id==='hx1'||wd.kinetic||wd.id==='ax8'||wd.hyp?'hyper':wd.ramjet?'ram':wd.id==='sam'?'sam':wd.cat==='rocket'?'rocket':wd.tier>=7?'exo':wd.quick||wd.id==='micro'?'quick':wd.cat==='rdm'?'radar':wd.cat==='agm'?'agm':'solid']);}
-const PLUME={};function plume(k){if(PLUME[k])return PLUME[k];const c=document.createElement('canvas');c.width=128;c.height=40;const X=c.getContext('2d'),C={solid:['#fffdf0','255,214,110','255,120,36','255,60,20'],ram:['#f4fbff','150,210,255','90,120,255','110,60,255'],hyper:['#ffffff','255,236,190','255,130,60','255,50,90'],cruise:['#fff1d8','255,190,110','255,120,50','255,90,30'],exo:['#ffffff','150,245,255','60,170,255','70,90,255'],plas:['#ffffff','224,180,255','160,80,255','110,40,255']}[k];
+const PLUME={};function plume(k){if(PLUME[k])return PLUME[k];const c=document.createElement('canvas');c.width=128;c.height=40;const X=c.getContext('2d',RAM),C={solid:['#fffdf0','255,214,110','255,120,36','255,60,20'],ram:['#f4fbff','150,210,255','90,120,255','110,60,255'],hyper:['#ffffff','255,236,190','255,130,60','255,50,90'],cruise:['#fff1d8','255,190,110','255,120,50','255,90,30'],exo:['#ffffff','150,245,255','60,170,255','70,90,255'],plas:['#ffffff','224,180,255','160,80,255','110,40,255']}[k];
   const cone=(w,L,a)=>{const g=X.createLinearGradient(128,0,128-L,0);g.addColorStop(0,`rgba(${C[1]},${a})`);g.addColorStop(0.45,`rgba(${C[2]},${a*0.7})`);g.addColorStop(1,`rgba(${C[3]},0)`);X.fillStyle=g;X.beginPath();X.moveTo(127,20-w*0.55);X.quadraticCurveTo(128-L*0.3,20-w,128-L,20);X.quadraticCurveTo(128-L*0.3,20+w,127,20+w*0.55);X.closePath();X.fill();};
   X.globalCompositeOperation='lighter';cone(19,126,0.45);cone(12,96,0.8);cone(6,60,1);const g=X.createLinearGradient(128,0,78,0);g.addColorStop(0,C[0]);g.addColorStop(1,'rgba(255,255,255,0)');X.fillStyle=g;X.beginPath();X.moveTo(128,16);X.quadraticCurveTo(104,16,78,20);X.quadraticCurveTo(104,24,128,24);X.fill();
   if(k!=='cruise'&&k!=='plas')for(let i=0;i<4;i++){X.fillStyle=`rgba(255,255,255,${0.6-i*0.13})`;X.beginPath();X.ellipse(112-i*17,20,5-i*0.6,3.4-i*0.5,0,0,TAU);X.fill();}
@@ -2099,7 +2174,8 @@ function drawPlane(X,def,paint,o){
   o=o||{};const g=o.sw?geomSw(def,o.sw):geom(def),s=def.shape;
   if(o.shadow){X.fillStyle=o.shadowCol||'rgba(8,18,6,0.26)';X.fill(g.body);return;}
   // exhaust and afterburner plumes
-  if(s.type!=='prop'&&o.throttle!=null&&g.noz.length){
+  const ph0=o.ph,ST=!ph0||ph0==='s',OV=!ph0||ph0==='o',la=o.light??-2.35,lx=Math.cos(la),ly=Math.sin(la);
+  if((!ph0||ph0==='u')&&s.type!=='prop'&&o.throttle!=null&&g.noz.length){
     X.save();X.globalCompositeOperation='lighter';
     for(const q of g.noz){const n={x:q.x-nozLen(def,q)*0.9,y:q.y,r:q.r*0.8},L=o.boost?17+Math.random()*8:3+o.throttle*6;
       const gr=X.createLinearGradient(n.x,0,n.x-L,0);
@@ -2110,13 +2186,14 @@ function drawPlane(X,def,paint,o){
         X.drawImage(SPR.glowO,n.x-n.r*6,n.y-n.r*6,n.r*12,n.r*12);}}
     X.restore();
   }
+  if(ST){
   if(g.heli&&g.heli.skids){X.strokeStyle='#26292b';X.lineWidth=0.9;X.lineCap='round';for(const sy of [-1,1]){X.beginPath();X.moveTo(g.h*0.5,sy*g.w*0.62);X.lineTo(-g.h*0.2,sy*g.w*0.62);X.stroke();X.lineWidth=0.6;X.beginPath();X.moveTo(g.h*0.28,sy*g.w*0.62);X.lineTo(g.h*0.28,sy*g.w*0.35);X.moveTo(-g.h*0.06,sy*g.w*0.62);X.lineTo(-g.h*0.06,sy*g.w*0.35);X.stroke();X.lineWidth=0.9;}}
   if(o.stores&&!o.storesTop)drawStores(X,def,o.stores,g);
   X.fillStyle=paint.c1;X.fill(g.body);
   if(paint.pat&&paint.pat!=='solid'){X.save();X.clip(g.body);drawPattern(X,def,g,paint);X.restore();}
   if(paint.decal){X.save();X.clip(g.body);drawDecal(X,def,g,paint.decal);X.restore();}
   // sun-direction shading (o.light = light angle in the aircraft's local frame)
-  const la=o.light??-2.35,lx=Math.cos(la),ly=Math.sin(la),R=Math.max(g.h,g.sp);
+  const R=Math.max(g.h,g.sp);
   const sg=X.createLinearGradient(lx*R,ly*R,-lx*R,-ly*R);sg.addColorStop(0,'rgba(255,255,255,0.24)');sg.addColorStop(0.45,'rgba(255,255,255,0.02)');sg.addColorStop(1,'rgba(0,0,0,0.32)');
   X.fillStyle=sg;X.fill(g.body);
   const fg=X.createLinearGradient(0,-g.w/2,0,g.w/2);fg.addColorStop(0,'rgba(0,0,0,0.14)');fg.addColorStop(0.38,'rgba(255,255,255,0.22)');fg.addColorStop(0.62,'rgba(255,255,255,0.04)');fg.addColorStop(1,'rgba(0,0,0,0.32)');
@@ -2141,31 +2218,48 @@ function drawPlane(X,def,paint,o){
     if(cp.dark){cg.addColorStop(0,'#5d6d7a');cg.addColorStop(1,'#0a0f14');}else{cg.addColorStop(0,'#bfe3f7');cg.addColorStop(0.4,'#2c5170');cg.addColorStop(1,'#0a131c');}
     X.fillStyle=cg;X.beginPath();X.ellipse(cp.x,0,cp.rx,cp.ry,0,0,TAU);X.fill();X.strokeStyle='rgba(0,0,0,0.5)';X.lineWidth=0.5;X.stroke();
     X.fillStyle='rgba(255,255,255,0.5)';X.beginPath();X.ellipse(cp.x+cp.rx*0.25+lx*cp.ry*0.3,ly*cp.ry*0.45,cp.rx*0.35,cp.ry*0.22,0,0,TAU);X.fill();}
-  for(const pr of g.props){
-    if(!g.props.length)break;
+  }
+  if(OV)for(const pr of g.props){
     X.fillStyle=paint.c2;X.beginPath();X.ellipse(pr.x-0.6,pr.y,2.2,1.6,0,0,TAU);X.fill();
     const spin=o.t!=null;X.fillStyle=spin?'rgba(30,30,30,0.18)':'rgba(25,25,25,0.3)';X.beginPath();X.ellipse(pr.x+0.6,pr.y,1.2,pr.r,0,0,TAU);X.fill();
     if(spin){X.strokeStyle='rgba(20,20,20,0.6)';X.lineWidth=1.1;const ph=o.t*47+pr.y;for(let k=0;k<2;k++){const L=pr.r*Math.cos(ph+k*Math.PI/2);X.beginPath();X.moveTo(pr.x+0.6,pr.y-L);X.lineTo(pr.x+0.6,pr.y+L);X.stroke();}}
     else{X.strokeStyle='rgba(20,20,20,0.75)';X.lineWidth=1.2;X.beginPath();X.moveTo(pr.x+0.6,pr.y-pr.r*0.9);X.lineTo(pr.x+0.6,pr.y+pr.r*0.9);X.stroke();}
   }
   if(g.heli){const H=g.heli;
-    for(const e of H.eng){X.fillStyle=shade(paint.c1,-0.14);X.beginPath();X.ellipse(e.x,e.y,e.rx,e.ry,0,0,TAU);X.fill();X.strokeStyle='rgba(0,0,0,0.35)';X.lineWidth=0.4;X.stroke();
+    if(ST){for(const e of H.eng){X.fillStyle=shade(paint.c1,-0.14);X.beginPath();X.ellipse(e.x,e.y,e.rx,e.ry,0,0,TAU);X.fill();X.strokeStyle='rgba(0,0,0,0.35)';X.lineWidth=0.4;X.stroke();
       X.fillStyle='rgba(255,255,255,0.18)';X.beginPath();X.ellipse(e.x+e.rx*0.1,e.y-e.ry*0.3,e.rx*0.7,e.ry*0.3,0,0,TAU);X.fill();X.fillStyle='#161819';X.beginPath();X.ellipse(e.x-e.rx+0.5,e.y,0.6,e.ry*0.55,0,0,TAU);X.fill();}
     if(def.id==='ah64a'||def.id==='ah1s'){X.fillStyle='#1d2022';X.beginPath();X.arc(g.h-g.w*0.25,0,g.w*0.15,0,TAU);X.fill();}
-    if(!H.coax){X.fillStyle='rgba(28,30,33,0.3)';X.fillRect(H.tr.x-H.tr.r,H.tr.y-0.45,H.tr.r*2,0.9);X.fillStyle='#2a2d30';X.beginPath();X.arc(H.tr.x,H.tr.y,0.8,0,TAU);X.fill();}
-    const spin=o.t!=null,ph=spin?o.t*26:0.5;
+    if(!H.coax){X.fillStyle='rgba(28,30,33,0.3)';X.fillRect(H.tr.x-H.tr.r,H.tr.y-0.45,H.tr.r*2,0.9);X.fillStyle='#2a2d30';X.beginPath();X.arc(H.tr.x,H.tr.y,0.8,0,TAU);X.fill();}}
+    if(OV){const spin=o.t!=null,ph=spin?o.t*26:0.5;
     X.fillStyle='rgba(30,34,38,0.07)';X.beginPath();X.arc(H.rx,0,H.R,0,TAU);X.fill();X.strokeStyle='rgba(20,22,25,0.14)';X.lineWidth=0.6;X.stroke();
     for(const dir of H.coax?[1,-1]:[1])for(const [lag,al] of (spin?[[0,0.62],[0.1,0.28],[0.2,0.12]]:[[0,0.9]])){X.fillStyle='rgba(28,30,33,'+al+')';
       for(let k=0;k<H.nb;k++){X.save();X.translate(H.rx,0);X.rotate(dir*(ph-lag)+k*TAU/H.nb+(dir<0?0.5:0));X.beginPath();X.moveTo(1.6,-H.bw*0.5);X.lineTo(H.R,-H.bw*0.38);X.lineTo(H.R,H.bw*0.38);X.lineTo(1.6,H.bw*0.5);X.closePath();X.fill();X.restore();}}
-    X.fillStyle='#3a3e42';X.beginPath();X.arc(H.rx,0,2,0,TAU);X.fill();X.fillStyle='#202326';X.beginPath();X.arc(H.rx,0,1,0,TAU);X.fill();}
+    X.fillStyle='#3a3e42';X.beginPath();X.arc(H.rx,0,2,0,TAU);X.fill();X.fillStyle='#202326';X.beginPath();X.arc(H.rx,0,1,0,TAU);X.fill();}}
+  if(!OV)return;
   if(def.hv)drawHv(X,def,g,o,paint);
   if(o.muz){const k=gunKind(o.gun||def.gun);if(s.type==='prop'&&!/hub|motor|nose/i.test((o.gun||def.gun).name))for(const sy of [-1,1])drawMuzzle(X,g.le+2,sy*g.sp*0.35,k);else drawMuzzle(X,g.h*0.82,0,k);}
   if(o.lights){const tipx=g.le-g.so-g.tc*0.35;X.save();X.globalCompositeOperation='lighter';
     X.drawImage(SPR.glowR,tipx-4,-g.sp-4,8,8);X.drawImage(SPR.glowG,tipx-4,g.sp-4,8,8);
     if((o.t*1.3%1)<0.1)X.drawImage(SPR.glowW,-g.h-6,-6,12,12);X.restore();}
 }
+// ---- aircraft pictures: the airframe is painted once per look (paint, weapons left, wing sweep, sun direction in 12 steps) and then reused, instead of being drawn from scratch every frame.
+// The pictures live in ordinary memory (willReadFrequently), so a graphics driver hiccup cannot wipe them.
+const PSP=new Map(),PSP_MAX=420,PSL=12;let PSQ=0,pspNew=0,pspF=-1;
+const ramC=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.x2=c.getContext('2d',{willReadFrequently:true})||c.getContext('2d');return c;};
+function pspQ(){const need=(G.zoom||1)*DPR*1.15;if(!PSQ||need>PSQ||need<PSQ*0.5){PSQ=clamp(Math.ceil(need*1.15*2)/2,1.5,4);PSP.clear();}return PSQ;}
+function pspMake(k,def,sw,paint){const q=PSQ,g=sw?geomSw(def,sw):geom(def),hx=Math.ceil(Math.max(g.h,g.ext||0)+20),hy=Math.ceil(Math.max(g.sp,g.w)+14),c=ramC(Math.ceil(hx*2*q),Math.ceil(hy*2*q)),X=c.x2;c.hx=hx;c.hy=hy;X.scale(q,q);X.translate(hx,hy);paint(X);
+  if(PSP.size>=PSP_MAX)PSP.delete(PSP.keys().next().value);PSP.set(k,c);return c;}
+function drawPlaneC(X,def,paint,o){pspQ();if(pspF!==G.t){pspF=G.t;pspNew=0;}
+  if(!paint._k)Object.defineProperty(paint,'_k',{value:JSON.stringify(paint),enumerable:false});
+  const n=((Math.round((o.light??-2.35)/TAU*PSL)%PSL)+PSL)%PSL,b=def.id+'|'+paint._k+'|'+(o.sw||0)+'|'+(o.mark||'')+'|'+(o.storesTop?1:0)+'|'+(o.stores?o.stores.join():'')+'|';let c=PSP.get(b+n);
+  if(!c&&pspNew>=2)for(let i=1;i<=PSL/2&&!c;i++)c=PSP.get(b+(n+i)%PSL)||PSP.get(b+(n+PSL-i)%PSL); // at most two new pictures per frame while a neighbouring sun angle will do
+  if(!c){pspNew++;c=pspMake(b+n,def,o.sw,Y=>drawPlane(Y,def,paint,{...o,ph:'s',light:n/PSL*TAU}));}
+  o.ph='u';if(o.throttle!=null)drawPlane(X,def,paint,o);X.drawImage(c,-c.hx,-c.hy,c.hx*2,c.hy*2);if(o.t!=null){o.ph='o';drawPlane(X,def,paint,o);}}
+// soft two-layer ground shadow, same idea
+function planeShadow(X,def,sw){pspQ();const k='sh|'+def.id+'|'+sw,c=PSP.get(k)||pspMake(k,def,sw,Y=>{for(const [z,a] of [[1,'rgba(8,18,6,0.14)'],[1.035,'rgba(8,18,6,0.1)']]){Y.save();Y.scale(z,z);drawPlane(Y,def,null,{shadow:true,shadowCol:a,sw});Y.restore();}});X.drawImage(c,-c.hx,-c.hy,c.hx*2,c.hy*2);}
+const WRECKP={c1:'#3a3a38',c2:'#222',pat:'solid'};
 // soft sprites used by effects
-const SPR=(()=>{const mk=(stops,n)=>{n=n||64;const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);
+const mkSPR=()=>{const mk=(stops,n)=>{n=n||64;const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d',RAM),gr=g.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);
   stops.forEach(s=>gr.addColorStop(s[0],s[1]));g.fillStyle=gr;g.fillRect(0,0,n,n);return c;};
   return {fire:mk([[0,'rgba(255,250,220,1)'],[0.25,'rgba(255,200,90,0.9)'],[0.6,'rgba(240,90,20,0.45)'],[1,'rgba(160,30,0,0)']]),
     glowW:mk([[0,'rgba(255,255,255,1)'],[0.3,'rgba(255,255,255,0.5)'],[1,'rgba(255,255,255,0)']],32),
@@ -2178,8 +2272,8 @@ const SPR=(()=>{const mk=(stops,n)=>{n=n||64;const c=document.createElement('can
     _smoke:{},smoke(col,v){const k=col[0]+','+col[1]+','+col[2]+'|'+(v||0);return this._smoke[k]||(this._smoke[k]=this.puff((v||0)+1,(d,e)=>{const q=1+(e-0.5)*0.75;return col.map(c=>Math.round(clamp(c*q,0,255))).join(',');},0.34));},
     _fp:{},firePuff(hot,v){const k=hot+v;return this._fp[k]||(this._fp[k]=this.puff(v+11,(d,e)=>hot?(d<0.3?'255,246,196':d<0.62?'255,196,84':'255,112,28'):(d<0.35?'255,164,64':d<0.65?'226,84,22':'120,38,16'),hot?0.5:0.4));},
     _pv:{},plasPuff(v){return this._pv[v]||(this._pv[v]=this.puff(v+21,d=>d<0.3?'255,240,255':d<0.62?'200,130,255':'96,60,255',0.5));},
-    puff(seed,col,al){const c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d'),r=mulberry32(seed*77);for(let i=0;i<17;i++){const a=r()*TAU,d=Math.sqrt(r())*(i<5?0.25:0.62),x=36+Math.cos(a)*d*34,y=36+Math.sin(a)*d*34,R=(i<5?16:11)*(0.75+r()*0.5),q=col(d,clamp(0.5-(x+y-72)/72,0,1)),gr=g.createRadialGradient(x-R*0.2,y-R*0.25,0,x,y,R);gr.addColorStop(0,`rgba(${q},${al})`);gr.addColorStop(0.55,`rgba(${q},${al*0.6})`);gr.addColorStop(1,`rgba(${q},0)`);g.fillStyle=gr;g.fillRect(0,0,72,72);}return c;}};
-})();
+    puff(seed,col,al){const c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d',RAM),r=mulberry32(seed*77);for(let i=0;i<17;i++){const a=r()*TAU,d=Math.sqrt(r())*(i<5?0.25:0.62),x=36+Math.cos(a)*d*34,y=36+Math.sin(a)*d*34,R=(i<5?16:11)*(0.75+r()*0.5),q=col(d,clamp(0.5-(x+y-72)/72,0,1)),gr=g.createRadialGradient(x-R*0.2,y-R*0.25,0,x,y,R);gr.addColorStop(0,`rgba(${q},${al})`);gr.addColorStop(0.55,`rgba(${q},${al*0.6})`);gr.addColorStop(1,`rgba(${q},0)`);g.fillStyle=gr;g.fillRect(0,0,72,72);}return c;}};
+},SPR=mkSPR();
 // draw a plane fitted into a canvas element (for menus)
 function drawPlaneFit(cvs,def,paint,opt){
   opt=opt||{};const dpr=Math.min(2,window.devicePixelRatio||1);
@@ -2618,12 +2712,14 @@ g.fillStyle=B.sand;g.beginPath();g.ellipse(ix,iy,ir+25,ir*0.7+25,r()*3,0,TAU);g.
     for(let k=0;k<4;k++){const hy=by-300+k*150,hx=ax+(side>0?200:-70);g.fillStyle='rgba(0,0,0,0.3)';g.fillRect(hx+6,hy+8,70,60);g.fillStyle='#7c8184';g.fillRect(hx,hy,70,60);g.fillStyle='rgba(255,255,255,0.14)';for(let s=0;s<60;s+=8)g.fillRect(hx,hy+s,70,3);}}
   return c;
 }
+// fade a cloud picture out before its border, so no straight cut-off edge shows
+function softEdge(g,n){const q=g.createRadialGradient(n/2,n/2,n*0.3,n/2,n/2,n/2);q.addColorStop(0,'rgba(0,0,0,1)');q.addColorStop(1,'rgba(0,0,0,0)');g.globalCompositeOperation='destination-in';g.fillStyle=q;g.fillRect(0,0,n,n);g.globalCompositeOperation='source-over';}
 function makeClouds(){
   const spr=[];
-  for(let v=0;v<4;v++){const c=document.createElement('canvas');c.width=c.height=320;const g=c.getContext('2d'),r=mulberry32(99+v);
+  for(let v=0;v<4;v++){const c=document.createElement('canvas');c.width=c.height=320;const g=c.getContext('2d',RAM),r=mulberry32(99+v);
     for(let i=0;i<14;i++){const x=160+(r()-0.5)*170,y=160+(r()-0.5)*110,rad=40+r()*60;const gr=g.createRadialGradient(x,y,0,x,y,rad);
-      gr.addColorStop(0,'rgba(255,255,255,0.9)');gr.addColorStop(0.6,'rgba(248,251,255,0.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,320,320);}
-    const s=document.createElement('canvas');s.width=s.height=320;const sg=s.getContext('2d');sg.drawImage(c,0,0);sg.globalCompositeOperation='source-in';sg.fillStyle='rgba(10,25,10,1)';sg.fillRect(0,0,320,320);
+      gr.addColorStop(0,'rgba(255,255,255,0.9)');gr.addColorStop(0.6,'rgba(248,251,255,0.5)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,320,320);}softEdge(g,320);
+    const s=document.createElement('canvas');s.width=s.height=320;const sg=s.getContext('2d',RAM);sg.drawImage(c,0,0);sg.globalCompositeOperation='source-in';sg.fillStyle='rgba(10,25,10,1)';sg.fillRect(0,0,320,320);
     spr.push({c,s});}
   return spr;
 }
@@ -2633,8 +2729,8 @@ function makeClouds(){
 // =====================================================================
 let G=null,player=null;
 const cv=document.getElementById('game'),ctx=cv.getContext('2d');
-let DPR=1,CW=innerWidth,CH=innerHeight;
-function resize(){DPR=Math.min(2,window.devicePixelRatio||1);CW=innerWidth;CH=innerHeight;cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR);if(!G)renderMenu();}
+let DPR=1,CW=innerWidth,CH=innerHeight,RS=1,slowT=0,pace=0,rsP=0,rsOff=false; // RS: drawing resolution, lowered by frame() on slow machines (and put back if that does not help, e.g. a 30 Hz battery mode)
+function resize(){DPR=Math.max(0.6,Math.min(2,window.devicePixelRatio||1)*RS);CW=innerWidth;CH=innerHeight;cv.width=Math.round(CW*DPR);cv.height=Math.round(CH*DPR);if(!G)renderMenu();}
 addEventListener('resize',resize);
 
 function makePlane(def,team,name,isPlayer,load,up,paint){
@@ -2653,7 +2749,7 @@ function pickBotPlane(tier,filter){
   for(const p of PLANE_LIST){if(p.hv||p.prem||filter&&!filter(p)||(!p.tier&&tier))continue;/* Tier 0 only meets Tier 0 */const d=p.tier-tier,n=(d===0?6:d===-1?2:d===1&&!noUp?1:0)*(p.branch>=6?0.34:1);for(let k=0;k<Math.ceil(n);k++)c.push(p);}
   return c.length?pick(c):pickBotPlane(tier);
 }
-const forcedStrike=def=>def.cls==='bomber'||def.gun.none||!!def.heli||def.branch===7;
+const forcedStrike=def=>def.cls==='bomber'||def.gun.none||!!def.heli||def.cls==='ucav';
 function startMatch(){const why=ui.mission||ui.first?'':hvBlock(PLANES[flyId()],save.settings.mode);if(why){ui.tab='play';$('#menu').classList.add('on');renderMenu();toast(why);return;}
   Portal.ad(()=>{startMatchNow();Portal.start();});}
 function startMatchNow(){
@@ -2893,10 +2989,39 @@ const pickNum=(p,q)=>p.pickN&&p.pickN.get(q)||0;
 function pickSet(p,L){p.pickF=new Map();p.picks=L.slice(0,PICK_MAX);p.pickN=new Map(p.picks.map((q,i)=>[q,i+1]));p.desigOut=0;if(p.picks.length&&!p.picks.includes(p.desig))p.desig=null;}
 // rounds already sent to each chosen target: everyone gets one before anybody gets a second
 const myRounds=(p,t)=>p.pickF&&p.pickF.get(t)||0;
-// after a round leaves: count it, and for ordinary weapons make the next target in the list current
-function pickStep(p,t,multi){const L=pickList(p);if(!L.includes(t))return;(p.pickF||(p.pickF=new Map())).set(t,myRounds(p,t)+1);if(multi||L.length<2)return;
-  const i=L.indexOf(t),n=L.length,R=tgtRange(p,!!t.isGround);let b=null,bn=myRounds(p,t)+1;for(let k=1;k<n;k++){const q=L[(i+k)%n];if(!!q.isGround===!!t.isGround&&myRounds(p,q)<bn&&d2(q,p)<R*R){bn=myRounds(p,q);b=q;}}
-  if(b){p.desig=b;p.desigMan=true;p.desigOut=0;}}
+// ---- smart salvo: plays out the rounds already flying at t (ours and the wingmen's) against the SAM / AA sites on their way, and returns the chance that t dies
+// extra = further rounds of wd fired now, one after another. Same rules as intercept(): one try per site and round, then the site reloads.
+function roundDmg(wd,dmg,t,o){let d=dmg*(wd.cluster?wd.cluster*0.35:1);if(wd.kinetic)d*=0.9;
+  if(t.isGround){d*=gMul(wd,t)*(o.st?o.st.gndDmg:1);if(G.exposed&&t.obj)d*=1.4;}else{if(t.parts)d*=0.4;d*=t.st.armor||1;if(t.tu)d*=0.5;}return d;}
+const hitP=(wd,t)=>t.isGround?(wd.cat==='agm'?0.95:0.9):(t.isDrone?0.8:0.6)*(t.cm>0?0.55+0.45*(wd.cm??0.5):1);
+function killChance(p,t,wd,extra){
+  if(t.shielded)return 0;const R=[],rd=(dm,w,eta,v,x,y,pd)=>{const D=[];
+    if(w.cat==='agm'||w.cat==='gbomb')for(const g of G.ground){if(!g.alive||g.team===p.team||g.type!=='sam'&&g.type!=='aa'&&!GT[g.type].aa||g.type==='sam'&&!G.samOn||pd&&pd.has(g.id))continue;const sam=g.type==='sam',r=sam?900:560;if(segD2(g.x,g.y,x,y,t.x,t.y)>r*r)continue;
+      D.push({g,c:(sam?(w.cat==='agm'?0.4:0.35):(w.cat==='agm'?0.25:0.2))*(w.cat==='agm'?w.skim??1:1),cd:sam?1.4:0.8,in:Math.max(0,eta-(r+Math.hypot(g.x-t.x,g.y-t.y))/v)});}
+    R.push({dm,eta,D,h:hitP(w,t)});};
+  for(const m of G.missiles)if(m.target===t&&m.team===p.team&&m.seek)rd(roundDmg(m.wd,m.dmg,t,m.owner),m.wd,Math.hypot(m.x-t.x,m.y-t.y)/Math.max(250,m.v),Math.max(250,m.v),m.x,m.y,m.pd);
+  for(const b of G.bombs)if(b.tgt===t&&b.team===p.team){const e=Math.max(0.05,b.T-b.t);rd(roundDmg(b.wd,b.dmg,t,b.owner),b.wd,e,Math.max(120,Math.hypot(b.x-t.x,b.y-t.y)/e),b.x,b.y,b.pd);}
+  if(extra){const bm=wd.cat==='gbomb',d=Math.hypot(p.x-t.x,p.y-t.y),v=bm?Math.max(260,p.v*0.85):Math.max(300,wd.speed+p.v*0.6),dm=roundDmg(wd,wd.dmg*p.st.ord*(bm?p.st.bombDmg:1),t,p);for(let i=0;i<extra;i++)rd(dm,wd,d/v+i*(bm?0.3:0.7),v,p.x,p.y,null);}
+  if(!R.length)return 0;R.sort((a,b)=>a.eta-b.eta);let win=0;const N=80;
+  for(let k=0;k<N;k++){let hp=t.hp;const busy=new Map();
+    for(const q of R){let ok=true;for(const z of q.D){const at=Math.max(z.in,busy.get(z.g)||0);if(at<q.eta&&Math.random()<z.c){busy.set(z.g,at+z.cd);ok=false;break;}}
+      if(ok&&Math.random()<q.h&&(hp-=q.dm)<=0){win++;break;}}}
+  return win/N;}
+const enoughAt=t=>t.isGround?0.8:0.65;
+// refreshed a few times a second while a list is active; "enough" lets go a little later than it starts, so the tick mark does not flicker
+function isCovered(p,t,fresh){const M=p.cov||(p.cov=new Map());let c=M.get(t);if(!c||fresh||G.t-c.t>0.3||G.t<c.t){const k=killChance(p,t);c={t:G.t,k,on:k>=enoughAt(t)-(c&&c.on?0.15:0)};M.set(t,c);}return c.on;}
+// how many more rounds of the selected weapon the target needs (0 = enough on the way, 13 = more than twelve)
+function moreRounds(p,t){if(isCovered(p,t))return 0;const wd=W[p.groups[p.sel]];if(!wd||!wantsFit(wd,t)||t.shielded)return -1;const c=p.more;if(c&&c.e===t&&c.w===wd&&G.t-c.t<0.6&&G.t>=c.t)return c.n;
+  let lo=1,hi=13;while(lo<hi){const m=lo+hi>>1;if(killChance(p,t,wd,m)>=enoughAt(t))hi=m;else lo=m+1;}p.more={e:t,w:wd,t:G.t,n:lo};return lo;}
+const wantsFit=(wd,t)=>t.isGround?isGndW(wd):isAirW(wd);
+// the next chosen target that still needs rounds, starting after t
+function nextOpen(p,t){const L=pickList(p),i=L.indexOf(t),n=L.length,R=tgtRange(p,!!t.isGround);for(let k=1;k<n;k++){const q=L[(i+k)%n];if(!!q.isGround===!!t.isGround&&!q.shielded&&d2(q,p)<R*R&&!isCovered(p,q,true))return q;}return null;}
+function pickMove(p,q){p.desig=q;p.desigMan=true;p.desigOut=0;p.pickHold=null;}
+// after a round leaves: stay on the target until enough is on the way to get through its defences and kill it, then go to the next one
+function pickStep(p,t,multi){const L=pickList(p);if(!L.includes(t))return;(p.pickF||(p.pickF=new Map())).set(t,myRounds(p,t)+1);p.pickHold=null;p.more=null;
+  if(!isCovered(p,t,true)||L.length<2||multi&&p.desig!==t)return;const q=nextOpen(p,t);
+  if(q){pickMove(p,q);msg('ENOUGH ON TARGET '+pickNum(p,t)+' — NEXT: '+pickNum(p,q),'#5bd38b');}
+  else if(G.t-(p.allMsg??-9)>4){p.allMsg=G.t;msg('ENOUGH ON EVERY TARGET IN REACH','#5bd38b');}}
 // the player may only pick what his eyes or radar could find anyway
 const canPick=(p,q)=>q.alive&&q!==p&&q.team!==p.team&&(q.isGround||hasRadar(p)||d2(q,p)<VIS_R*VIS_R);
 function nextTargets(p,n){if(pickList(p).length)return [];const gnd=wantsGnd(p),o=cycOrder(p,gnd,false),cur=p.desig&&p.desig.alive?p.desig:p.lockTgt,i=o.indexOf(cur),r=[];
@@ -2919,7 +3044,8 @@ function desigTick(p,dt){
   // the list from the big map comes first: its first living target is the current one, and the next takes over when it dies or stays out of reach
   const PK=pickList(p);if(PK.length&&!D){setDesig(PK[0]);D=p.desig;p.desigOut=0;}
   if(D&&PK.includes(D)){p.desigOut=Math.sqrt(d2(D,p))>tgtRange(p,!!D.isGround)*1.15?(p.desigOut||0)+dt:0;if(p.desigOut>4){p.desigOut=0;const q=PK.find(e=>e!==D&&Math.sqrt(d2(e,p))<tgtRange(p,!!e.isGround));if(q){setDesig(q);D=q;}}}
-  else if(D){const far=Math.sqrt(d2(D,p))>tgtRange(p,!!D.isGround)*1.15,stray=!p.desigMan&&Math.abs(angDiff(p.a,Math.atan2(D.y-p.y,D.x-p.x)))>1.4;
+  if(D&&PK.length>1&&p.pickHold!==D&&PK.includes(D)&&(p.covT=(p.covT||0)-dt)<=0){p.covT=0.4;if(isCovered(p,D)){const q=nextOpen(p,D);if(q){pickMove(p,q);D=q;}}} // rounds shot down on the way make a target open again
+  if(D&&!PK.includes(D)){const far=Math.sqrt(d2(D,p))>tgtRange(p,!!D.isGround)*1.15,stray=!p.desigMan&&Math.abs(angDiff(p.a,Math.atan2(D.y-p.y,D.x-p.x)))>1.4;
     p.desigOut=far||stray?(p.desigOut||0)+dt:0;if(p.desigOut>(far?4:2)){if(p.desigMan)msg('TARGET LOST — OUT OF RANGE','#9fd0ff');p.desig=D=null;p.desigOut=0;}}
   if(p.selGnd!==gnd){const first=p.selGnd==null;p.selGnd=gnd;if(D)mem[D.isGround?'g':'a']={e:D,man:p.desigMan};
     if(!(D&&!!D.isGround===gnd)){const m=mem[gnd?'g':'a'],ok=m&&m.e.alive&&Math.sqrt(d2(m.e,p))<tgtRange(p,gnd);
@@ -2937,7 +3063,7 @@ function setDesig(e){const p=player;p.desig=e;p.desigMan=!!e;p.desigOut=0;SFX.pl
   p.selGnd=wantsGnd(p);
 }
 function cycleTarget(dir){
-  const p=player;if(!p||!p.alive)return;const PK=pickList(p);if(PK.length){const i=PK.indexOf(p.desig),n=PK.length;setDesig(PK[i<0?(dir<0?n-1:0):(i+(dir||1)+n)%n]);return;} // a chosen list is walked in its own order
+  const p=player;if(!p||!p.alive)return;const PK=pickList(p);if(PK.length){const i=PK.indexOf(p.desig),n=PK.length;setDesig(PK[i<0?(dir<0?n-1:0):(i+(dir||1)+n)%n]);p.pickHold=p.desig;return;} // a chosen list is walked in its own order
   const gnd=wantsGnd(p),o=cycOrder(p,gnd,true),n=o.length;
   if(!n){p.desig=null;msg(gnd?'NO GROUND TARGETS IN RANGE':'NO TARGETS IN RANGE','#9fd0ff');SFX.play('ui');return;}
   const i=o.indexOf(p.desig&&p.desig.alive?p.desig:p.lockTgt),j=i<0?(dir<0?n-1:0):(i+(dir||1)+n)%n;setDesig(o[j]);
@@ -2968,7 +3094,7 @@ function tmBox(a,b){const x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x),y0=Math.min(
 function drawTmap(){if(!TM.on||!G||!player)return;const c=document.getElementById('tm-cv'),bx=document.getElementById('tm-wrap'),S=TM.S=Math.max(180,Math.floor(Math.min(bx.clientWidth,bx.clientHeight))),q=Math.min(2,window.devicePixelRatio||1);
   if(c.width!==Math.round(S*q)){c.width=c.height=Math.round(S*q);c.style.width=c.style.height=S+'px';}const g=c.getContext('2d'),p=player,k=tmK(),T=(s,x,y,z,col,al)=>{g.font=`700 ${z}px Bahnschrift,'Segoe UI',sans-serif`;g.textAlign=al||'center';g.lineWidth=3;g.strokeStyle='rgba(4,8,12,0.85)';g.strokeText(s,x,y);g.fillStyle=col;g.fillText(s,x,y);};
   g.setTransform(q,0,0,q,0,0);g.globalAlpha=1;g.fillStyle='#0a1016';g.fillRect(0,0,S,S);g.imageSmoothingQuality='high';
-  const v=WORLD/TM.z,tx=TERRAIN.width/WORLD;g.drawImage(TERRAIN,(TM.cx-v/2)*tx,(TM.cy-v/2)*tx,v*tx,v*tx,0,0,S,S);g.fillStyle='rgba(8,14,20,0.34)';g.fillRect(0,0,S,S); /* terrain, dimmed so the marks stand out */
+  const v=WORLD/TM.z;g.save();g.scale(S/v,S/v);g.translate(v/2-TM.cx,v/2-TM.cy);drawMap(g,Math.max(0,TM.cx-v/2),Math.max(0,TM.cy-v/2),Math.min(WORLD,TM.cx+v/2),Math.min(WORLD,TM.cy+v/2));g.restore();g.fillStyle='rgba(8,14,20,0.34)';g.fillRect(0,0,S,S); /* terrain, dimmed so the marks stand out */
   g.strokeStyle='rgba(255,255,255,0.08)';g.lineWidth=1;g.beginPath();for(let i=0;i<=WORLD;i+=1000){g.moveTo(tmX(i),0);g.lineTo(tmX(i),S);g.moveTo(0,tmY(i));g.lineTo(S,tmY(i));}g.stroke();
   for(const t of FEAT.towns){g.fillStyle='rgba(225,205,160,0.12)';g.strokeStyle='rgba(235,220,180,0.4)';g.lineWidth=1;g.beginPath();g.arc(tmX(t.x),tmY(t.y),t.r*k,0,TAU);g.fill();g.stroke();}
   g.lineCap=g.lineJoin='round';for(const [w,col] of [[170,'rgba(30,24,18,0.8)'],[70,'#e8dcc0']])for(const R of FEAT.ridges){g.strokeStyle=col;g.lineWidth=Math.max(1.5,w*k);g.beginPath();R.pts.forEach((a,i)=>i?g.lineTo(tmX(a[0]),tmY(a[1])):g.moveTo(tmX(a[0]),tmY(a[1])));g.stroke();}
@@ -2984,7 +3110,7 @@ function drawTmap(){if(!TM.on||!G||!player)return;const c=document.getElementByI
   L.forEach((e,i)=>{const x=tmX(e.x),y=tmY(e.y);g.strokeStyle='#ffb347';g.lineWidth=2;g.beginPath();g.arc(x,y,11,0,TAU);g.stroke();g.fillStyle='#ffb347';g.beginPath();g.arc(x+11,y-11,8,0,TAU);g.fill();g.fillStyle='#1a1206';g.font="700 12px Bahnschrift,'Segoe UI',sans-serif";g.textAlign='center';g.fillText(pickNum(p,e),x+11,y-7);});
   if(TM.drag&&TM.drag.box){const d=TM.drag;g.fillStyle='rgba(255,179,71,0.14)';g.strokeStyle='#ffb347';g.lineWidth=1.5;g.fillRect(d.x0,d.y0,d.x-d.x0,d.y-d.y0);g.strokeRect(d.x0,d.y0,d.x-d.x0,d.y-d.y0);}
   document.getElementById('tm-n').textContent=`${L.length} / ${PICK_MAX}`;document.getElementById('tm-zm').textContent=TM.z>1?`Zoom ×${TM.z.toFixed(1)}`:'Zoom';
-  document.getElementById('tm-note').textContent=TM.note||(L.length?'Fired at in this order, as far as range and cone allow.':`${TOUCH.on?'Tap':'Click'} a target, or drag a box around a group.`);
+  document.getElementById('tm-note').textContent=TM.note||(L.length?'Fired at in this order. Each target gets enough to break through its defences, then the next one is up.':`${TOUCH.on?'Tap':'Click'} a target, or drag a box around a group.`);
   const h=L.map((e,i)=>`<button data-i="${i}" title="Remove"><b>${pickNum(p,e)}</b><span>${e.isGround?e.name:e.def.name}</span><i>${(Math.sqrt(d2(e,p))*0.000778).toFixed(1)} km</i></button>`).join(''),l=document.getElementById('tm-list');if(l.innerHTML!==h)l.innerHTML=h;}
 (function(){const c=document.getElementById('tm-cv'),at=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*TM.S/r.width,(e.clientY-r.top)*TM.S/r.height];};
   c.addEventListener('pointerdown',e=>{if(e.button>0||TM.drag)return;e.preventDefault();const [x,y]=at(e);TM.drag={id:e.pointerId,x0:x,y0:y,x,y,box:false,t:e.pointerType};try{c.setPointerCapture(e.pointerId);}catch(_){}});
@@ -3662,7 +3788,7 @@ const FEEL_OVR={
   gripenc:{delta:1,bleed:1,resp:0.09},gripene:{delta:1,bleed:1,resp:0.09},rafale:{delta:1,bleed:0.95,resp:0.09},typhoon:{delta:1,bleed:0.95,resp:0.1},j10a:{delta:1,bleed:1,resp:0.1},lavi:{delta:1,bleed:1},
   ho229:{delta:1},b21:{delta:1,resp:0.5},x47b:{delta:1},f117:{resp:0.4,bleed:1.3},a10:{resp:0.18,bleed:0.9,spool:1.2},su25:{resp:0.18},
 };
-function feelOf(def){if(def._feel)return def._feel;const s=def.shape||{},prop=s.type==='prop',heli=!!def.heli,c=def.cls,t=def.tier,o=FEEL_OVR[def.id]||{};
+function feelOf(def){if(def._feel)return def._feel;const s=def.shape||{},prop=s.type==='prop',heli=!!def.heli,c=def.cls,t=def.tier,o=FEEL_OVR[def.basis||def.id]||{};
   // weight class: durability relative to the average aircraft of the same tier (hp scales with tier)
   const pe=PLANE_LIST.filter(d=>d.tier===t&&!d.heli&&!d.prem&&d.cls!=='bomber'&&!d.hv),avg=pe.reduce((a,d)=>a+d.hp,0)/Math.max(1,pe.length)||def.hp;
   const heavy=c==='bomber'||def.hv?1:clamp(clamp((def.hp/avg-0.9)/0.45,0,1)*0.7+(c==='interceptor'?0.3:0),0,1);
@@ -3947,8 +4073,7 @@ function fireSecondary(p){
     const m={x,y,a,v:p.v+60,base:p.v,wd,owner:p,team:p.team,t:0,life:wd.life,target:tg,seek,lost:false,dmg:wd.dmg*ord,turn:(wd.turn||0)*(0.85+0.15*p.st.seek),trail:0,
       active:!!wd.active||wd.cat==='agm'||isR,sarh:!!wd.sarh};
     if(tg&&tg.isPlayer&&!isR&&wd.cat!=='agm'&&!wd.silent){SFX.play('rwr');msg((wd.cat==='rdm'?'LAUNCH — RADAR MISSILE':'LAUNCH — IR MISSILE')+' FROM '+p.name.toUpperCase(),'#ff5b4f');}
-    if(p.isPlayer&&tg)pickStep(p,tg,wd.multi);
-    G.missiles.push(m);p.secCd=isR?0.09:wd.cat==='agm'?(wd.multi?0.35:0.8):wd.quick?0.4:0.65;if(p.isPlayer&&G.tut&&!isR&&wd.cat!=='agm')G.tut.fired=1;
+    G.missiles.push(m);if(p.isPlayer&&tg)pickStep(p,tg,wd.multi);p.secCd=isR?0.09:wd.cat==='agm'?(wd.multi?0.35:0.8):wd.quick?0.4:0.65;if(p.isPlayer&&G.tut&&!isR&&wd.cat!=='agm')G.tut.fired=1;
     SFX.launch(wd,p.isPlayer?1:clamp(1-Math.hypot(x-G.cam.x,y-G.cam.y)/1700,0,1)*0.8);
   }
   if(p.isPlayer&&groupAmmo(p,wid)<=0)autoSwitch(p);
@@ -3959,8 +4084,8 @@ function armPick(p,wd){let best=null,bs=1e9;const R=wd.lockRange*(0.9+0.1*p.st.s
   return best;}
 // multi-shot racks (Brimstone, SDB, bomb bays): later rounds go to other small targets near the first, unless it needs more than one hit
 function spreadTgt(p,wd,prim){
-  // a chosen list: one round to each target in order, then a second round to each, as far as range and cone allow
-  if(p.isPlayer&&prim&&pickList(p).includes(prim)){let best=prim,bn=1e9;for(const q of pickList(p)){if(!!q.isGround!==!!prim.isGround||lockOK(p,wd,q,launchCone(wd))===false)continue;const n=myRounds(p,q);if(n<bn){bn=n;best=q;}}return best;}
+  // a chosen list: the current target until enough is on the way, then the next one in order, as far as range and cone allow
+  if(p.isPlayer&&prim&&pickList(p).includes(prim)){let best=prim,bn=1e9;if(!prim.shielded&&!isCovered(p,prim))return prim;for(const q of pickList(p)){if(!!q.isGround!==!!prim.isGround||lockOK(p,wd,q,launchCone(wd))===false)continue;if(!q.shielded&&!isCovered(p,q))return q;const n=myRounds(p,q);if(n<bn){bn=n;best=q;}}return best;}
   if(!prim||!prim.isGround||prim.hp>wd.dmg*1.2)return prim;
   const taken=new Set();for(const m of G.missiles)if(m.owner===p&&m.target)taken.add(m.target);for(const b of G.bombs)if(b.owner===p&&b.tgt)taken.add(b.tgt);
   if(!taken.has(prim))return prim;let best=null,bd=1e18;
@@ -4292,7 +4417,8 @@ function damage(t,amt,src){
   if(t.inv>0)return;
   if(src&&src.isGround)amt*=t.st.gndTaken;
   if(t.parts){if(DMGW&&(DMGW.cat==='irm'||DMGW.cat==='rdm'))amt*=0.4;if(src&&!src.isPlayer&&!(src.isDrone&&src.leader.isPlayer))amt*=0.4;amt=partHit(t,amt,src);} // giants shrug off air-to-air warheads, and the wingmen leave the kill to you
-  amt*=t.st.armor||1;t.hitAt=G.t;if(t.tu){if(DMGW&&(DMGW.cat==='irm'||DMGW.cat==='rdm'))amt*=0.6;zoneHit(t,amt,src);} // a big airframe shrugs off part of a missile warheadif(t.isPlayer&&G.sc)G.sc.dmg+=Math.min(amt,Math.max(0,t.hp));
+  amt*=t.st.armor||1;t.hitAt=G.t;if(t.tu){if(DMGW&&(DMGW.cat==='irm'||DMGW.cat==='rdm'))amt*=0.5;else if(src&&!src.isGround&&DMGW&&DMGW.cat==='gun')amt*=src.isPlayer?0.7:0.45;zoneHit(t,amt,src);} // a big airframe shrugs off part of a warhead and most gun fire (less so from a human)
+  if(t.isPlayer&&G.sc)G.sc.dmg+=Math.min(amt,Math.max(0,t.hp));
   if(NUKE)amt=nukeCap(t,amt);
   const dealt=Math.min(amt,Math.max(0,t.hp));if(src&&src!==t){wpTally(src,t,dealt);if(!DMGW||!DMGW.sp)spCharge(src,dealt);}t.hp-=amt;if(DMGW)t.lastW=DMGW;else if(src&&src.isGround)t.lastW=src.type==='sam'?SAMW:AAW;
   // remember who did how much, for damage-share assists
@@ -4857,7 +4983,8 @@ function render(){
   const vw=CW/z,vh=CH/z,vx=G.cam.x-vw/2,vy=G.cam.y-vh/2;
   // terrain
   const x0=clamp(vx,0,WORLD),y0=clamp(vy,0,WORLD),x1=clamp(vx+vw,0,WORLD),y1=clamp(vy+vh,0,WORLD);
-  if(x1>x0&&y1>y0)ctx.drawImage(TERRAIN,x0*TS,y0*TS,(x1-x0)*TS,(y1-y0)*TS,x0,y0,x1-x0,y1-y0);
+  if(vx<0||vy<0||vx+vw>WORLD||vy+vh>WORLD){tileMap();const e=1600;ctx.drawImage(TL.o,-e,-e,WORLD+2*e,WORLD+2*e);ctx.fillStyle='rgba(10,16,22,0.45)';ctx.fillRect(vx-50,vy-50,vw+100,vh+100);} // beyond the border: the same land, blurred and dark
+  if(x1>x0&&y1>y0)drawMap(ctx,x0,y0,x1,y1);
   ctx.strokeStyle='rgba(255,90,70,0.55)';ctx.lineWidth=6/z*1.5;ctx.setLineDash([30,20]);ctx.strokeRect(0,0,WORLD,WORLD);ctx.setLineDash([]);
   const inView=(x,y,m)=>x>vx-m&&x<vx+vw+m&&y>vy-m&&y<vy+vh+m;
   // decals
@@ -4881,7 +5008,7 @@ function render(){
   drawSpecials(false,inView);
   // plane shadows (soft: two passes) — height grows with flips
   for(const p of G.planes)if(p.alive&&inView(p.x,p.y,p.boss?320:140)){const hgt=p.mnv&&p.mnv.type==='flip'?1+Math.sin(p.mnv.t/p.mnv.T*Math.PI)*0.9:1;
-    for(const [o,a] of [[0,'rgba(8,18,6,0.14)'],[1.6,'rgba(8,18,6,0.1)']]){ctx.save();ctx.translate(p.x+16*hgt,p.y+26*hgt);ctx.rotate(p.a);ctx.scale(0.92+o*0.02,(0.92+o*0.02)*(1-Math.abs(p.bank)*0.35));drawPlane(ctx,p.def,p.paint,{shadow:true,shadowCol:a,sw:swingK(p)});ctx.restore();}}
+    ctx.save();ctx.translate(p.x+16*hgt,p.y+26*hgt);ctx.rotate(p.a);ctx.scale(0.92,0.92*(1-Math.abs(p.bank)*0.35));planeShadow(ctx,p.def,swingK(p));ctx.restore();}
   drawBanks(inView,0.85);
   // smoke particles (below)
   drawParts(false,inView);
@@ -4898,7 +5025,7 @@ function render(){
   // laser beams
   ctx.save();ctx.globalCompositeOperation='lighter';ctx.lineCap='round';for(const b of G.beams){ctx.strokeStyle=`rgba(140,230,255,${b.t*4})`;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(b.x1,b.y1);ctx.lineTo(b.x2,b.y2);ctx.stroke();ctx.strokeStyle=`rgba(255,255,255,${b.t*4})`;ctx.lineWidth=1.4;ctx.stroke();}ctx.restore();
   // wrecks
-  for(const w of G.wrecks){const s=1-w.t/w.T*0.5;ctx.save();ctx.translate(w.x,w.y);ctx.rotate(w.a);ctx.scale(s,s);ctx.globalAlpha=0.9;drawPlane(ctx,w.def,{c1:'#3a3a38',c2:'#222',pat:'solid'},{});ctx.restore();ctx.globalAlpha=1;}
+  for(const w of G.wrecks){const s=1-w.t/w.T*0.5;ctx.save();ctx.translate(w.x,w.y);ctx.rotate(w.a);ctx.scale(s,s);ctx.globalAlpha=0.9;drawPlaneC(ctx,w.def,WRECKP,{});ctx.restore();ctx.globalAlpha=1;}
   drawHvWorld(inView);
   // planes
   for(const p of G.planes){if(!p.alive||!inView(p.x,p.y,p.boss?320:p.def.hv?180:100))continue;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);
@@ -4906,7 +5033,7 @@ function render(){
     if(p.mnv){const f=p.mnv.t/p.mnv.T;if(p.mnv.type==='roll')sy=Math.cos(f*TAU)*0.85+0.15*Math.sign(Math.cos(f*TAU)||1);else{const k=Math.sin(f*Math.PI);sx=1-k*0.55;sy=1+k*0.12;}}
     ctx.scale(sx*(p.mnv&&p.mnv.type==='flip'?1+Math.sin(p.mnv.t/p.mnv.T*Math.PI)*0.18:1),sy);
     if(p.inv>0)ctx.globalAlpha=0.55+0.45*Math.sin(G.t*20);
-    drawPlane(ctx,p.def,p.paint,{sw:swingK(p),boost:p.boosting,throttle:p.in.throttle,stores:p.pyl.map(s=>s&&s.ammo>0?s.w:null),storesTop:sy<0,mark:isTeam()?TEAMC[p.team]:p.isPlayer?'#4fa8ff':'#c9483e',
+    drawPlaneC(ctx,p.def,p.paint,{sw:swingK(p),boost:p.boosting,throttle:p.in.throttle,stores:p.pyl.map(s=>s&&s.ammo>0?s.w:null),storesTop:sy<0,mark:isTeam()?TEAMC[p.team]:p.isPlayer?'#4fa8ff':'#c9483e',
       light:LIGHT_A-p.a,t:G.t+p.id,lights:true,muz:p.muz>0,gun:p.gun,tu:p.tu,sa:p.sa});
     ctx.restore();ctx.globalAlpha=1;}
   if(G.sc&&G.sc.boss)scBossMarks();
@@ -4931,20 +5058,42 @@ function render(){
 }
 const LIGHT_A=-2.35;let GRADE=null,TOD=null;
 // dusk: warm, dim tint; night: dark with a pool of light around your aircraft (screen centre)
-function makeTod(){TOD=document.createElement('canvas');const w=TOD.width=Math.round(CW/2),h=TOD.height=Math.round(CH/2),g=TOD.getContext('2d');TOD.k=G.tod+CW+'x'+CH;
+function makeTod(){TOD=document.createElement('canvas');const w=TOD.width=Math.round(CW/2),h=TOD.height=Math.round(CH/2),g=TOD.getContext('2d',RAM);TOD.k=G.tod+CW+'x'+CH;
   if(G.tod==='dusk'){g.fillStyle='rgba(70,30,60,0.28)';g.fillRect(0,0,w,h);const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'rgba(255,140,60,0.18)');gr.addColorStop(1,'rgba(20,10,40,0.25)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
   else{const gr=g.createRadialGradient(w/2,h/2,Math.min(w,h)*0.12,w/2,h/2,Math.max(w,h)*0.62);gr.addColorStop(0,'rgba(5,10,30,0.1)');gr.addColorStop(1,'rgba(3,6,20,0.58)');g.fillStyle=gr;g.fillRect(0,0,w,h);}}
-function makeGrade(){GRADE=document.createElement('canvas');const w=GRADE.width=Math.round(CW/2),h=GRADE.height=Math.round(CH/2),g=GRADE.getContext('2d');
+function makeGrade(){GRADE=document.createElement('canvas');const w=GRADE.width=Math.round(CW/2),h=GRADE.height=Math.round(CH/2),g=GRADE.getContext('2d',RAM);
   let gr=g.createRadialGradient(w*0.1,h*0.05,0,w*0.1,h*0.05,Math.max(w,h)*0.9);gr.addColorStop(0,'rgba(255,214,150,0.13)');gr.addColorStop(1,'rgba(255,214,150,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);
   gr=g.createRadialGradient(w/2,h/2,Math.min(w,h)*0.45,w/2,h/2,Math.max(w,h)*0.75);gr.addColorStop(0,'rgba(5,15,25,0)');gr.addColorStop(1,'rgba(5,15,25,0.38)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
 // ---- v4.0 night and weather
+// the finished map is cut into small tiles held in ordinary memory. One huge canvas lives in graphics memory, where the browser may drop it at any time: that was the "map turns blue" bug.
+// A small blurred copy lies underneath, so even a missing tile shows land instead of a flat colour.
+const TILE=700;let TL={v:-1,n:0,t:[],o:null};
+function tileMap(){if(TL.v===TVER)return;const N=TERRAIN.width,n=Math.ceil(N/TILE),t=TL.t;
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const c=t[j*n+i]||(t[j*n+i]=ramC(TILE+4,TILE+4));c.x2.clearRect(0,0,TILE+4,TILE+4);c.x2.drawImage(TERRAIN,2-i*TILE,2-j*TILE);}
+  t.length=n*n;const o=TL.o||ramC(700,700);o.x2.imageSmoothingQuality='high';o.x2.drawImage(TERRAIN,0,0,700,700);
+  TL={v:TVER,n,N,t,o,od:o.x2.getImageData(0,0,700,700),b:[]};TERRAIN.width=TERRAIN.height=8; // give the big canvas back at once
+  backupMap(TL);}
+// compressed copies of the tiles (a few MB), made one at a time in the background
+async function backupMap(T){for(let i=0;i<T.t.length;i++){await new Promise(r=>setTimeout(r,120));if(T!==TL)return;const b=await new Promise(r=>T.t[i].toBlob?T.t[i].toBlob(r,'image/jpeg',0.92):r(null));if(T!==TL||gfxLost)return;T.b[i]=b;}}
+// the graphics driver restarted: the browser empties every canvas. Repaint them all, the blurred map at once and the sharp tiles a moment later.
+let gfxLost=false;
+function gfxBack(n){const T=TL,lost=c=>c&&c.x2.isContextLost&&c.x2.isContextLost();if(n<40&&(lost(T.o)||T.t.some(lost)))return setTimeout(gfxBack,60,n+1);gfxLost=false;
+  PSP.clear();MMAP=GRADE=TOD=FOG=null;CLOUD_SPR=BANK_SPR=CONE_SPR=null;for(const k in PLUME)delete PLUME[k];for(const w of Object.values(W).concat(SAMW))for(const k in w)if(/^_sp/.test(k))delete w[k];Object.assign(SPR,mkSPR());
+  if(T.o){T.o.x2.putImageData(T.od,0,0);T.t.forEach((c,i)=>{if(T.b[i])createImageBitmap(T.b[i]).then(m=>{if(T===TL){c.x2.drawImage(m,0,0);if(i===T.t.length-1)MMAP=null;}}).catch(()=>{});});}
+  CLOUD_SPR=makeClouds();if(!G)renderMenu();}
+cv.addEventListener('contextlost',()=>{gfxLost=true;});cv.addEventListener('contextrestored',()=>setTimeout(gfxBack,30,0));
+// draw the world rectangle x0,y0–x1,y1 in world coordinates
+function drawMap(g,x0,y0,x1,y1){tileMap();const k=1/TS,w=TILE*k,o=700/WORLD;
+  g.drawImage(TL.o,x0*o,y0*o,(x1-x0)*o,(y1-y0)*o,x0,y0,x1-x0,y1-y0);
+  const i1=Math.min(TL.n-1,Math.floor(x1/w)),j1=Math.min(TL.n-1,Math.floor(y1/w));
+  for(let j=Math.max(0,Math.floor(y0/w));j<=j1;j++)for(let i=Math.max(0,Math.floor(x0/w));i<=i1;i++){const sw=Math.min(TILE,TL.N-i*TILE)+1,sh=Math.min(TILE,TL.N-j*TILE)+1;g.drawImage(TL.t[j*TL.n+i],1,1,sw+1,sh+1,(i*TILE-1)*k,(j*TILE-1)*k,(sw+1)*k,(sh+1)*k);}}
 // night: the terrain is darkened once when the match starts (baked into TERRAIN), then an additive glow pass lights engines, nav lights, tracers, missiles, fire and SAM searchlights
 function bakeNight(T){const g=T.getContext('2d');g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='multiply';g.fillStyle='rgb(58,74,118)';g.fillRect(0,0,T.width,T.height);g.restore();TVER++;
   // lit windows in the towns
   if(T===TERRAIN){const r=mulberry32(7);for(const [x,y,s,n] of FEAT.lights){if(!landAt(x,y))continue;for(let i=0;i<n;i++){const a=x+(r()-0.5)*2*s,b=y+(r()-0.5)*2*s;g.fillStyle='rgba(255,190,90,0.16)';g.beginPath();g.arc(a,b,13,0,TAU);g.fill();g.fillStyle=r()<0.8?'rgba(255,214,130,0.9)':'rgba(210,230,255,0.9)';g.fillRect(a-2.5,b-2.5,5,5);}}}}
 const wxLock=wd=>!G||wd.arm||wd.gps?1:G.wx==='fog'?0.72:G.wx==='storm'&&wd.cat==='irm'?0.8:1; // fog shortens every seeker; rain and cloud blunt IR seekers
 let CONE_SPR=null,FOG=null;
-function makeCone(){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d'),gr=g.createRadialGradient(0,64,0,0,64,256);
+function makeCone(){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d',RAM),gr=g.createRadialGradient(0,64,0,0,64,256);
   gr.addColorStop(0,'rgba(210,225,255,0.55)');gr.addColorStop(0.6,'rgba(170,195,255,0.16)');gr.addColorStop(1,'rgba(150,180,255,0)');g.fillStyle=gr;g.beginPath();g.moveTo(0,64);g.lineTo(256,30);g.lineTo(256,98);g.closePath();g.fill();return c;}
 function drawNightGlow(z,sx,sy,inView){
   ctx.save();ctx.setTransform(DPR*z,0,0,DPR*z,DPR*(CW/2-G.cam.x*z+sx),DPR*(CH/2-G.cam.y*z+sy));ctx.globalCompositeOperation='lighter';
@@ -4959,7 +5108,7 @@ function drawNightGlow(z,sx,sy,inView){
   for(const q of G.parts){if(q.type!=='fire'&&q.type!=='flash')continue;if(!inView(q.x,q.y,80))continue;const f=q.life/q.max,r=q.size*3.2;ctx.globalAlpha=0.45*f;ctx.drawImage(SPR.glowO,q.x-r,q.y-r,r*2,r*2);}
   ctx.restore();ctx.globalAlpha=1;}
 // fog: a pale, patchy veil that closes in at the screen edges; storm: dark sky, wind-blown rain streaks and lightning
-function makeFog(){FOG=document.createElement('canvas');const w=FOG.width=Math.round(CW/2),h=FOG.height=Math.round(CH/2),g=FOG.getContext('2d');FOG.k=CW+'x'+CH;
+function makeFog(){FOG=document.createElement('canvas');const w=FOG.width=Math.round(CW/2),h=FOG.height=Math.round(CH/2),g=FOG.getContext('2d',RAM);FOG.k=CW+'x'+CH;
   const gr=g.createRadialGradient(w/2,h/2,Math.min(w,h)*0.08,w/2,h/2,Math.max(w,h)*0.6);gr.addColorStop(0,'rgba(200,208,214,0.12)');gr.addColorStop(0.55,'rgba(196,204,210,0.42)');gr.addColorStop(1,'rgba(190,198,205,0.8)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
 function drawWeather(){ctx.save();ctx.setTransform(DPR,0,0,DPR,0,0);const z=G.zoom;
   if(G.wx==='fog'){if(!FOG||FOG.k!==CW+'x'+CH)makeFog();if(G.tod==='night'){ctx.globalAlpha=0.45;}ctx.drawImage(FOG,0,0,CW,CH);
@@ -5083,10 +5232,11 @@ function drawHUD(){
     const D=p.desig;if(D&&D.alive){const s=w2s(D.x,D.y),km=(Math.sqrt(d2(D,p))*0.000778).toFixed(1)+' km';
       if(!edgeArrow(s,'#ffb347',km,true)){const r=(D.isGround?D.r+12:26)+Math.sin(G.t*6)*2,c=r*0.45;ctx.strokeStyle='#ffb347';ctx.lineWidth=2;ctx.beginPath();
         for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ctx.moveTo(s.x+a*r,s.y+b*(r-c));ctx.lineTo(s.x+a*r,s.y+b*r);ctx.lineTo(s.x+a*(r-c),s.y+b*r);}ctx.stroke();
-        txt((pickNum(p,D)&&pickList(p).includes(D)?'TGT '+pickNum(p,D):'TGT')+' · '+km,s.x+r+6,s.y+r,10,'#ffb347','left',700);}}
+        const pk=pickNum(p,D)&&pickList(p).includes(D);txt((pk?'TGT '+pickNum(p,D):'TGT')+' · '+km,s.x+r+6,s.y+r,10,'#ffb347','left',700);
+        if(pk){const n=moreRounds(p,D),has=groupAmmo(p,p.groups[p.sel]);if(n>=0)txt(n===0?'ENOUGH ON THE WAY':n>12?'HEAVILY DEFENDED':`FIRE ${n}${myRounds(p,D)?' MORE':''}${has<n?' · YOU HAVE '+has:''}`,s.x+r+6,s.y+r+12,10,n===0?'#5bd38b':has<n||n>12?'#ff8a80':'#ffd08a','left',700);}}}
     // chosen list from the big map: each target keeps its number in the world and at the screen edge
-    for(const e of pickList(p)){const s=w2s(e.x,e.y),n=''+pickNum(p,e);if(s.x<-10||s.y<-10||s.x>CW+10||s.y>CH+10){if(e!==D)edgeArrow(s,'#d9a04e',n,false);continue;}
-      const r=(e.isGround?e.r+12:26)*0.75,x=s.x-r-8,y=s.y-r-8;ctx.fillStyle=e===D?'#ffb347':'rgba(20,14,6,0.8)';ctx.strokeStyle='#ffb347';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,9,0,TAU);ctx.fill();ctx.stroke();txt(n,x,y+4,12,e===D?'#1a1206':'#ffd08a','center',700);
+    for(const e of pickList(p)){const s=w2s(e.x,e.y),cv=isCovered(p,e),n=''+pickNum(p,e);if(s.x<-10||s.y<-10||s.x>CW+10||s.y>CH+10){if(e!==D)edgeArrow(s,'#d9a04e',n,false);continue;}
+      const r=(e.isGround?e.r+12:26)*0.75,x=s.x-r-8,y=s.y-r-8;ctx.fillStyle=e===D?'#ffb347':'rgba(20,14,6,0.8)';ctx.strokeStyle='#ffb347';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(x,y,9,0,TAU);ctx.fill();ctx.stroke();txt(n,x,y+4,12,e===D?'#1a1206':'#ffd08a','center',700);if(cv){ctx.strokeStyle='#5bd38b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-22,y);ctx.lineTo(x-18,y+4);ctx.lineTo(x-12,y-5);ctx.stroke();ctx.strokeStyle='#ffb347';ctx.lineWidth=1.6;}
       if(e!==D){ctx.globalAlpha=0.6;ctx.beginPath();ctx.arc(s.x,s.y,r+4,0,TAU);ctx.stroke();ctx.globalAlpha=1;}}
     // the next two targets in the T order: small hollow markers
     if(!G.nxT||G.t-G.nxT>0.2||G.t<G.nxT){G.nxT=G.t;p.nextC=nextTargets(p,2);}
@@ -5221,7 +5371,7 @@ function drawFeed(){
 // cloud banks (gameplay: hide you from heat-seekers). One sprite per match, tinted for the biome and time of day
 let BANK_SPR=null;
 function makeBanks(){const tint={canyon:'236,206,176',desert:'238,216,176',jungle:'222,236,224',snow:'252,254,255',city:'226,226,222'}[G.biome]||'246,250,255',k=G.tod==='night'?0.42:G.tod==='dusk'?0.86:1,col=tint.split(',').map((v,i)=>Math.round(v*k*(G.tod==='night'&&i===2?1.35:1))).join(',');
-  const out=[];for(let v=0;v<3;v++){const c=document.createElement('canvas');c.width=c.height=400;const g=c.getContext('2d'),r=mulberry32(500+v);
+  const out=[];for(let v=0;v<3;v++){const c=document.createElement('canvas');c.width=c.height=400;const g=c.getContext('2d',RAM),r=mulberry32(500+v);
     const puff=(x,y,R,a)=>{const q=g.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,`rgba(${col},${a})`);q.addColorStop(0.65,`rgba(${col},${a*0.6})`);q.addColorStop(1,`rgba(${col},0)`);g.fillStyle=q;g.fillRect(x-R,y-R,R*2,R*2);};
     for(let i=0;i<26;i++){const a=i/26*TAU;puff(200+Math.cos(a)*128,200+Math.sin(a)*128,40+r()*22,0.5);}for(let i=0;i<30;i++){const a=r()*TAU,d=Math.sqrt(r())*115;puff(200+Math.cos(a)*d,200+Math.sin(a)*d,40+r()*34,0.42);}
     out.push(c);}
@@ -5230,8 +5380,8 @@ function drawBanks(inView,a){const L=FEAT.banks;if(!L.length)return;if(!BANK_SPR
   ctx.globalAlpha=a;for(const b of L)if(inView(b.x,b.y,b.r*1.25)){const s=b.r*2.35;ctx.drawImage(BANK_SPR[b.v],b.x-s/2,b.y-s/2,s,s);}ctx.globalAlpha=1;}
 // the minimap background is scaled once per match, with mountains and cloud banks picked out
 let MMAP=null;
-function miniMap(){const S=360;if(MMAP&&MMAP.v===TVER)return MMAP;const c=MMAP||document.createElement('canvas');c.width=c.height=S;c.v=TVER;const g=c.getContext('2d'),k=S/WORLD;
-  g.imageSmoothingQuality='high';g.drawImage(TERRAIN,0,0,S,S);g.scale(k,k);g.lineCap=g.lineJoin='round';
+function miniMap(){const S=360;if(MMAP&&MMAP.v===TVER)return MMAP;const c=MMAP||ramC(S,S);c.width=c.height=S;c.v=TVER;const g=c.x2,k=S/WORLD;
+  g.imageSmoothingQuality='high';tileMap();g.drawImage(TL.o,0,0,S,S);g.scale(k,k);g.lineCap=g.lineJoin='round';
   for(const [w,col] of [[300,'rgba(30,24,18,0.85)'],[150,'#e8dcc0']])for(const R of FEAT.ridges){g.strokeStyle=col;g.lineWidth=w;g.beginPath();R.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();}
   for(const b of FEAT.banks){g.fillStyle='rgba(255,255,255,0.5)';g.beginPath();g.arc(b.x,b.y,b.r,0,TAU);g.fill();g.strokeStyle='rgba(20,30,44,0.6)';g.lineWidth=100;g.stroke();g.strokeStyle='rgba(255,255,255,0.95)';g.lineWidth=45;g.stroke();}
   MMAP=c;return c;}
@@ -5270,7 +5420,9 @@ function drawScoreboard(){
 let lastT=performance.now();
 function frame(now){
   requestAnimationFrame(frame);
-  const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+  // pacing: single late or early frames are evened out, and a machine that cannot keep up gets a lower drawing resolution instead of a slide show
+  const raw=Math.max(0.001,(now-lastT)/1000);lastT=now;const dt=Math.min(0.05,pace=raw>0.1||!pace?Math.min(raw,0.05):pace+(raw-pace)*0.35);
+  if(G&&!G.paused&&!G.over&&raw<0.25){slowT+=raw>0.024?raw:-raw*1.5;slowT=clamp(slowT,0,4);if(slowT>2.5&&!rsOff){slowT=0;if(RS<1&&pace>rsP*0.93){RS=1;rsOff=true;}else if(RS>0.65){rsP=pace;RS-=0.15;}else rsOff=true;resize();}}
   if(!G){syncTouch();return;}
   if(!G.paused){
     if(G.over){update(dt*0.3);G.endT-=dt;if(G.endT<=0&&!G.shown)showResults();}
@@ -5386,7 +5538,7 @@ function renderTree(){
       h+=`<div class="cell ${first?'first':''} ${lit?'lit':''}">`;
       for(const p of ps){const st=planeStatus(p);
       const label=st==='owned'?'Owned':p.prem?`${st==='locked'?'Locked — ':''}${p.prem} Blueprints`:st==='res'?`Buy — ${fmt(p.cr)} CR`:st==='avail'?`Research — ${fmt(p.rp)} RP`:`Locked — ${fmt(p.rp)} RP`;
-      h+=`<button class="card ${st} ${ui.treeSel===p.id?'sel':''}" data-tree="${p.id}"><span class="alt">${p.nation.replace(' (concept)','').toUpperCase()}</span><canvas data-tmini="${p.id}"></canvas><b>${p.name}</b><small>${label}</small></button>`;}
+      h+=`<button class="card ${st} ${ui.treeSel===p.id?'sel':''}" data-tree="${p.id}"><span class="alt">${p.prem?p.cls.toUpperCase():p.nation.replace(' (concept)','').toUpperCase()}</span><canvas data-tmini="${p.id}"></canvas><b>${p.name}</b><small>${label}</small></button>`;}
       h+='</div>';}
   });
   $('#tree').innerHTML=h;
@@ -5396,7 +5548,7 @@ function renderTree(){
 const gunTxt=(d,base)=>d.side?'Left-side battery':d.hv?'Turrets only':(base?d.gun:gunFor(d)).name;
 function techLine(p,stat){const t=[];if(p.hv){t.push(`${p.tur.length} automatic turret${p.tur.length>1?'s':''}: ${p.tur.map(q=>q[4].toLowerCase()).join(', ')}`);if(p.pylons.some(q=>q.allow==='Y'))t.push('double-size bomb bay: carries twice the listed load');
     t.push({bomb:'G: bomb run, steers to the target and drops for you',gun:'G: pylon turn, circles the target · battery on the left side: '+(p.side||[]).map(q=>HVGW[q[1]].name).filter((n,i,a)=>a.indexOf(n)===i).join(', '),cargo:'G: supply crate that repairs and rearms everyone in the circle (3, a new one every 22 s) · Z: two escort fighters for 45 s, once per life'}[p.hv]);}if(p.drones)t.push(`${p.drones} loyal-wingman drone${p.drones>1?'s':''} (G attack my target · Z defend me)`);if(p.laser)t.push(`laser point defence: shoots down one incoming missile every ${p.lzCd||7} s`);if(p.autoFlare&&p.cls!=='bomber')t.push('automatic flares when a missile closes in');if(p.stealth===2)t.push('deep stealth: enemy lock range −50%, lock time ×2');if(p.heli)t.push('hovers: throttle to 0 to stop');
-  if(p.fx)t.push(`${p.perk}: ${fxText(p.fx)}`);if(ADDON[p.id])t.push(`add-on (${fmt(addonCost(p))} CR): ${ADDON[p.id].name}, ${fxText(ADDON[p.id].fx)}`);
+  if(p.prem)t.push('premium: +6% damage'+(p.basis?', tougher and faster than the '+PLANES[p.basis].name:''));if(p.fx)t.push(`${p.perk}: ${fxText(p.fx)}`);if(ADDON[p.id])t.push(`add-on (${fmt(addonCost(p))} CR): ${ADDON[p.id].name}, ${fxText(ADDON[p.id].fx)}`);
   if(!t.length)return '';return stat?`<div class="stat"><span>Tech</span><em style="grid-column:2/4;text-align:left">${t.join(' · ')}</em></div>`:`<div class="kv"><span>Tech</span><b style="text-align:right">${t.join('<br>')}</b></div>`;}
 function planeStatus(p){if(save.owned[p.id])return 'owned';if(p.prem)return prereqOK(p)?'prem':'locked';if(save.researched[p.id])return 'res';if(prereqOK(p))return 'avail';return 'locked';}
 function renderTreeDetail(){
@@ -5615,6 +5767,9 @@ document.getElementById('dev').addEventListener('click',e=>{const k=e.target.dat
   if(k==='max'){PLANE_LIST.forEach(p=>{if(save.owned[p.id]){const u=getUp(p.id);UPS.forEach(x=>u[x.k]=5);}});toast('All owned aircraft maxed');}
   if(k==='cr'){save.cr+=100000;toast('+100,000 CR');}
   if(k==='rp'){save.rp+=100000;toast('+100,000 RP');}
+  if(k==='wall'){for(const w of wItems()){save.wown[wKey(w)]=1;save.wres[wKey(w)]=1;}toast('All weapons, guns and specials unlocked');}
+  if(k==='wp'){save.wp+=10000;toast('+10,000 weapon points');}
+  if(k==='bp'){save.bp+=500;toast('+500 Blueprints');}
   persist();renderMenu();});/*/DEV*/
 /*AUTOUPDATE*/ // hosted copy checks for a newer VERSION every 2 min and offers a Reload button on the menu (never reloads by itself; saves are kept)
 (()=>{if(!location.protocol.startsWith('http')||(['localhost','127.0.0.1'].includes(location.hostname)&&!new URLSearchParams(location.search).has('au')))return;
