@@ -395,7 +395,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()},canReward:false,rewarded(ok,fail){if(fail)fail();}}; // PORTAL-HOOK: no ads in the personal build (canReward false hides every rewarded-ad button)
-const VERSION='4.2';
+const VERSION='4.21';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -1441,10 +1441,10 @@ function geom(def){
   if(!fwk&&s.tail!==false){const tsp=(s.tspan||s.span*0.36)/2,tch=s.tchord||c*0.45,tso=(s.tsweep??s.sweep)*tsp;const tle=-h+tch*(s.tt?0.85:1.15);pair(tails,tle,tch,tch*0.55,tso,tsp,wr*0.7);}
   if(s.canard){const cs=s.csize||1,csp=s.span*0.17*cs,cc=c*0.28*cs,cle=h*(s.cx??0.45);pair(tails,cle,cc,cc*0.35,csp*0.7,csp,wr);}
   const extra=new Path2D();const noz=[];
-  if(s.tipTanks){for(const sy of [-1,1])extra.ellipse(le-so-tc*0.4,sy*sp,tc*1.15,2.2,0,0,TAU,true);}
-  if(s.nacelles){const ny=sp*s.nacelles,nx=le-so*s.nacelles-c*0.35;for(const sy of [-1,1]){extra.ellipse(nx,sy*ny,c*0.9,2.6,0,0,TAU,true);noz.push({x:nx-c*0.9,y:sy*ny,r:1.8});}}
-  if(s.booms){const by=sp*s.booms,bx0=le+1;for(const sy of [-1,1])extra.ellipse((bx0-h)/2,sy*by,(bx0+h)/2,Math.max(1.1,w*0.2),0,0,TAU,true);}
-  if(s.pods){const px=h*(s.podX??-0.42),pl=s.podL||7,py=w*(s.podY||0.95);for(const sy of [-1,1]){extra.ellipse(px,sy*py,pl,3.2,0,0,TAU,true);noz.push({x:px-pl,y:sy*py,r:2.4});}}
+  if(s.tipTanks){for(const sy of [-1,1]){extra.moveTo(le-so-tc*0.4+tc*1.15,sy*sp);extra.ellipse(le-so-tc*0.4,sy*sp,tc*1.15,2.2,0,0,TAU,true);}}
+  if(s.nacelles){const ny=sp*s.nacelles,nx=le-so*s.nacelles-c*0.35;for(const sy of [-1,1]){extra.moveTo(nx+c*0.9,sy*ny);extra.ellipse(nx,sy*ny,c*0.9,2.6,0,0,TAU,true);noz.push({x:nx-c*0.9,y:sy*ny,r:1.8});}}
+  if(s.booms){const by=sp*s.booms,bx0=le+1;for(const sy of [-1,1])extra.moveTo(bx0,sy*by),extra.ellipse((bx0-h)/2,sy*by,(bx0+h)/2,Math.max(1.1,w*0.2),0,0,TAU,true);}
+  if(s.pods){const px=h*(s.podX??-0.42),pl=s.podL||7,py=w*(s.podY||0.95);for(const sy of [-1,1]){extra.moveTo(px+pl,sy*py);extra.ellipse(px,sy*py,pl,3.2,0,0,TAU,true);noz.push({x:px-pl,y:sy*py,r:2.4});}}
   const nozX=fwk==='b2'?-h*0.8:fwk==='kite'?-h*0.5:fwk==='bat'?-h*0.66:-h;
   if(s.vstol){for(const nx of [h*0.14,-h*0.1])for(const sy of [-1,1])noz.push({x:nx,y:sy*w*0.56,r:1.5});} // four swivelling nozzles on the fuselage sides
   else if(s.type==='jet'&&!s.nacelles&&!s.pods){if(s.eng===3){for(const y of [-0.28,0,0.28])noz.push({x:nozX,y:w*y,r:w*0.13});}else if(eng2){noz.push({x:nozX,y:-w*0.2,r:w*(fwk?0.1:0.17)},{x:nozX,y:w*0.2,r:w*(fwk?0.1:0.17)});}else noz.push({x:nozX,y:0,r:Math.max(1.6,w*0.24)});}
@@ -1673,13 +1673,27 @@ function drawStores(X,def,stores,g){
   }
 }
 // draw aircraft in local coords (nose +x). o: {shadow, boost, throttle, stores, mark}
+// engine nozzles seen from above: a tapered metal cone pointing aft (you never look into the pipe)
+const FLAT_NOZ={f22:1,f117:1,yf23:1},nozKind=def=>ART.fw[def.id]?'slot':FLAT_NOZ[def.id]||def.tier>=7?'flat':def.shape.vstol?'side':'round';
+const nozLen=(def,n)=>{const k=nozKind(def);return k==='slot'?n.r*0.5:k==='side'?n.r*1.1:k==='flat'?n.r*1.5:n.r*1.35;};
+function drawNozzle(X,def,n){const k=nozKind(def),r=n.r,y=n.y,a=n.x+r*(k==='side'?0.5:0.9),b=n.x-nozLen(def,n);
+  if(k==='slot'){X.fillStyle='rgba(60,48,40,0.45)';X.fillRect(b-r*0.6,y-r*1.5,a-b+r*0.4,r*3);X.fillStyle='#15171a';X.fillRect(n.x,y-r*1.4,Math.max(0.7,r*0.45),r*2.8);return;}
+  const w1=k==='side'?r*0.7:r,w2=k==='flat'?r*0.95:w1*0.72,G=X.createLinearGradient(0,y-w1,0,y+w1);
+  G.addColorStop(0,'#25282b');G.addColorStop(0.35,'#8b9094');G.addColorStop(0.55,'#5d6266');G.addColorStop(1,'#1b1d20');
+  X.fillStyle=G;X.strokeStyle='rgba(0,0,0,0.6)';X.lineWidth=0.4;X.beginPath();X.moveTo(a,y-w1);X.lineTo(n.x,y-w1);X.lineTo(b,y-w2);
+  if(k==='flat')X.lineTo(b-r*0.45,y);X.lineTo(b,y+w2);X.lineTo(n.x,y+w1);X.lineTo(a,y+w1);X.closePath();X.fill();X.stroke();
+  // burnt metal towards the lip
+  const H=X.createLinearGradient(n.x,0,b,0);H.addColorStop(0,'rgba(70,45,30,0)');H.addColorStop(1,'rgba(60,34,22,0.6)');X.fillStyle=H;X.fill();
+  X.strokeStyle='rgba(0,0,0,0.4)';X.lineWidth=0.25;X.beginPath();for(const t of k==='flat'?[0]:[-0.5,0,0.5]){X.moveTo(n.x,y+t*w1);X.lineTo(b,y+t*w2);}X.moveTo(n.x,y-w1);X.lineTo(n.x,y+w1);X.stroke();
+  if(k!=='flat'){X.fillStyle='#0d0e10';X.beginPath();X.ellipse(b,y,Math.max(0.25,r*0.13),w2*0.94,0,0,TAU);X.fill();}
+}
 function drawPlane(X,def,paint,o){
   o=o||{};const g=o.sw?geomSw(def,o.sw):geom(def),s=def.shape;
   if(o.shadow){X.fillStyle=o.shadowCol||'rgba(8,18,6,0.26)';X.fill(g.body);return;}
   // exhaust and afterburner plumes
   if(s.type!=='prop'&&o.throttle!=null&&g.noz.length){
     X.save();X.globalCompositeOperation='lighter';
-    for(const n of g.noz){const L=o.boost?17+Math.random()*8:3+o.throttle*6;
+    for(const q of g.noz){const n={x:q.x-nozLen(def,q)*0.9,y:q.y,r:q.r*0.8},L=o.boost?17+Math.random()*8:3+o.throttle*6;
       const gr=X.createLinearGradient(n.x,0,n.x-L,0);
       if(o.boost){gr.addColorStop(0,'rgba(255,250,235,0.95)');gr.addColorStop(0.22,'rgba(255,180,80,0.85)');gr.addColorStop(0.6,'rgba(255,90,40,0.35)');gr.addColorStop(1,'rgba(90,60,255,0)');}
       else{gr.addColorStop(0,'rgba(255,205,140,0.55)');gr.addColorStop(0.5,'rgba(255,120,40,0.2)');gr.addColorStop(1,'rgba(255,80,20,0)');}
@@ -1711,6 +1725,7 @@ function drawPlane(X,def,paint,o){
   // team colour on the wingtips (or tail boom), real national insignia on the wings
   if(o.mark){X.save();if(g.heli){X.clip(g.fus);X.fillStyle=o.mark;X.fillRect(-g.h-1,-g.w,g.h*0.16,g.w*2);}else{X.clip(g.wings);X.fillStyle=o.mark;X.fillRect(-g.h*3,-g.sp-3,g.h*6,g.sp*0.17+3);X.fillRect(-g.h*3,g.sp*0.83,g.h*6,g.sp*0.17+3);}X.restore();}
   {const nat=def.nation,us=/USA/.test(nat||'');for(const sy of (g.heli?[0]:[-1,1])){X.save();X.translate(g.mx,g.my*sy);X.rotate(0);if(def.tier>=6)X.globalAlpha*=0.8;drawInsignia(X,nat,g.mr);X.restore();}}
+  if(s.type!=='prop')for(const n of g.noz)drawNozzle(X,def,n);
   X.lineCap='round';X.strokeStyle=shade(paint.c1,-0.4);X.lineWidth=Math.max(1.3,g.w*0.2);
   for(const f of g.fins){X.beginPath();X.moveTo(f[0],f[1]);X.lineTo(f[2],f[3]);X.stroke();}
   if(o.stores&&o.storesTop)drawStores(X,def,o.stores,g);
@@ -1718,7 +1733,6 @@ function drawPlane(X,def,paint,o){
     if(cp.dark){cg.addColorStop(0,'#5d6d7a');cg.addColorStop(1,'#0a0f14');}else{cg.addColorStop(0,'#bfe3f7');cg.addColorStop(0.4,'#2c5170');cg.addColorStop(1,'#0a131c');}
     X.fillStyle=cg;X.beginPath();X.ellipse(cp.x,0,cp.rx,cp.ry,0,0,TAU);X.fill();X.strokeStyle='rgba(0,0,0,0.5)';X.lineWidth=0.5;X.stroke();
     X.fillStyle='rgba(255,255,255,0.5)';X.beginPath();X.ellipse(cp.x+cp.rx*0.25+lx*cp.ry*0.3,ly*cp.ry*0.45,cp.rx*0.35,cp.ry*0.22,0,0,TAU);X.fill();}
-  if(s.type!=='prop'){X.fillStyle='#1c1c1c';for(const n of g.noz){X.beginPath();X.arc(n.x+0.6,n.y,n.r,0,TAU);X.fill();X.strokeStyle='#555';X.lineWidth=0.5;X.stroke();}}
   for(const pr of g.props){
     if(!g.props.length)break;
     X.fillStyle=paint.c2;X.beginPath();X.ellipse(pr.x-0.6,pr.y,2.2,1.6,0,0,TAU);X.fill();
