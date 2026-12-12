@@ -28,6 +28,14 @@ nav{display:flex;gap:2px}
 nav button{background:none;border:0;color:var(--muted);font-size:14px;letter-spacing:.16em;text-transform:uppercase;padding:10px 16px;border-bottom:2px solid transparent}
 nav button.on{color:var(--text);border-color:var(--accent)}
 nav button:hover{color:var(--text)}
+nav button.isnew::after{content:'NEW';margin-left:6px;padding:1px 5px;border-radius:8px;background:var(--accent);color:#1a1205;font-size:10px;font-weight:700;letter-spacing:0}
+#menu.newbie #opts-match,#menu.newbie #ctl-list + .note{display:none}
+#h-today{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px}
+.td-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.td-r small{color:var(--muted);font-size:12px}.td-r a{color:var(--accent2);font-size:12px}
+.td-m{font-weight:600}.td-s{display:flex;gap:4px;margin-left:auto}.td-s i{font-style:normal;font-size:11px;width:22px;height:22px;line-height:20px;text-align:center;border:1px solid var(--line);border-radius:50%;color:var(--muted)}
+.td-s i.on{background:var(--green);border-color:var(--green);color:#06140c;font-weight:700}.td-s i.now{border-color:var(--accent);color:var(--accent);font-weight:700}
+.td-t span{flex:1 1 150px;background:rgba(255,255,255,.03);border-radius:6px;padding:6px 8px}.td-t small{display:block}.td-t .ok{color:var(--green)}
+.unl{border:1px solid var(--accent);border-radius:10px;background:rgba(242,165,49,.09);padding:12px 14px;margin:12px 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.unl canvas{width:150px;height:80px}.unl b{font-size:18px}.unl .btn{margin-left:auto}
 .wallet{margin-left:auto;display:flex;gap:24px}
 .wallet div{display:flex;flex-direction:column;align-items:flex-end}
 .wallet small{font-size:10px;letter-spacing:.2em;color:var(--dim)}
@@ -312,6 +320,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
   <section id="tab-hangar" class="tab on">
     <aside class="owned"><h3>Your Aircraft</h3><div id="owned-list"></div></aside>
     <div class="stage">
+      <div id="h-today"></div>
       <div class="stage-head"><div><span id="h-tier" class="tierbadge"></span><h1 id="h-name"></h1><p id="h-desc"></p></div></div>
       <div class="hc-wrap"><canvas id="h-canvas"></canvas></div>
       <div id="h-stats" class="stats"></div>
@@ -334,7 +343,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
       <h3>Game Mode</h3>
       <div class="modes" id="modes"></div>
       <div id="play-hint"></div>
-      <div class="opts">
+      <div class="opts" id="opts-match">
         <div class="opt"><label>Team size</label><div class="rangeval" id="o-team-v"></div><input type="range" id="o-team" min="2" max="10"></div>
         <div class="opt"><label>AI difficulty</label><div class="seg" id="o-diff"><button data-v="easy">Easy</button><button data-v="normal">Normal</button><button data-v="hard">Hard</button></div></div>
         <div class="opt"><label>Match length</label><div class="seg" id="o-min"><button data-v="4">4 min</button><button data-v="6">6 min</button><button data-v="8">8 min</button></div></div>
@@ -351,6 +360,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
         <div class="opt"><label>Music</label><div class="seg" id="o-mus-on"><button data-v="1">On</button><button data-v="0">Off</button></div><div class="rangeval" id="o-mus-v"></div><input type="range" id="o-mus" min="0" max="100" aria-label="Music volume"></div>
         <div class="opt"><label>Missile choice</label><div class="seg" id="o-simple"><button data-v="1">Simple: picks for you</button><button data-v="0">Manual</button></div></div>
         <div class="opt"><label>Auto-pause</label><div class="seg" id="o-ap"><button data-v="1">When window loses focus</button><button data-v="0">Off</button></div></div>
+        <div class="opt" id="opt-all"><label>Menus</label><div class="seg" id="o-all"><button data-v="0">Step by step</button><button data-v="1">Show everything</button></div></div>
         <div class="opt"><label>Progress</label><button class="btn" id="reset-prog" style="width:100%">Reset all progress…</button></div>
       </div>
       <h3>Daily challenges</h3>
@@ -366,6 +376,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
       <button class="btn" data-goto="hangar">Change in Hangar</button>
       <div style="flex:1"></div>
       <button class="btn primary launch" id="launch">LAUNCH</button>
+      <button class="btn" id="ad-try" style="display:none;margin-top:8px"></button>
       <button class="btn" id="train-btn" style="margin-top:8px">Training mission (about 90 s)</button>
     </aside>
   </section>
@@ -396,7 +407,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()},canReward:false,rewarded(ok,fail){if(fail)fail();}}; // PORTAL-HOOK: no ads in the personal build (canReward false hides every rewarded-ad button)
-const VERSION='4.3';
+const VERSION='4.4';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -1331,13 +1342,16 @@ function hasGround(def){return def.pylons.some(p=>/[RBGY]/.test(p.allow));}
 // =====================================================================
 const SAVE_KEY='afterburn_save_v1';
 let save;
-function defaultSave(){return {rp:0,cr:600,xp:0,researched:{p51:true},owned:{p51:true},selected:'p51',loadouts:{},upgrades:{},paint:{},
-  settings:{mode:'tdm',team:6,diff:'normal',minutes:6,mute:false,controls:'keyboard',vol:0.8,autoPause:true,music:0.5,musicOn:true,tod:'random',wx:'random'},
+// v4.4: nu=1 marks a pilot who started in 4.4+ and sees the menus open up step by step; older saves with progress get nu=0 and see everything
+function defaultSave(){return {nu:1,seen:{},streak:{n:0,last:0},rp:0,cr:600,xp:0,researched:{p51:true},owned:{p51:true},selected:'p51',loadouts:{},upgrades:{},paint:{},
+  settings:{mode:'tdm',team:4,diff:'easy',minutes:4,mute:false,controls:'keyboard',vol:0.8,autoPause:true,music:0.5,musicOn:true,tod:'random',wx:'random'},
   stats:{matches:0,wins:0,kills:0,deaths:0,assists:0,gkills:0,best:0,time:0,aces:0},cos:{own:{}},daily:null,addons:{},medals:{got:{},prog:{},c:{}},rec:{},weekly:null};}
 function loadSave(){
   let s=null;try{s=JSON.parse(localStorage.getItem(SAVE_KEY));}catch(e){}
   save=defaultSave();
-  if(s&&s.owned){Object.assign(save,s);const d=defaultSave();save.settings=Object.assign(d.settings,s.settings||{});save.stats=Object.assign(d.stats,s.stats||{});}
+  if(s&&s.owned){Object.assign(save,s);const d=defaultSave();save.settings=Object.assign(d.settings,{team:6,diff:'normal',minutes:6},s.settings||{});save.stats=Object.assign(d.stats,s.stats||{});
+    if(s.nu==null){const used=save.stats.matches>0||save.trained||Object.keys(s.owned).length>1||(s.rp||0)>0||(s.xp||0)>0||Object.keys(s.camp||{}).length;save.nu=used?0:1;if(!used&&save.settings.team===6&&save.settings.diff==='normal'&&save.settings.minutes===6)save.settings=Object.assign(defaultSave().settings,{vol:save.settings.vol,mute:save.settings.mute,controls:save.settings.controls});}
+    if(!save.seen||typeof save.seen!=='object')save.seen={};if(!save.streak||!Number.isFinite(save.streak.n)||!Number.isFinite(save.streak.last))save.streak={n:0,last:0};}
   if(!PLANES[save.selected]||!save.owned[save.selected])save.selected='p51';
   save.cos=save.cos||{own:{}};save.cos.own=save.cos.own||{};save.addons=save.addons||{};
   {const m=save.medals=save.medals||{};m.got=m.got||{};m.prog=m.prog||{};m.c=m.c||{};save.rec=save.rec||{};}
@@ -2200,11 +2214,11 @@ function startMatch(){Portal.ad(()=>{startMatchNow();Portal.start();});}
 function startMatchNow(){
   const S=save.settings,D=DIFF[S.diff];
   if(!CLOUD_SPR)CLOUD_SPR=makeClouds();
-  const pdef0=PLANES[save.selected],sk=scKind(),sm=sk==='campaign'?ui.mission:null; // a mission's own map is picked here, so it is drawn only once
-  const bk=sm&&BIOMES[sm.biome]?sm.biome:sk==='carrier'||pdef0.branch===5&&Math.random()<0.6?pick(['coastal','isles']):pick(Object.keys(BIOMES));
+  const pdef0=PLANES[flyId()],sk=scKind(),sm=sk==='campaign'?ui.mission:null; // a mission's own map is picked here, so it is drawn only once
+  const bk=sk==='first'?'green':sm&&BIOMES[sm.biome]?sm.biome:sk==='carrier'||pdef0.branch===5&&Math.random()<0.6?pick(['coastal','isles']):pick(Object.keys(BIOMES));
   setWorld(sk,sm);TERRAIN=makeTerrain((Math.random()*1e9)|0,BIOMES[bk]);const tod=sm&&sm.tod?sm.tod:S.tod==='day'||S.tod==='night'?S.tod:save.stats.matches<2?'day':pick(['day','day','day','dusk','night']);
   const wx=S.wx==='clear'||S.wx==='fog'||S.wx==='storm'?S.wx:save.stats.matches<2?'clear':pick(['clear','clear','clear','fog','storm']);if(tod==='night')bakeNight(TERRAIN);
-  const pdef=PLANES[save.selected];const team=S.mode!=='ffa';
+  const pdef=PLANES[flyId()];const team=S.mode!=='ffa';
   G={mode:S.mode,diff:S.diff,D,time:S.minutes*60,total:S.minutes*60,t:0,planes:[],bullets:[],missiles:[],bombs:[],flares:[],parts:[],wrecks:[],decals:[],ground:[],
     feed:[],msgs:[],delayed:[],beams:[],score:[0,0],over:false,paused:false,cam:{x:0,y:0},zoom:1,hurt:0,hitT:0,shake:0,tier:pdef.tier,samOn:pdef.tier>=3,
     target:S.mode==='tdm'?S.team*9:S.mode==='ffa'?12:0,teamSize:S.team,gpts:[0,0],clouds:[],biome:bk,tod,wx,warn:false,endT:0,winner:null};
@@ -2235,14 +2249,16 @@ function startMatchNow(){
   setupGround();
   for(const p of G.planes)spawn(p);
   G.cam.x=player.x;G.cam.y=player.y;
-  steerMode='mouse';input.mx=CW*0.75;input.my=CH/2;G.help=true;G.helpT=15;
+  steerMode='mouse';input.mx=CW*0.75;input.my=CH/2;G.help=!save.nu||save.stats.matches>=5;G.helpT=15; // new pilots get one short hint at a time instead of the full key list (H opens it)
   // first-time pilots: step-by-step prompts and a help card that stays up until the first kill
   if(save.stats.matches>=3&&Math.random()<0.2){const c=G.planes.filter(q=>!q.isPlayer&&!q.isDrone&&q.team!==player.team&&!forcedStrike(q.def));if(c.length){const b=pick(c),lv=Math.min(5,Math.round(upAvg(pup)*0.6)+2);
     b.ace=true;b.name=pick(ACES);b.st=buildStats(b.def,{engine:lv,airframe:lv,controls:lv,guns:lv,ordnance:lv,cm:lv});b.hp=b.st.hp;b.ai=newAI('air',DIFF.hard);b.ai.em=true;b.paint={c1:'#d4a017',c2:'#1d1f22',pat:'nose'};G.ace=b;
     G.feed.push({sys:true,text:`ACE IN THE AREA: ${b.name} (${b.def.name}) · bounty +300 RP / +400 CR`,col:'#ffd700',t:3});}}
-  G.tut=save.stats.matches===0&&!save.trained?{step:0,turn:0,t:0}:null;if(G.tut)G.helpT=1e9;
+  G.tut=save.stats.matches===0&&!save.trained?{step:0,turn:0,t:0}:save.nu&&!save.seen.msl&&hasAAMload(pdef)?{step:2,turn:0,t:0,only:1}:null; // first flight with missiles: one hint about locking
   G.bannerT=7;
+  G.trial=ui.trial||null;
   scInit(); // campaign missions and the scenario modes rebuild the field on top of the normal setup
+  ui.first=false;ui.trial=null;
 }
 function setupGround(){
   // Strike objectives scale with team size (more attackers → tougher base)
@@ -2375,7 +2391,7 @@ function touchInput(p,I,dt){
 // HUD scale: on touch devices the HUD shrinks to fit small landscape phones (desktop stays 1:1)
 const hudScale=()=>TOUCH.on?clamp(Math.min(CW/1100,CH/620),0.55,1):1;
 // ---- simple weapons (default on): the jet picks the air-to-air missile that suits the range; Q / E step between "air" and each ground weapon
-const simpleOn=()=>save.settings.simple!==false&&!(G&&G.tut);
+const simpleOn=()=>save.settings.simple!==false&&!(G&&G.tut&&!G.tut.only);
 function cycleWeapon(d){const p=player;if(!p||!p.groups.length)return;const n=p.groups.length,wasAir=W[p.groups[p.sel]]&&isAirW(W[p.groups[p.sel]]);
   let j=(p.sel+d+n)%n;if(simpleOn()&&wasAir)for(let k=1;k<n&&isAirW(W[p.groups[j]]);k++)j=(j+d+n)%n;if(j===p.sel)return;p.sel=j;p.lockT=0;p.lockTgt=null;p.locked=false;SFX.play('ui');}
 // ---- target designation: T cycles targets in radar range (nearest / most-centered first); clicking the minimap picks one
@@ -2568,29 +2584,31 @@ function drawHelp(){
   ctx.globalAlpha=1;
 }
 // ---- first-match training prompts: turn → lead the target → lock and fire → first kill
+const hasAAMload=d=>getLoad(d.id).some(w=>w&&W[w]&&(W[w].cat==='irm'||W[w].cat==='rdm'));
 const hasAAM=p=>p.groups.some(w=>W[w].cat==='irm'||W[w].cat==='rdm');
 function updTut(dt){
   const T=G.tut,p=player;if(T.step>=5)return;T.t+=dt;
   if(T.lastA!=null&&p.alive)T.turn+=Math.abs(angDiff(T.lastA,p.a));T.lastA=p.a;
-  if(p.kills>0&&T.step<4){T.step=4;T.t=0;G.helpT=G.t+6;SFX.play('buy');return;}
-  const next=()=>{T.step++;T.t=0;};
+  if(T.fired&&!save.seen.msl){save.seen.msl=1;persist();}
+  if(p.kills>0&&T.step<4&&!T.only){T.step=4;T.t=0;SFX.play('buy');return;}
+  const next=()=>{T.step++;T.t=0;if(T.only)T.step=5;};
   if(T.step===0&&(T.turn>2.5||T.t>12))next();
   else if(T.step===1&&T.hit)next();
-  else if(T.step===2&&(!hasAAM(p)||T.fired))next();
-  else if(T.step===4&&T.t>6)T.step=5;
+  else if(T.step===2&&(!hasAAM(p)||T.fired||T.only&&T.t>45))next();
+  else if(T.step===4&&T.t>4)T.step=5;
 }
 function drawTut(){
   const T=G.tut;if(!T||T.step>=5||!player.alive)return;const kb=isKb(),p=player;
   const S=[
-    ['STEP 1 / 4 · TURN',kb?'Hold A / D (or ← / →) to turn. Head for the red arrows at the screen edge — those are enemies.':'Move the mouse — your aircraft turns toward the cursor. Head for the red arrows at the screen edge.'],
-    ['STEP 2 / 4 · LEAD THE TARGET',`Bullets take time to arrive: aim at the small yellow circle ahead of an enemy, then fire guns (${kb?'Space':'left click'}).`],
-    ['STEP 3 / 4 · LOCK AND FIRE',`Select a missile (Q / E), keep the enemy inside your nose until the diamond turns solid red, then fire (${kb?'F':'right click'}). ${TOUCH.on?'TGT or a tap on an enemy':'T'} changes target.`],
-    ['STEP 4 / 4 · FIRST KILL','Stay behind an enemy and keep firing at the yellow lead circle. Turn near the green speed to keep your energy.'],
-    ['FIRST KILL!','Training complete. Press H any time to show the controls card, P to pause.'],
+    ['STEER',TOUCH.on?'Drag on the left side to steer. Fly to the red marker: that is an enemy.':kb?'A / D or the arrow keys turn you. Fly to the red marker: that is an enemy.':'You turn toward the mouse. Fly to the red marker: that is an enemy.'],
+    ['SHOOT',`Put the enemy's small yellow circle in front of your nose and hold ${TOUCH.on?'GUN':kb?'Space':'the left mouse button'}.`],
+    ['MISSILES',`Keep an enemy ahead of you until the diamond turns solid red, then ${TOUCH.on?'tap MSL':kb?'press F':'right-click'}.`],
+    ['KEEP ON HIM','Stay behind the enemy and keep firing at the yellow circle.'],
+    ['FIRST KILL!',TOUCH.on?'Great shooting.':'Great shooting. Press H if you want to see every key.'],
   ][T.step];
-  const w=TOUCH.on?Math.min(680,CW-660):Math.min(680,CW-40),x=CW/2-w/2,y=TOUCH.on?60:CH*0.68;ctx.globalAlpha=T.step===4?clamp(6-T.t,0,1):1;
+  ctx.font='500 14px system-ui,sans-serif';const w=Math.min(CW-40,Math.max(220,ctx.measureText(S[1]).width+40)),x=CW/2-w/2,y=TOUCH.on?66:CH*0.68;ctx.globalAlpha=T.step===4?clamp(4-T.t,0,1):1;
   panel(x,y,w,54);ctx.fillStyle='#f2a531';ctx.fillRect(x,y+8,3,38);
-  txt(S[0],x+16,y+22,12,T.step===4?'#5bd38b':'#ffd08a','left',700);txt(S[1],x+16,y+42,12,'rgba(255,255,255,0.85)','left',500);
+  txt(S[0],x+16,y+22,12,T.step===4?'#5bd38b':'#ffd08a','left',700);txt(S[1],x+16,y+42,TOUCH.on?12:14,'rgba(255,255,255,0.85)','left',500);
   ctx.globalAlpha=1;
 }
 // =====================================================================
@@ -2700,7 +2718,8 @@ const SC_BONUS={escort:'Half the bombers survive',intercept:'Base above 90%',sea
 const scCamp=()=>save.camp||(save.camp={});
 const scEligible=(m,d)=>!!d&&!!save.owned[d.id]&&d.tier>=m.tier-1&&d.tier<=m.tier+1&&(SC_ROLE[m.type]!=='strike'||hasGround(d))&&!((m.type==='duel'||m.type==='boss')&&forcedStrike(d));
 const scUp=lv=>({engine:lv,airframe:lv,controls:lv,guns:lv,ordnance:lv,cm:lv});
-function scKind(){return ui.mission?'campaign':SC_MODES[save.settings.mode]?save.settings.mode:null;}
+const flyId=()=>ui.first?'p51':ui.trial||save.selected; // the aircraft for the next match: normally the selected one, or a one-match loaner
+function scKind(){return ui.first?'first':ui.mission?'campaign':SC_MODES[save.settings.mode]?save.settings.mode:null;}
 function scAdd(type,x,y,team,o){o=o||{};const T=GT[type],hp=Math.round(T.hp*(T.r>20?1+0.3*(G.tier-1):1)*(o.hpMul||1));
   const g={id:++uid,isGround:true,type,name:o.name||T.name,x,y,team,hp,maxHp:hp,r:T.r,a:o.a??rand(0,TAU),ta:rand(0,TAU),alive:true,cd:rand(0,3),obj:!!o.obj,respawns:!!o.respawns,rt:0,hitAt:-99,
     home:{x,y},roam:o.roam||0,wp:null,vx:0,vy:0};G.ground.push(g);return g;}
@@ -2729,7 +2748,7 @@ function scInit(){
   const m=kind==='campaign'?ui.mission:null;
   G.planes=[];G.ground=[];G.feed=[];G.ace=null;G.tut=null;G.mode=kind;G.helpT=Math.min(G.helpT,10);
   const s=G.sc={kind,m,dmg:0,t:0,result:null,obj:[],lives:0,zone:null,spawnAt:null,wave:0,title:'',l1:'',l2:'',marks:null};
-  let def=PLANES[save.selected],load=getLoad(def.id),up=upFor(def.id);
+  let def=PLANES[flyId()],load=getLoad(def.id),up=upFor(def.id);
   if(m&&!(ui.missionOwn&&scEligible(m,def))){def=PLANES[m.plane];up=scUp(2);load=autoLoad(def,SC_ROLE[m.type],false);}
   G.tier=m?m.tier:def.tier;G.samOn=G.tier>=3;
   const biome=m?m.biome:kind==='carrier'&&!BIOMES[G.biome].sea&&G.biome!=='isles'?'coastal':null;
@@ -2739,7 +2758,7 @@ function scInit(){
   if(m){s.title=m.name.toUpperCase();s.l1=SC_DESC[m.type];s.l2=`★ objectives done · ★★ also 1 of: fast finish, light damage, ${SC_BONUS[m.type].toLowerCase()} · ★★★ all three`;G.time=G.total=m.time;SCM[m.type](m);}
   else SCX[kind]();
   for(const q of G.planes)if(!q.alive)spawn(q);
-  G.cam.x=player.x;G.cam.y=player.y;G.bannerT=9;
+  G.cam.x=player.x;G.cam.y=player.y;G.bannerT=kind==='first'?0:9;
 }
 function scEnd(ok,why){const s=G.sc;if(!s||s.result!=null||G.over)return;s.result=ok;if(why)s.why=why;endMatch(ok?'objectives':'failed');}
 function scOnTime(){const s=G.sc;const r=s.onTime?s.onTime():false;if(!s.why)s.why=r?'Held until the clock ran out':'Out of time';return r;}
@@ -2796,6 +2815,17 @@ const SCM={
 };
 // ---- standalone modes
 const SCX={
+  // the very first flight (v4.4): five slow, fragile enemies in three small groups, always right in front of you. Ends on the fifth kill.
+  first(){const s=G.sc,C=WORLD/2,E=Object.assign({},DIFF.easy,{aimTol:0.1,skill:0.12,turnUse:0.5,wobble:0.25,react:1.2,spread:5});G.time=G.total=180;G.samOn=false;s.title='FIRST FLIGHT';
+    G.tut={step:0,turn:0,t:0};player.x=C-900;player.y=C;s.all=[];s.n=0;s.next=0;const put=player;put.st.hp*=1.8;s.spawnAt=p=>{if(p===put){p.x=C-900;p.y=C;p.a=0;p.inv=4;}};
+    const add=(i,n,lazy)=>{const a=player.a+(n>1?(i-(n-1)/2)*0.4:TOUCH.on?-0.1:0.12),R=lazy?(TOUCH.on?430:620):900,b=scBot(PLANES[['fw190','ki84','yak3'].find(id=>PLANES[id])||'p51'],1,'air',{lv:0,D:E,x:clamp(player.x+Math.cos(a)*R,700,WORLD-700),y:clamp(player.y+Math.sin(a)*R,700,WORLD-700),a:player.a});
+      b.inv=0;b.hp=b.st.hp=b.st.hp*(lazy?0.4:0.55);if(lazy){b.ai=null;b.lazy=b.a;b.v=b.st.minSpeed+25;b.in.throttle=0.3;}s.all.push(b);};
+    const down=()=>s.all.filter(b=>!b.alive).length;
+    s.obj=[{text:'Shoot down enemy planes',done:()=>down()>=5,prog:()=>down()+' / 5'}];s.marks=()=>s.all;s.onTime=()=>down()>=3;
+    s.upd=dt=>{for(const b of s.all)if(b.alive&&player.alive&&(b.x-player.x)**2+(b.y-player.y)**2>1900*1900){const a=player.a+rand(-0.3,0.3);b.x=clamp(player.x+Math.cos(a)*1000,700,WORLD-700);b.y=clamp(player.y+Math.sin(a)*1000,700,WORLD-700);b.trail=[];} // never a long chase
+      for(const b of s.all)if(b.alive&&b.lazy!=null){if(b.x<900||b.x>WORLD-900||b.y<900||b.y>WORLD-900)b.lazy=Math.atan2(C-b.y,C-b.x);b.in.desired=b.lazy+Math.sin(s.t*0.5)*0.35;b.in.throttle=0.3;}
+      if(scAlive(s.all)||!player.alive)return;if(down()>=5)return scEnd(true,'All five enemies shot down');
+      s.next-=dt;if(s.next>0)return;s.next=1.5;const n=s.n++?2:1;for(let i=0;i<n;i++)add(i,n,s.n<3&&i===0);if(s.n>1)msg(n+' MORE ENEMIES AHEAD','#ffd08a');};},
   survival(){const s=G.sc;G.time=1e9;G.total=300;s.title='SURVIVAL';s.l1='Endless waves of escalating enemies. Every 5th wave brings an ace.';s.l2='3 lives · land on your strip to repair and rearm between waves.';
     s.lives=3;s.livesWin=()=>s.wave>5;scBase(0,BX,WORLD/2,false,{aa:3});s.next=4;s.cur=[];
     s.obj=[{text:'Survive',done:()=>false,prog:()=>`wave ${s.wave} · lives ${Math.max(0,3-player.deaths)} · score ${player.score}`}];s.marks=()=>s.cur;s.onTime=()=>s.wave>5;
@@ -3033,7 +3063,7 @@ function scNext(m){const C=CAMPAIGNS.find(c=>c.id===m.camp),i=C.ms.indexOf(m);re
 const scUnlocked=m=>{const C=CAMPAIGNS.find(c=>c.id===m.camp),i=C.ms.indexOf(m);return i===0||!!scCamp()[C.ms[i-1].id];};
 function renderCampaign(){const C=scCamp();
   $('#camp-body').innerHTML=`<p class="note" style="margin:0 0 12px">Story missions of 1–5 minutes. First completion pays credits and research; each new star pays a bonus. Fly the suggested aircraft, or your own if it fits the mission.</p>`+
-    CAMPAIGNS.map(c=>{const got=c.ms.reduce((a,m)=>a+(C[m.id]||0),0);return `<div class="camp"><h3>${c.name} <small>${got}/${c.ms.length*3} ★ · ${c.blurb}</small></h3><div class="camp-ms">`+
+    (stageNo()<6?'<p class="note">More campaigns open after a few more matches.</p>':'')+CAMPAIGNS.filter((c,i)=>i<2||stageNo()>=6||c.ms.some(m=>C[m.id])).map(c=>{const got=c.ms.reduce((a,m)=>a+(C[m.id]||0),0);return `<div class="camp"><h3>${c.name} <small>${got}/${c.ms.length*3} ★ · ${c.blurb}</small></h3><div class="camp-ms">`+
       c.ms.map((m,i)=>{const u=scUnlocked(m),st=C[m.id]||0;return `<button class="cm ${u?'':'lock'} ${st?'done':''}" data-cm="${m.id}" ${u?'':'disabled'}>
         <small>${i+1} · ${SC_TNAME[m.type]} · TIER ${ROMAN[m.tier]}</small><b>${m.name}</b><span>${u?('★'.repeat(st)+'☆'.repeat(3-st)):'🔒 finish the previous mission'}</span></button>`;}).join('')+'</div></div>';}).join('');}
 function scBrief(m){document.querySelectorAll('.tut-modal').forEach(x=>x.remove());const own=PLANES[save.selected],ok=scEligible(m,own),lo=PLANES[m.plane],st=scCamp()[m.id]||0,
@@ -3736,6 +3766,8 @@ function payout(){
   const part=G.left?clamp(G.t/G.total,0,1):1; // participation pay scales with time flown when leaving early
   const oldLv=pilotLevel(),R=calcRewards(p,bonus,part,D,oldLv),S=save.stats;
   const ex=matchExtras(p,win,R);if(G.sc&&!G.left)scRewards(win,ex);R.rp+=ex.rp;R.cr+=ex.cr;R.extras=ex.lines;
+  if(save.nu&&!S.matches&&!save.owned[FIRST_GIFT]){save.owned[FIRST_GIFT]=save.researched[FIRST_GIFT]=true;save.selected=FIRST_GIFT;R.gift=FIRST_GIFT;}
+  if(!G.left)save.avg=Array.isArray(save.avg)?[save.avg[0]*0.7+R.rp*0.3,save.avg[1]*0.7+R.cr*0.3]:[R.rp,R.cr]; // typical pay per match, for the "about N matches" estimate
   save.rp+=R.rp;save.cr+=R.cr;save.xp+=R.xp;S.matches++;if(win)S.wins++;S.kills+=p.kills;
   S.deaths+=p.deaths;S.assists+=p.assists;S.gkills+=p.gkills;S.best=Math.max(S.best,p.score);S.time+=Math.round(G.t);persist();
   const st0=stars(oldLv),st1=stars(pilotLevel());if(st1>st0){save.cr+=2000*(st1-st0);R.extras.push(['Prestige star ★'+st1,0,2000*(st1-st0)]);persist();}
@@ -3744,23 +3776,60 @@ function payout(){
 }
 // ---- daily challenges (3 a day, seeded by date) and a first-win-of-the-day bonus
 const DAILY=[
-  {id:'kills',n:8,text:'Shoot down 8 aircraft',f:p=>p.kills},{id:'ir',n:4,text:'Get 4 kills with IR missiles',f:p=>p.kc.irm||0},
-  {id:'rdm',n:3,text:'Get 3 kills with radar missiles',f:p=>p.kc.rdm||0},{id:'gun',n:6,text:'Get 6 gun kills',f:p=>p.kc.gun||0},
-  {id:'gnd',n:12,text:'Destroy 12 ground targets',f:p=>p.gkills},{id:'aa',n:3,text:'Destroy 3 AA guns or SAM sites',f:p=>p.kAA},
-  {id:'win',n:2,text:'Win 2 matches',f:(p,w)=>w?1:0},{id:'assist',n:6,text:'Earn 6 assists',f:p=>p.assists},
+  {id:'kills',n:5,text:'Shoot down 5 aircraft',f:p=>p.kills},{id:'ir',n:3,text:'Get 3 kills with IR missiles',f:p=>p.kc.irm||0},
+  {id:'rdm',n:2,text:'Get 2 kills with radar missiles',f:p=>p.kc.rdm||0},{id:'gun',n:3,text:'Get 3 gun kills',f:p=>p.kc.gun||0},
+  {id:'gnd',n:8,text:'Destroy 8 ground targets',f:p=>p.gkills},{id:'aa',n:2,text:'Destroy 2 AA guns or SAM sites',f:p=>p.kAA},
+  {id:'win',n:1,text:'Win a match',f:(p,w)=>w?1:0},{id:'assist',n:3,text:'Earn 3 assists',f:p=>p.assists},
   {id:'strike',n:1,text:'Win a Ground Strike match',f:(p,w)=>w&&G.mode==='strike'?1:0},{id:'ace',n:1,text:'Shoot down an enemy ace',f:()=>G.aceKilled?1:0}];
 const DAILY_RP=600,DAILY_CR=900;
+// ---- v4.4 step-by-step menus: a new pilot sees one new thing after each of the first few matches. Older saves and "Show everything" see it all.
+function stageNo(){return !save.nu||save.settings.showAll?99:save.stats.matches;}
+const REVEAL=[{n:2,id:'modes',tab:'play',text:'more dogfight modes to choose from',go:'Open Play'},{n:3,id:'camp',tab:'campaign',text:'story missions with their own aircraft',go:'Open Campaign'},
+  {n:4,id:'med',tab:'medals',text:'medals and your personal records',go:'Open Medals'},{n:5,id:'chal',tab:'play',text:'solo challenges in Play, and a weekly goal under Medals',go:'Open Play'},
+  {n:6,id:'bases',tab:'play',text:'bombing modes, plus every campaign',go:'Open Play'}];
+const GRP_STAGE=[2,5,6],modeOpen=m=>m.id==='tdm'||stageNo()>=GRP_STAGE[m.grp];
+const topTier=()=>Math.max(1,...PLANE_LIST.filter(p=>save.owned[p.id]).map(p=>p.tier));
+const FIRST_GIFT='f86'; // the jet every new pilot gets after the first match
+function renderNav(){const n=stageNo();for(const r of REVEAL)if(n<99&&n>=r.n&&r.tab===ui.tab&&!save.seen[r.id]){save.seen[r.id]=1;persist();}
+  document.querySelectorAll('nav button').forEach(b=>{const t=b.dataset.tab;b.style.display=t==='campaign'&&n<3||t==='medals'&&n<4?'none':'';
+    b.classList.toggle('isnew',n<99&&REVEAL.some(r=>r.tab===t&&n>=r.n&&!save.seen[r.id]));});
+  document.getElementById('menu').classList.toggle('newbie',n<2);}
+// hangar card: fly button, daily reward and the three daily missions
+function renderToday(){const el=$('#h-today');if(!el)return;const n=stageNo(),md=MODES.find(m=>m.id===save.settings.mode)||MODES[0];
+  let h=`<div class="td-r"><button class="btn primary" data-flynow="1">▶ FLY</button><span class="td-m">${!save.stats.matches&&save.nu?'Your first flight':md.name+' · '+PLANES[save.selected].name}</span>`;
+  if(n>=1){const i=streakInfo(),[rp,cr]=i.rw(i.can?i.step:i.next),lit=i.can?i.base:i.step;
+    h+=`<span class="td-s" title="One reward a day, seven steps. Missing a day moves you one step back.">${STREAK.map((x,k)=>`<i class="${k<lit?'on':''} ${i.can&&k===lit?'now':''}">${k+1}</i>`).join('')}</span>`+
+      (i.can?`<button class="btn small primary" data-claim="1">Daily reward: +${fmt(rp)} RP · +${fmt(cr)} CR</button>`:`<small>Collected. Next: +${fmt(rp)} RP · +${fmt(cr)} CR</small>`)+'</div>'+
+      `<div class="td-r td-t">${getDaily().tasks.map(t=>{const d=DAILY.find(x=>x.id===t.id);return d?`<span class="${t.done?'ok':''}"><b>${t.done?'✔ ':''}${d.text}</b> ${Math.min(d.n,t.p)}/${d.n}<small>+${DAILY_RP} RP · +${DAILY_CR} CR</small></span>`:'';}).join('')}</div>`;}
+  else h+='</div>';
+  if(n<6)h+=`<div class="td-r"><small>More opens up as you fly.</small><a href="#" data-showall="1">Show everything now</a></div>`;
+  el.innerHTML=h;}
+function setShowAll(v){save.settings.showAll=v;persist();renderMenu();}
+document.getElementById('menu').addEventListener('click',e=>{const t=e.target.closest('[data-flynow],[data-claim],[data-showall]');if(!t)return;
+  if(t.dataset.flynow){if(save.nu&&!save.stats.matches)flyNow();else $('#launch').click();}
+  else if(t.dataset.claim){const r=claimStreak();if(r){SFX.play('buy');toast(`Day ${r.step}: +${fmt(r.rp)} RP · +${fmt(r.cr)} CR`);}renderMenu();}
+  else{e.preventDefault();setShowAll(true);toast('Everything is open. Change it back under Play, Settings.');}});
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
-function getDaily(){const t=today();if(!save.daily||save.daily.date!==t){const r=mulberry32(hashStr('ab'+t)),ids=DAILY.map(d=>d.id);for(let i=ids.length-1;i>0;i--){const j=(r()*(i+1))|0;[ids[i],ids[j]]=[ids[j],ids[i]];}
+// local calendar day as a plain number; a stored day that is up to 2 days ahead of the clock means the clock or time zone moved back, so it still counts as today
+const dayNo=()=>{const d=new Date();return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);};
+const isNewDay=ds=>{if(ds===today())return false;const a=String(ds).split('-').map(Number),ah=Math.round(Date.UTC(a[0],a[1]-1,a[2])/864e5)-dayNo();return !(ah>0&&ah<=2);};
+// ---- daily reward: 7 steps. Each missed day moves you one step back, never to zero.
+const STREAK=[[200,300],[250,400],[300,500],[400,700],[500,900],[700,1200],[1200,2000]];
+const streakMul=()=>1+0.35*(topTier()-1);
+function streakInfo(){const s=save.streak,d=dayNo();if(s.last>d+2)s.last=d; // the clock was once set far ahead: carry on from today
+  const first=!s.last,can=first||d>s.last,missed=first?0:Math.max(0,d-s.last-1),base=first?0:missed?Math.max(0,Math.min(s.n,7)-missed):s.n>=7?0:s.n;
+  const step=can?base+1:s.n,k=streakMul(),rw=i=>STREAK[i-1].map(v=>Math.round(v*k/50)*50);return {can,step,missed,base,rw,next:s.n>=7?1:s.n+1};}
+function claimStreak(){const i=streakInfo();if(!i.can)return null;const [rp,cr]=i.rw(i.step);save.streak={n:i.step,last:dayNo()};save.rp+=rp;save.cr+=cr;persist();return {rp,cr,step:i.step};}
+function getDaily(){const t=today();if(!save.daily||isNewDay(save.daily.date)){const r=mulberry32(hashStr('ab'+t)),ids=DAILY.map(d=>d.id).filter(id=>(stageNo()>=6||['kills','gun','win','assist'].includes(id))&&(id!=='rdm'&&id!=='ir'||topTier()>=(id==='ir'?2:4)));for(let i=ids.length-1;i>0;i--){const j=(r()*(i+1))|0;[ids[i],ids[j]]=[ids[j],ids[i]];}
   save.daily={date:t,tasks:ids.slice(0,3).map(id=>({id,p:0,done:false})),fw:false};}return save.daily;}
-function matchExtras(p,win,R){const ex={rp:0,cr:0,lines:[]};
+function matchExtras(p,win,R){const ex={rp:0,cr:0,lines:[]};if(G.mode==='first')return ex; // the first flight is too easy to spend the daily missions on
   if(G.aceKilled){ex.rp+=300;ex.cr+=400;ex.lines.push(['Ace bounty',300,400]);save.stats.aces=(save.stats.aces||0)+1;save.cos.own.acehunter=true;}
   const dl=getDaily();
   if(win&&!dl.fw){dl.fw=true;const r=Math.max(400,Math.round(R.rp*0.5)),c=Math.max(600,Math.round(R.cr*0.5));ex.rp+=r;ex.cr+=c;ex.lines.push(['First win of the day',r,c]);}
   for(const t of dl.tasks){if(t.done)continue;const d=DAILY.find(x=>x.id===t.id);if(!d)continue;t.p=Math.min(d.n,t.p+(d.f(p,win)||0));
     if(t.p>=d.n){t.done=true;ex.rp+=DAILY_RP;ex.cr+=DAILY_CR;ex.lines.push(['Daily: '+d.text,DAILY_RP,DAILY_CR]);}}
   return ex;}
-function dailyHTML(){const dl=getDaily();return dl.tasks.map(t=>{const d=DAILY.find(x=>x.id===t.id);if(!d)return '';return `<div class="bd" style="margin-bottom:6px"><span style="min-width:220px">${t.done?'✔ ':''}<b>${d.text}</b></span><div class="pbar"><i style="width:${t.p/d.n*100}%;background:var(--${t.done?'green':'accent'})"></i></div><span>${t.p} / ${d.n}</span><span><b class="rp">+${DAILY_RP}</b> / <b class="cr">+${DAILY_CR}</b></span></div>`;}).join('')+
+function dailyHTML(){const dl=getDaily();return dl.tasks.map(t=>{const d=DAILY.find(x=>x.id===t.id);if(!d)return '';return `<div class="bd" style="margin-bottom:6px"><span style="min-width:220px">${t.done?'✔ ':''}<b>${d.text}</b></span><div class="pbar"><i style="width:${t.p/d.n*100}%;background:var(--${t.done?'green':'accent'})"></i></div><span>${Math.min(t.p,d.n)} / ${d.n}</span><span><b class="rp">+${DAILY_RP}</b> / <b class="cr">+${DAILY_CR}</b></span></div>`;}).join('')+
   `<p class="note">${dl.fw?'First win of the day: claimed ✔ — new challenges tomorrow.':'<b style="color:var(--accent2)">First win of the day:</b> +50% of that match\'s rewards (at least +400 RP / +600 CR).'}</p>`;}
 // ---- v4.0 medals: combat feats inside one match, career totals and progression. Each pays credits once; some unlock exclusive cosmetics.
 // save.medals = {got:{id:time}, prog:{id:best value}, c:{career counters not already in save.stats}}
@@ -3816,16 +3885,16 @@ function medCtx(e){const md=save.medals,inM=!!(G&&player&&!G.train),live=inM&&!m
   for(const k of MED_KEYS)C[k]=(MED_STAT[k]?save.stats[MED_STAT[k]]||0:md.c[k]||0)+(live?medMatch(k):0);
   return {p:inM?player:null,m:inM?G.med:null,C,e};}
 function medCheck(e){if(!save||!save.medals)return [];const md=save.medals,c=medCtx(e),now=[];
-  for(const M of MEDALS){if(md.got[M.id])continue;let v=0;try{v=+M.v(c)||0;}catch(err){v=0;}
+  for(const M of MEDALS){if(md.got[M.id]||G&&G.mode==='first'&&M.id!=='first')continue;let v=0; /* the easy first flight only earns First Blood */ try{v=+M.v(c)||0;}catch(err){v=0;}
     if(v>(md.prog[M.id]||0))md.prog[M.id]=Math.min(v,M.n);
     if(v>=M.n){md.got[M.id]=Date.now();save.cr+=M.cr||0;if(M.cos)save.cos.own[M.cos]=true;now.push(M);}}
   if(now.length){persist();medAnnounce(now);}return now;}
 function medAnnounce(list){
   if(G){G.medGot=(G.medGot||[]).concat(list.map(M=>M.id));
     if(!G.over){G.medPop=(G.medPop||[]).concat(list.map(M=>({name:M.name,desc:M.desc,cr:M.cr,t:null})));for(const M of list)msg('MEDAL: '+M.name.toUpperCase()+'  +'+fmt(M.cr)+' CR','#ffd700');SFX.play('buy');return;}}
-  toast(list.length>1?`${list.length} medals earned — see the Medals tab`:`Medal earned: ${list[0].name} · +${fmt(list[0].cr)} CR`);}
+  toast(list.length>1?`${list.length} medals earned`:`Medal earned: ${list[0].name} · +${fmt(list[0].cr)} CR`);}
 // hooks called from killPlane / killGround / update
-function medKill(k,t){if(!G||G.train)return;const m=medG();if(t.isPlayer){m.life=0;return;}
+function medKill(k,t){if(!G||G.train||G.mode==='first')return;const m=medG();if(t.isPlayer){m.life=0;return;}
   if(!k||!k.isPlayer||k.team===t.team)return;m.life++;m.lifeBest=Math.max(m.lifeBest,m.life);m.kt.push(G.t);if(m.kt.length>3)m.kt.shift();
   const n=m.kt.length;if(n>=2&&G.t-m.kt[n-2]<=4)m.dbl=1;if(n>=3&&G.t-m.kt[n-3]<=10)m.tri=1;}
 function medGround(g,src){if(!G||G.train||!src||!src.isPlayer)return;const m=medG();if(g.type==='tank')m.tank++;
@@ -3837,7 +3906,7 @@ function medTick(dt){if(G.train||!player)return;const m=medG();
 // end of match (called from payout after save.stats is updated): bank career counters, end-of-match medals, records, weekly challenge
 function medEnd(p,win,R){if(G.train)return;const md=save.medals,m=medG();
   if(!m.banked){for(const k of MED_KEYS)if(!MED_STAT[k])md.c[k]=(md.c[k]||0)+medMatch(k);if(win&&G.mode==='strike')md.c.strikeW=(md.c.strikeW||0)+1;if(win&&['zones','gauntlet','last','boss'].includes(G.mode))md.c['w_'+G.mode]=(md.c['w_'+G.mode]||0)+1;m.banked=true;}
-  medCheck({win});recEnd(p,win,R);weeklyEnd(p,win,R);
+  medCheck({win});if(G.mode!=='first'){recEnd(p,win,R);weeklyEnd(p,win,R);}
   for(const id of (G.medGot||[])){const M=MEDALS.find(x=>x.id===id);if(M){R.extras.push(['Medal: '+M.name,0,M.cr]);R.cr+=M.cr;}}
   persist();}
 // ---- personal records, overall and per mode
@@ -3867,9 +3936,9 @@ function renderMedals(){
   const md=save.medals,c=medCtx(null),wl=getWeekly(),wd=WEEKLY.find(x=>x.id===wl.id)||WEEKLY[0],dl=Math.ceil(7-((Date.now()/864e5+3)%7));
   const nGot=MEDALS.filter(M=>md.got[M.id]).length;
   const cosName=id=>{const x=PATTERNS.find(q=>q.id===id)||DECALS.find(q=>q.id===id);return x?x.name+(PATTERNS.includes(x)?' paint':' decal'):'';};
-  let h=`<h3>Weekly challenge <small style="color:var(--dim);font-weight:400">· resets in ${dl} day${dl===1?'':'s'}</small></h3>
+  let h=stageNo()<5?'':`<h3>Weekly challenge <small style="color:var(--dim);font-weight:400">· resets in ${dl} day${dl===1?'':'s'}</small></h3>
     <div class="weekly"><div class="bd" style="margin:0;background:none;border:0;padding:0"><span style="min-width:260px">${wl.done?'✔ ':''}<b style="color:var(--text)">${wd.text}</b></span><div class="pbar"><i style="width:${wl.p/wd.n*100}%;background:var(--${wl.done?'green':'accent'})"></i></div><span>${wl.p} / ${wd.n}</span><span><b class="rp">+${fmt(WEEKLY_RP)} RP</b> · <b class="cr">+${fmt(WEEKLY_CR)} CR</b></span></div></div>`;
-  const rows=[['all','Overall'],...MODES.map(m=>[m.id,m.name]),...Object.keys(save.rec).filter(k=>k!=='all'&&!MODES.some(m=>m.id===k)).map(k=>[k,k==='campaign'?'Campaign':k])];
+  const rows=[['all','Overall'],...MODES.map(m=>[m.id,m.name]),...Object.keys(save.rec).filter(k=>k!=='all'&&!MODES.some(m=>m.id===k)).map(k=>[k,k==='campaign'?'Campaign':k==='first'?'First flight':k])];
   h+=`<h3>Personal records</h3><table class="rtab"><tr><th>MODE</th><th>BEST SCORE</th><th>MOST KILLS</th><th>LONGEST STREAK</th><th>MODE RECORD</th></tr>`+
     rows.map(([k,n])=>{const r=save.rec[k]||{};return `<tr><td>${n}</td><td>${r.score?fmt(r.score):'—'}</td><td>${r.kills||'—'}</td><td>${r.streak||'—'}</td><td>${k==='all'?'—':r.fast?'Fastest win '+mmss(r.fast):r.rung?`Era ${Math.min(9,r.rung+1)} of 9`:r.wave?`Wave ${r.wave}`:'—'}</td></tr>`;}).join('')+`</table>`;
   h+=`<h3>Medals <small style="color:var(--dim);font-weight:400">· ${nGot} / ${MEDALS.length} earned</small></h3>`;
@@ -3884,24 +3953,25 @@ function drawMedalPop(){const P=G.medPop[0];if(P.t==null)P.t=G.t;const a=G.t-P.t
   ctx.fillStyle='rgba(18,26,35,0.88)';ctx.fillRect(x,y,w,58);ctx.strokeStyle='#ffd700';ctx.lineWidth=2;ctx.strokeRect(x,y,w,58);
   ctx.fillStyle='#d4a017';ctx.beginPath();ctx.arc(x+30,y+29,16,0,TAU);ctx.fill();txt('★',x+30,y+36,18,'#3a2a00','center',700);
   txt('MEDAL EARNED · '+P.name.toUpperCase(),x+56,y+24,15,'#ffd700','left',700);txt(P.desc+'  ·  +'+fmt(P.cr)+' CR',x+56,y+44,12,'rgba(255,255,255,0.85)','left',500);ctx.restore();}
+// the aircraft closest to unlocking, counted in matches at your usual pay; a step up in tier and your own line are slightly preferred
 function nextGoal(){
-  // the next aircraft to research or buy: prefer the selected plane's line, then the cheapest
-  const cur=PLANES[save.selected],c=PLANE_LIST.filter(p=>{const s=planeStatus(p);return s==='avail'||s==='res';});
-  if(!c.length)return null;
-  c.sort((a,b)=>(b.branch===cur.branch)-(a.branch===cur.branch)||(planeStatus(a)==='res'?a.cr:a.rp)-(planeStatus(b)==='res'?b.cr:b.rp));
-  const p=c[0],buy=planeStatus(p)==='res',need=buy?p.cr:p.rp,have=buy?save.cr:save.rp;
-  return {p,buy,need,have,f:need?clamp(have/need,0,1):1};
-}
+  const cur=PLANES[save.selected],A=Array.isArray(save.avg)?save.avg:[700,1000],pr=Math.max(150,A[0]),pc=Math.max(200,A[1]);
+  const c=PLANE_LIST.filter(p=>{const s=planeStatus(p);return (s==='avail'||s==='res')&&!p.heli;}).map(p=>{const buy=planeStatus(p)==='res',r=buy?0:p.rp,nr=Math.max(0,r-save.rp)/pr,nc=Math.max(0,p.cr-save.cr)/pc,n=Math.ceil(Math.max(nr,nc)-1e-9);
+    return {p,buy,n,f:n?clamp(Math.min(r?save.rp/r:1,save.cr/p.cr),0,1):1,needR:r,w:Math.max(nr,nc)+(p.tier>cur.tier?0:p.tier===cur.tier?1.5:20)+(p.branch===cur.branch?0:0.5)};});
+  c.sort((a,b)=>a.w-b.w);return c[0]||null;}
+function unlockPlane(p){const st=planeStatus(p),r=st==='res'?0:p.rp;if(st!=='res'&&st!=='avail'||save.rp<r||save.cr<p.cr)return false;save.rp-=r;save.cr-=p.cr;save.researched[p.id]=save.owned[p.id]=true;persist();return true;}
 function showResults(){
   G.shown=true;const p=player;
   const R=payout(),win=R.win,place=R.place;let title,sub;
   if(G.left){title='LEFT MATCH';sub=`You flew ${Math.floor(G.t/60)}:${String(Math.floor(G.t%60)).padStart(2,'0')} — rewards for everything you earned so far`;}
   else if(isTeam()){title=G.winner===-1?'DRAW':win?'VICTORY':'DEFEAT';
+    if(G.mode==='first'&&!win)title='FIRST FLIGHT DONE';
     sub=G.sc?scSub(win):G.mode==='strike'?(G.reason==='objectives'?(win?'Enemy base destroyed':G.winner===-1?'Both bases destroyed':'Our base was destroyed'):`Strike points ${G.strikePts[0]} – ${G.strikePts[1]} (base damage % + air kills) · our base ${Math.round(G.objFrac[0]*100)}% · theirs ${Math.round(G.objFrac[1]*100)}%`):`Team score ${G.score[0]} – ${G.score[1]} (air kills + ground kills)`;}
   else{title=win?'1ST PLACE':`#${place+1} PLACE`;sub=G.sc?scSub(win):`${p.kills} kills of ${G.target} to win`;}
   const rp=R.rp,cr=R.cr,xp=R.xp,lvUp=R.lvUp;
   const bd=(k,lbl)=>{const a=Math.round(R.r[k]),b=Math.round(R.c[k]);return a||b?`<span>${lbl} <b class="rp">${fmt(a)}</b> / <b class="cr">${fmt(b)}</b></span>`:'';};
   const exl=(R.extras||[]).map(e=>`<span>${e[0]} <b class="rp">${fmt(e[1])}</b> / <b class="cr">${fmt(e[2])}</b></span>`).join(' · ');
+  const nw=stageNo()<99?REVEAL.filter(r=>r.n===save.stats.matches):[],gift=R.gift&&PLANES[R.gift],short=stageNo()<=2;
   const breakdown=[bd('base',G.left?'Flight time':'Flight'),bd('kill',`Kills ×${p.kills}`),bd('assist',`Assists ×${p.assists}`),bd('ground',`Ground ×${p.gkills}`),bd('win',G.left?'Win':isTeam()?(win?'Victory':'Draw'):(place===0?'1st place':'Top 3'))].filter(Boolean).join(' · ');
   const ng=nextGoal(),lvNow=pilotLevel(),xpF=clamp((save.xp-lvXp(lvNow))/(lvXp(lvNow+1)-lvXp(lvNow)),0,1);
   const rows=pilots().sort((a,b)=>isTeam()?(a.team-b.team)||(b.score-a.score):rankSort(a,b));
@@ -3916,19 +3986,26 @@ function showResults(){
       <div><small>${rankName(pilotLevel()).toUpperCase()}</small><b>${pilotLevel()}${stars(pilotLevel())?' ★'+stars(pilotLevel()):''}${lvUp?' <span style="color:var(--green);font-size:13px">LEVEL UP</span>':''}</b><div class="pbar" style="margin-top:6px"><i style="width:${xpF*100}%;background:var(--text)"></i></div></div>
     </div>
     ${Portal.canReward&&!G.adDoubled&&(rp>0||cr>0)?`<div class="row" style="justify-content:center;margin:10px 0 4px"><button class="btn primary" id="res-ad">▶ Watch ad: double rewards (+${fmt(rp)} RP · +${fmt(cr)} CR)</button></div>`:''}
-    <div class="bd"><small>REWARD BREAKDOWN (<span class="rp">RP</span> / <span class="cr">CR</span>)</small>${breakdown}
-      ${exl?`<span style="width:100%;color:var(--accent2)">BONUSES: ${exl}</span>`:''}<span class="note">${DIFF[G.diff].name} ×${R.mul.toFixed(2)} on performance &amp; win${R.lb>1?` · pilot level +${Math.round((R.lb-1)*100)}% on everything`:''}</span></div>
-    ${ng?`<div class="bd"><small>NEXT ${ng.buy?'PURCHASE':'RESEARCH'}</small><span><b>${ng.p.name}</b> · Tier ${ROMAN[ng.p.tier]}</span>
-      <div class="pbar"><i style="width:${ng.f*100}%;background:var(--${ng.buy?'cr':'rp'})"></i></div>
-      <span class="${ng.buy?'cr':'rp'}">${ng.f>=1?`Ready — ${ng.buy?'buy':'research'} it in the Tech Tree!`:`${fmt(ng.have)} / ${fmt(ng.need)} ${ng.buy?'CR':'RP'}`}</span></div>`:''}
+    ${gift?`<div class="unl"><canvas id="gift-c"></canvas><div><small>NEW AIRCRAFT UNLOCKED</small><br><b>${gift.name}</b><br><small>Your first jet. It carries missiles.</small></div><button class="btn primary" id="res-gift">Fly it now ▶</button></div>`:''}
+    ${short?'':`<div class="bd"><small>REWARD BREAKDOWN (<span class="rp">RP</span> / <span class="cr">CR</span>)</small>${breakdown}
+      ${exl?`<span style="width:100%;color:var(--accent2)">BONUSES: ${exl}</span>`:''}<span class="note">${DIFF[G.diff].name} ×${R.mul.toFixed(2)} on performance &amp; win${R.lb>1?` · pilot level +${Math.round((R.lb-1)*100)}% on everything`:''}</span></div>`}
+    ${ng&&!gift?`<div class="bd"><small>NEXT AIRCRAFT</small><span><b>${ng.p.name}</b> · Tier ${ROMAN[ng.p.tier]}</span>
+      <div class="pbar"><i style="width:${ng.f*100}%;background:var(--accent)"></i></div>
+      <span>${ng.n?`about <b>${ng.n}</b> more match${ng.n>1?'es':''}`:'Ready to unlock'}</span>${ng.n?'':`<button class="btn small primary" id="res-unlock">Unlock and fly it (${ng.needR?fmt(ng.needR)+' RP · ':''}${fmt(ng.p.cr)} CR)</button>`}</div>`:''}
+    ${nw.map(r=>`<div class="bd"><span><b style="color:var(--accent2)">New:</b> ${r.text}</span><button class="btn small" data-new="${r.tab}">${r.go}</button></div>`).join('')}
     <table><thead><tr><th>Pilot</th><th>Aircraft</th><th>Kills</th><th>Assists</th><th>Deaths</th><th>Ground</th><th>Score</th></tr></thead><tbody>
     ${rows.map(q=>`<tr class="${q.isPlayer?'me':''}"><td style="${q.isPlayer?'':tc(q.team)}">${q.name}</td><td>${q.def.name}</td><td>${q.kills}</td><td>${q.assists}</td><td>${q.deaths}</td><td>${q.gkills}</td><td>${q.score}</td></tr>`).join('')}
     </tbody></table>
-    <div class="row" style="justify-content:center;margin-top:20px"><button class="btn" id="res-tree">Tech Tree</button><button class="btn primary" id="res-hangar">Back to Hangar</button><button class="btn" id="res-again">Fly Again</button></div>`;
+    <div class="row" style="justify-content:center;margin-top:20px"><button class="btn" id="res-tree">Tech Tree</button><button class="btn ${gift?'':'primary'}" id="res-hangar">Back to Hangar</button><button class="btn" id="res-again">Fly Again</button></div>`;
   document.getElementById('results').classList.add('on');
   document.getElementById('res-hangar').onclick=()=>leaveMatch('hangar');
   document.getElementById('res-tree').onclick=()=>leaveMatch('tree');
   document.getElementById('res-again').onclick=()=>{document.getElementById('results').classList.remove('on');startMatch();};
+  const fly=id=>{save.selected=id;persist();flyNow();};
+  if(gift){drawPlaneFit($('#gift-c'),gift,getPaint(gift.id),{fill:0.9});$('#res-gift').onclick=()=>fly(gift.id);$('#res-again').style.display='none';}
+  if($('#res-unlock'))$('#res-unlock').onclick=()=>{if(unlockPlane(ng.p)){SFX.play('buy');fly(ng.p.id);}};
+  document.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>leaveMatch(b.dataset.new));
+  if(!gift){const b=document.createElement('button');b.className='btn';b.id='res-try';b.style.display='none';$('#res-again').after(b);renderAdTry();}
   scResultsHook();
   const adb=document.getElementById('res-ad');
   if(adb)adb.onclick=()=>{const g=G;if(!g||g.adDoubled)return;watchAd(adb,()=>{if(g.adDoubled)return;g.adDoubled=true;save.rp+=rp;save.cr+=cr;persist();SFX.play('buy');
@@ -3940,9 +4017,18 @@ function watchAd(btn,onReward){
   if(!Portal.canReward||watchAd.busy)return;watchAd.busy=true;if(btn)btn.disabled=true;
   const live=!!(G&&!G.over),pz=live&&G.paused;if(live&&!pz){G.paused=true;Portal.stop();}
   const done=ok=>{watchAd.busy=false;if(live&&G&&!G.over&&!pz){G.paused=false;Portal.start();}if(btn&&!ok)btn.disabled=false;};
-  Portal.rewarded(()=>{done(true);onReward();},()=>{done(false);toast('Ad not available. Try again later.');});}
+  Portal.rewarded(()=>{done(true);onReward();},()=>{done(false);toast('Ad not available right now. Nothing lost.');adRefresh();});}
+// hides every ad button once the portal reports that ads are off or blocked
+function adRefresh(){if(!Portal.canReward)for(const id of ['res-ad','ad-cr','ad-revive','ad-try','res-try']){const b=document.getElementById(id);if(b)b.style.display='none';}}
+// one match in an aircraft one tier above your best, for a watched ad (2 a day)
+const AD_TRY_DAY=2,adTryLeft=()=>{if(!save.adTry||isNewDay(save.adTry.date))save.adTry={date:today(),n:0};return AD_TRY_DAY-save.adTry.n;};
+function trialPlane(){const t=Math.min(MAXT,topTier()+1),br=PLANES[save.selected].branch,c=PLANE_LIST.filter(p=>!save.owned[p.id]&&p.tier===t&&!p.heli&&!forcedStrike(p));
+  return c.find(p=>p.branch===br)||c[0]||null;}
+function renderAdTry(){const p=Portal.canReward&&stageNo()>=2&&save.settings.mode!=='gauntlet'&&adTryLeft()>0?trialPlane():null;
+  for(const id of ['ad-try','res-try']){const b=document.getElementById(id);if(!b)continue;b.style.display=p?'':'none';if(!p)continue;b.disabled=false;b.textContent=`▶ Watch ad: fly the ${p.name} (Tier ${ROMAN[p.tier]}) for one match`;
+    b.onclick=()=>watchAd(b,()=>{if(adTryLeft()<=0)return;save.adTry.n++;persist();ui.mission=null;ui.first=false;ui.trial=p.id;SFX.init();$('#menu').classList.remove('on');$('#results').classList.remove('on');startMatchNow();Portal.start();});}}
 const AD_CR_DAY=3,adCrAmount=()=>{const t=Math.max(1,...PLANE_LIST.filter(p=>save.owned[p.id]).map(p=>p.tier));return Math.max(150,Math.round(COST[t][1]*0.06/50)*50);};
-function adCrLeft(){const d=today();if(!save.adCr||save.adCr.date!==d)save.adCr={date:d,n:0};return AD_CR_DAY-save.adCr.n;}
+function adCrLeft(){const d=today();if(!save.adCr||isNewDay(save.adCr.date))save.adCr={date:d,n:0};return AD_CR_DAY-save.adCr.n;}
 function renderAdCr(){const b=$('#ad-cr');if(!b)return;const n=Portal.canReward?adCrLeft():0;b.style.display=n>0?'':'none';if(n>0){b.disabled=false;b.textContent=`▶ Watch ad: +${fmt(adCrAmount())} CR (${n} left today)`;}}
 function adReviveUI(){const b=$('#ad-revive');if(!b)return;const p=player;
   const show=!!(Portal.canReward&&G&&p&&!p.alive&&!G.over&&!G.paused&&!G.revived&&p.respawn>0.8);if(b._show!==show){b._show=show;b.style.display=show?'':'none';}}
@@ -4372,7 +4458,7 @@ function renderWallet(){const lv=pilotLevel();$('#w-lv').textContent=lv+(stars(l
 function renderMenu(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===ui.tab));
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.id==='tab-'+ui.tab));
-  renderWallet();
+  renderWallet();renderNav();
   medCheck(null);
   if(ui.tab==='hangar')renderHangar();else if(ui.tab==='tree')renderTree();else if(ui.tab==='medals')renderMedals();else if(ui.tab==='campaign')renderCampaign();else renderPlay();
 }
@@ -4390,6 +4476,7 @@ function statRows(def,st,base){
   return r.map(([n,b,u,m,f])=>`<div class="stat"><span>${n}</span><div class="bar"><i class="up" style="width:${clamp(u/m,0,1)*100}%"></i><i style="width:${clamp(b/m,0,1)*100}%"></i></div><em>${f(u)}</em></div>`).join('');
 }
 function renderHangar(){
+  renderToday();
   const owned=PLANE_LIST.filter(p=>save.owned[p.id]).sort((a,b)=>a.branch-b.branch||a.tier-b.tier);
   $('#owned-list').innerHTML=owned.map(p=>`<button class="oitem ${p.id===save.selected?'on':''}" data-sel="${p.id}"><canvas data-mini="${p.id}"></canvas><div><b>${p.name}</b><small>Tier ${ROMAN[p.tier]} · ${ROLES[p.cls].name}</small></div></button>`).join('');
   document.querySelectorAll('[data-mini]').forEach(c=>drawPlaneFit(c,PLANES[c.dataset.mini],getPaint(c.dataset.mini),{fill:0.9}));
@@ -4497,8 +4584,9 @@ const MODES=[
 ];
 const MODE_GRP=['Dogfights','Challenges','Bombs and bases'];
 function renderPlay(){
-  const S=save.settings;
-  $('#modes').innerHTML=MODE_GRP.map((g,i)=>`<h4 class="mgrp">${g}</h4>`+MODES.filter(m=>m.grp===i).map(m=>`<button class="mode ${S.mode===m.id?'on':''}" data-mode="${m.id}"><span class="tag">${m.tag}</span><b>${m.name}</b><p>${m.desc}</p></button>`).join('')).join('');
+  const S=save.settings;if(MODES.some(m=>m.id===S.mode&&!modeOpen(m)))S.mode='tdm';
+  $('#opt-all').style.display=save.nu?'':'none';document.querySelectorAll('#o-all button').forEach(b=>b.classList.toggle('on',(b.dataset.v==='1')===!!S.showAll));renderAdTry();
+  $('#modes').innerHTML=MODE_GRP.map((g,i)=>!MODES.some(m=>m.grp===i&&modeOpen(m))?'':`<h4 class="mgrp">${g}</h4>`+MODES.filter(m=>m.grp===i&&modeOpen(m)).map(m=>`<button class="mode ${S.mode===m.id?'on':''}" data-mode="${m.id}"><span class="tag">${m.tag}</span><b>${m.name}</b><p>${m.desc}</p></button>`).join('')).join('');
   $('#o-team').value=S.team;$('#o-team-v').textContent=S.mode==='ffa'?`${S.team*2} pilots`:S.mode==='last'?`${clamp(S.team*2,6,12)} pilots`:S.mode==='boss'?`You + ${clamp(S.team-1,1,3)} wingmen`:S.mode==='gauntlet'||S.mode==='survival'?'Solo mode: not used':`${S.team} vs ${S.team}`;
   document.querySelectorAll('#o-diff button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.diff));
   document.querySelectorAll('#o-min button').forEach(b=>b.classList.toggle('on',+b.dataset.v===S.minutes));
@@ -4555,6 +4643,7 @@ document.addEventListener('click',e=>{
   if(t.parentElement.id==='o-tod'){save.settings.tod=d.v;persist();renderPlay();return;}
   if(t.parentElement.id==='o-wx'){save.settings.wx=d.v;persist();renderPlay();return;}
   if(t.parentElement.id==='o-simple'){save.settings.simple=d.v==='1';persist();renderPlay();return;}
+  if(t.parentElement.id==='o-all'){setShowAll(d.v==='1');return;}
   if(t.parentElement.id==='o-ap'){save.settings.autoPause=d.v==='1';persist();renderPlay();return;}
   if(t.parentElement.id==='o-mus-on'){save.settings.musicOn=d.v==='1';SFX.init();applyMusic();persist();renderPlay();return;}
   if(t.id==='reset-prog'){
@@ -4575,13 +4664,17 @@ $('#show-help').addEventListener('click',()=>{if(!G)return;G.help=true;G.helpT=1
 $('#restart').addEventListener('click',()=>{
   // restarting banks what you earned so far, exactly like leaving
   if(G&&G.train){startTutorial();return;}
-  if(!G||G.shown)return;if(!G.over){G.left=true;G.over=true;G.reason='left';}const R=payout();
+  if(!G||G.shown)return;if(G.sc&&G.sc.kind==='first'&&!G.over){$('#pause').classList.remove('on');flyNow();return;}
+  if(G.trial&&G.t<30&&!G.over)ui.trial=G.trial; // a loaned aircraft survives an early restart
+  if(!G.over){G.left=true;G.over=true;G.reason='left';}const R=payout();
   $('#pause').classList.remove('on');startMatch();toast(`Banked +${fmt(R.rp)} RP · +${fmt(R.cr)} CR — restarting`);});
 $('#ct-body').addEventListener('change',e=>{const s=e.target.closest('select[data-pyl]');if(!s)return;const def=PLANES[save.selected],l=getLoad(def.id).slice();l[+s.dataset.pyl]=s.value||null;save.loadouts[def.id]=l;persist();ui.hl=+s.dataset.pyl;renderHangar();});
 $('#ct-body').addEventListener('mouseover',e=>{const r=e.target.closest('[data-pi]');const v=r?+r.dataset.pi:-1;if(v!==ui.hl){ui.hl=v;drawHangarPlane();}});
 $('#ct-body').addEventListener('mouseleave',()=>{ui.hl=-1;drawHangarPlane();});
 $('#o-team').addEventListener('input',e=>{save.settings.team=+e.target.value;persist();renderPlay();});
-$('#launch').addEventListener('click',()=>{ui.mission=null;SFX.init();SFX.mute(save.settings.mute);$('#menu').classList.remove('on');startMatch();});
+// a new pilot's first launch is always the short first flight; ui.first is used up by that one match
+function flyNow(){ui.mission=null;ui.trial=null;ui.first=!!save.nu&&!save.stats.matches;SFX.init();SFX.mute(save.settings.mute);$('#menu').classList.remove('on');$('#results').classList.remove('on');startMatch();}
+$('#launch').addEventListener('click',()=>{if(save.nu&&!save.stats.matches&&save.settings.mode==='tdm')return flyNow();ui.mission=null;ui.trial=null;SFX.init();SFX.mute(save.settings.mute);$('#menu').classList.remove('on');startMatch();});
 $('#resume').addEventListener('click',togglePause);
 $('#train-btn').addEventListener('click',startTutorial);
 $('#quit').addEventListener('click',()=>{
@@ -4615,21 +4708,17 @@ document.getElementById('dev').addEventListener('click',e=>{const k=e.target.dat
 const gifted=loadSave()==='gift2k';SFX.vol=clamp(+save.settings.vol||0,0,1);applyMusic();
 $('#mute-btn').textContent='Sound: '+(save.settings.mute?'Off':'On');
 resize();renderMenu();if(gifted){toast("+2,000 CR gift");console.log("+2,000 CR gift");}
-// first-time players skip the menus: one click or key puts them straight into a match with the tutorial
-// first launch: FLY NOW starts the short training mission (skippable); returning pilots who never trained still go straight to the menu
+// first launch: one button, one click (or any key) and you are flying
 if(!(save.stats&&save.stats.matches)&&!save.trained&&!save.tutSkip){
   const q=document.createElement('div');q.id='quickstart';
-  q.style.cssText='position:fixed;inset:0;z-index:98;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 40%,#1b2a3dee,#070b12f8);color:#e8eef5;font-family:inherit;text-align:center;cursor:pointer';
+  q.style.cssText='position:fixed;inset:0;z-index:98;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,3vh,20px);background:radial-gradient(ellipse at 50% 40%,#1b2a3dee,#070b12f8);color:#e8eef5;font-family:inherit;text-align:center;cursor:pointer';
   q.innerHTML='<div class="logo" style="font-size:clamp(40px,8vw,88px)">AFTERBURN</div>'+
-    '<div style="font-size:18px;opacity:.8">Dogfight from WWI biplanes to 2050s hypersonics</div>'+
-    '<button class="btn primary" style="font-size:24px;padding:16px 48px;margin-top:10px">▶ FLY NOW</button>'+
-    `<div style="font-size:14px;opacity:.6">${TOUCH.on?'Tap to start':'Press any key or click'} · a 90-second training flight first</div>`+
-    '<div style="display:flex;gap:22px;flex-wrap:wrap;justify-content:center"><a href="#" id="qs-skip" style="font-size:14px;color:#9fd0ff;opacity:.85;padding:8px">skip training: straight into a match</a>'+
-    '<a href="#" id="qs-hangar" style="font-size:14px;color:#9fd0ff;opacity:.85;padding:8px">or explore the hangar first</a></div>';
+    '<div style="font-size:18px;opacity:.8">Dogfights from WWI biplanes to 2050s jets</div>'+
+    '<button class="btn primary" style="font-size:28px;padding:18px 60px;margin-top:10px">▶ FLY NOW</button>'+
+    '<a href="#" id="qs-hangar" style="font-size:14px;color:#9fd0ff;opacity:.85;padding:10px">skip to menu</a>';
   document.body.appendChild(q);
-  const go=e=>{if(!document.getElementById('quickstart'))return;const id=e&&e.target&&e.target.id;
-    if(id==='qs-hangar'||id==='qs-skip'){e.preventDefault();q.remove();removeEventListener('keydown',go,true);save.tutSkip=true;persist();if(id==='qs-skip')$('#launch').click();return;}
-    q.remove();removeEventListener('keydown',go,true);startTutorial();};
+  const go=e=>{if(!document.getElementById('quickstart'))return;if(e.type==='keydown'&&(e.key==='Tab'||e.ctrlKey||e.altKey||e.metaKey))return;const skip=e.target&&e.target.id==='qs-hangar';e.preventDefault();
+    q.remove();removeEventListener('keydown',go,true);if(skip){save.tutSkip=true;persist();}else flyNow();};
   q.addEventListener('click',go);addEventListener('keydown',go,true);
 }
 </script>
