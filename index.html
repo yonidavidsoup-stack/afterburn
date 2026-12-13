@@ -182,9 +182,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 th{font-size:10px;letter-spacing:.18em;color:var(--dim);text-align:left;font-weight:600;padding:6px}
 td{padding:6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 tr.me td{color:var(--accent)}
-.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,12,.6);z-index:6}
+*{scrollbar-color:#3a4a58 transparent}.overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(5,8,12,.6);z-index:6}
 .overlay.on{display:flex}
-.pbox{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:26px;width:min(460px,92vw);display:flex;flex-direction:column;gap:10px}
+.pbox{background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:26px;width:min(460px,92vw);display:flex;flex-direction:column;gap:10px;max-height:94vh;overflow:auto}.pbox>*{flex:none}#p-ctl-list{flex:0 1 auto;min-height:110px;overflow:auto;scrollbar-color:var(--line2) transparent}
 .pbox h2{margin:0 0 6px;letter-spacing:.2em;text-align:center}
 @media (max-width:1100px){
   .top{flex-wrap:wrap;gap:10px 18px;padding:10px 16px}
@@ -418,12 +418,12 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 <div id="pause" class="overlay"><div class="pbox">
   <h2>PAUSED</h2>
   <button class="btn primary" id="resume">Resume</button>
+  <div class="row" style="flex-wrap:nowrap"><button class="btn" id="quit" style="flex:1">Leave match</button><button class="btn" id="restart" style="flex:1">Restart</button></div>
+  <small id="p-note" style="color:var(--muted);text-align:center"></small>
   <div class="row" style="align-items:center;flex-wrap:nowrap"><button class="btn" id="mute-btn" title="Mute key: U" style="flex:none">Sound: On</button><input type="range" id="p-vol" min="0" max="100" aria-label="Volume"><span id="p-vol-v" style="width:40px;text-align:right;font-size:12px;color:var(--muted)"></span></div>
   <div class="seg" id="p-ctl"><button data-v="keyboard">Keyboard</button><button data-v="mouse">Mouse steering</button></div>
   <div class="controls" id="p-ctl-list" style="margin:6px 0"></div>
   <button class="btn" id="show-help">Show controls card in flight (H)</button>
-  <button class="btn" id="restart">Restart match (banks rewards so far)</button>
-  <button class="btn" id="quit">Leave match (keep rewards)</button>
 </div></div>
 <div class="toast" id="toast"></div><!--DEV--><div id="dev" style="display:none;position:fixed;right:16px;bottom:16px;z-index:99;background:#0d1520;border:1px solid #ffb02e;border-radius:10px;padding:14px;width:230px;font:13px system-ui;color:#e8eef5;box-shadow:0 8px 30px #000a">
 <b style="color:#ffb02e">DEV MODE</b> <span style="float:right;cursor:pointer" data-dev="close">✕</span>
@@ -439,7 +439,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()},canReward:false,rewarded(ok,fail){if(fail)fail();}}; // PORTAL-HOOK: no ads in the personal build (canReward false hides every rewarded-ad button)
-const VERSION='5.3';
+const VERSION='5.4';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -3150,7 +3150,7 @@ function drawTmap(){if(!TM.on||!G||!player)return;const c=document.getElementByI
   document.getElementById('tmap').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!TM.on)return;const a=b.dataset.a;
     if(a==='air')tmSet(tmNear(player,q=>!q.isGround));else if(a==='gnd')tmSet(tmNear(player,q=>q.isGround));else if(a==='clr'){player.desig=null;tmSet([]);}else if(a==='zoom')tmZoom(TM.z<1.8?2:TM.z<3?3.5:1);else if(a==='x')closeMap();else if(b.dataset.i!=null)tmToggle(pickList(player)[+b.dataset.i]);});
   addEventListener('resize',()=>{if(TM.on)tmZoom(TM.z,TM.cx,TM.cy);});})();
-function togglePause(){if(!G||G.over||G.sc&&G.sc.offer)return;G.paused=!G.paused;G.paused?Portal.stop():Portal.start();if(G.paused){renderControls('#p-ctl-list','#p-ctl');const v=Math.round(save.settings.vol*100);document.getElementById('p-vol').value=v;document.getElementById('p-vol-v').textContent=v+'%';}document.getElementById('pause').classList.toggle('on',G.paused);input.lmb=input.rmb=false;}
+function togglePause(){if(!G||G.over||G.sc&&G.sc.offer)return;G.paused=!G.paused;G.paused?Portal.stop():Portal.start();if(G.paused){renderControls('#p-ctl-list','#p-ctl');document.getElementById('p-note').textContent=G.train||G.sc&&G.sc.kind==='first'?'':'Either way you keep what you earned so far.';const v=Math.round(save.settings.vol*100);document.getElementById('p-vol').value=v;document.getElementById('p-vol-v').textContent=v+'%';}document.getElementById('pause').classList.toggle('on',G.paused);input.lmb=input.rmb=false;}
 function toggleMute(){save.settings.mute=!save.settings.mute;SFX.mute(save.settings.mute);persist();document.getElementById('mute-btn').textContent='Sound: '+(save.settings.mute?'Off':'On');toast(save.settings.mute?'Sound muted':'Sound on');}
 
 // =====================================================================
@@ -3435,7 +3435,7 @@ function scInit(){
   if(m){s.title=m.name.toUpperCase();s.l1=SC_DESC[m.type];s.l2=`★ objectives done · ★★ also 1 of: fast finish, light damage, ${SC_BONUS[m.type].toLowerCase()} · ★★★ all three`;G.time=G.total=m.time;SCM[m.type](m);}
   else SCX[kind]();
   for(const q of G.planes)if(!q.alive)spawn(q);
-  G.cam.x=player.x;G.cam.y=player.y;G.bannerT=kind==='first'?0:9;
+  G.cam.x=player.x;G.cam.y=player.y;G.bannerT=kind==='first'?0:6;
 }
 function scEnd(ok,why){const s=G.sc;if(!s||s.result!=null||G.over)return;s.result=ok;if(why)s.why=why;endMatch(ok?'objectives':'failed');}
 function scOnTime(){const s=G.sc;const r=s.onTime?s.onTime():false;if(!s.why)s.why=r?'Held until the clock ran out':'Out of time';return r;}
@@ -3768,7 +3768,7 @@ function scBrief(m){document.querySelectorAll('.tut-modal').forEach(x=>x.remove(
   document.body.appendChild(el);}
 document.getElementById('camp-body').addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b||b.disabled)return;for(const C of CAMPAIGNS){const m=C.ms.find(x=>x.id===b.dataset.cm);if(m)scBrief(m);}});
 function drawBanner(){
-  if(G.t>G.bannerT)return;const a=clamp(G.bannerT-G.t,0,1)*clamp(G.t*2,0,1);if(a<=0)return;
+  if(G.t>G.bannerT||G.medPop&&G.medPop.length)return;const a=clamp(G.bannerT-G.t,0,1)*clamp(G.t*2,0,1);if(a<=0)return;
   const B=G.sc?scBanner():G.mode==='strike'?['GROUND STRIKE','Destroy the enemy HQ, hangar, depots and radar (red squares on the minimap) and defend yours.','Wipe out their base to win — on time, base damage % plus air kills decides.']
     :G.mode==='tdm'?['TEAM DEATHMATCH',`First team to ${G.target} points wins.`,'Air kills score 1 point · every 150 pts of enemy ground units destroyed scores 1 more.']
     :['FREE-FOR-ALL',`First pilot to ${G.target} kills wins.`,'Everyone is hostile — including the neutral AA nests.'];
@@ -4851,7 +4851,7 @@ function medCheck(e){if(!save||!save.medals)return [];const md=save.medals,c=med
   if(now.length){persist();medAnnounce(now);}return now;}
 function medAnnounce(list){
   if(G){G.medGot=(G.medGot||[]).concat(list.map(M=>M.id));
-    if(!G.over){G.medPop=(G.medPop||[]).concat(list.map(M=>({name:M.name,desc:M.desc,cr:M.cr,t:null})));for(const M of list)msg('MEDAL: '+M.name.toUpperCase()+'  +'+fmt(M.cr)+' CR','#ffd700');SFX.play('buy');return;}}
+    if(!G.over){G.medPop=(G.medPop||[]).concat(list.map(M=>({name:M.name,desc:M.desc,cr:M.cr,t:null})));SFX.play('buy');return;}}
   toast(list.length>1?`${list.length} medals earned`:`Medal earned: ${list[0].name} · +${fmt(list[0].cr)} CR`);}
 // hooks called from killPlane / killGround / update
 function medKill(k,t){if(!G||G.train||G.mode==='first')return;const m=medG();if(t.isPlayer){m.life=0;return;}
@@ -5334,7 +5334,7 @@ function drawHUD(){
   if(G.hurt>0){ctx.globalAlpha=clamp(G.hurt,0,1);ctx.drawImage(hurtPic(),0,0,CW,CH);ctx.globalAlpha=1;}
   drawTopBar();drawFeed();drawMinimap();
   // messages
-  G.msgs.forEach((m,i)=>{const a=clamp((2.6-(G.t-m.t))/0.5,0,1);ctx.globalAlpha=a;txt(m.text,CW/2,Math.max(CH*0.2,G.t-(G.nkHud??-9)<0.2?132:0)+i*24,17,m.col,'center',700);ctx.globalAlpha=1;});
+  const my=G.medPop&&G.medPop.length?CH*0.17+84:G.t<G.bannerT?CH*0.22+104:0;G.msgs.forEach((m,i)=>{const a=clamp((2.6-(G.t-m.t))/0.5,0,1);ctx.globalAlpha=a;txt(m.text,CW/2,Math.max(CH*0.2,my,G.t-(G.nkHud??-9)<0.2?132:0)+i*24,17,m.col,'center',700);ctx.globalAlpha=1;});
   if(!p.alive&&!G.over){const kw=G.killW,tip=deathTip(kw),pw=Math.min(CW-20,Math.max(380,tip.length*6.4+40));panel(CW/2-pw/2,CH*0.62,pw,kw?112:74);const k=G.killer;txt('SHOT DOWN',CW/2,CH*0.62+30,22,'#ff5b4f','center',700);
     txt((k?`by ${k.name}${k.def?' · '+k.def.name:''}  —  `:'')+`respawn in ${Math.max(0,p.respawn).toFixed(1)}`,CW/2,CH*0.62+56,13,'#cfd8e0','center',400);
     if(kw){txt(weaponLabel(kw),CW/2,CH*0.62+78,13,'#ffd08a','center',700);txt(tip,CW/2,CH*0.62+98,12,'rgba(255,255,255,0.7)','center',400);}}
@@ -5791,7 +5791,7 @@ $('#ct-body').addEventListener('mouseleave',()=>{ui.hl=-1;drawHangarPlane();});
 $('#o-team').addEventListener('input',e=>{save.settings.team=+e.target.value;persist();renderPlay();});
 // a new pilot's first launch is always the short first flight; ui.first is used up by that one match
 function flyNow(){ui.mission=null;ui.trial=null;ui.first=!!save.nu&&!save.stats.matches;SFX.init();SFX.mute(save.settings.mute);$('#menu').classList.remove('on');$('#results').classList.remove('on');startMatch();}
-$('#launch').addEventListener('click',()=>{if(save.nu&&!save.stats.matches&&save.settings.mode==='tdm')return flyNow();ui.mission=null;ui.trial=null;SFX.init();SFX.mute(save.settings.mute);$('#menu').classList.remove('on');startMatch();});
+$('#launch').addEventListener('click',()=>{if(save.nu&&!save.stats.matches&&!save.tutSkip&&save.settings.mode==='tdm')return flyNow();ui.mission=null;ui.trial=null;SFX.init();SFX.mute(save.settings.mute);$('#menu').classList.remove('on');startMatch();});
 $('#resume').addEventListener('click',togglePause);
 $('#train-btn').addEventListener('click',startTutorial);
 $('#quit').addEventListener('click',()=>{
