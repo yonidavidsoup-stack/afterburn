@@ -354,7 +354,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
   </section>
 
   <section id="tab-tree" class="tab">
-    <div class="tree-wrap"><div id="tree-nat" class="natbar"></div><div id="tree" class="tgrid"></div></div>
+    <div class="tree-wrap"><div id="tree-nat" class="natbar"></div><p id="tree-lite" class="note" style="margin:0 0 12px;font-size:14px"></p><div id="tree" class="tgrid"></div></div>
     <aside id="tree-detail" class="detail"></aside>
   </section>
 
@@ -439,7 +439,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()},canReward:false,rewarded(ok,fail){if(fail)fail();}}; // PORTAL-HOOK: no ads in the personal build (canReward false hides every rewarded-ad button)
-const VERSION='5.4';
+const VERSION='5.5';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -1916,6 +1916,7 @@ function drawInsignia(X,nat,r){
       X.fillStyle='#c8313e';X.beginPath();X.arc(0,0,r*0.84,-Math.PI/2,Math.PI/2);X.arc(0,r*0.42,r*0.42,Math.PI/2,-Math.PI/2);X.arc(0,-r*0.42,r*0.42,Math.PI/2,-Math.PI/2,true);X.closePath();X.fill();break;
     case 'Turkey':disc(r,'#c8202c');disc(r*0.7,'#f2f2f2');disc(r*0.4,'#c8202c');break;
     case 'Pakistan':disc(r,'#17613a');disc(r*0.62,'#f2f2f2');break;
+    case 'Spain':disc(r,'#c3242b');disc(r*0.66,'#f3c623');disc(r*0.34,'#c3242b');break;
     case 'Australia':disc(r,'#21366f');disc(r*0.72,'#f2f2f2');X.fillStyle='#c3242b';X.beginPath();X.ellipse(0,0,r*0.24,r*0.46,0.6,0,TAU);X.fill();X.beginPath();X.ellipse(r*0.26,-r*0.3,r*0.13,r*0.2,0.6,0,TAU);X.fill();X.lineWidth=r*0.12;X.strokeStyle='#c3242b';X.beginPath();X.moveTo(-r*0.15,r*0.2);X.lineTo(-r*0.5,r*0.25);X.stroke();break;
     case 'Poland':X.fillStyle='#f2f2f2';X.fillRect(-r,-r,r*2,r*2);X.fillStyle='#c8202c';X.fillRect(-r*0.82,-r*0.82,r*0.82,r*0.82);X.fillRect(0,0,r*0.82,r*0.82);X.strokeStyle='#c8202c';X.lineWidth=r*0.14;X.strokeRect(-r*0.9,-r*0.9,r*1.8,r*1.8);break;
     default:return false;}
@@ -3277,7 +3278,7 @@ function drawTut(){
   const S=[
     ['STEER',TOUCH.on?'Drag on the left side to steer. Fly to the red marker: that is an enemy.':kb?'A / D or the arrow keys turn you. Fly to the red marker: that is an enemy.':'You turn toward the mouse. Fly to the red marker: that is an enemy.'],
     ['SHOOT',`Put the enemy's small yellow circle in front of your nose and hold ${TOUCH.on?'GUN':kb?'Space':'the left mouse button'}.`],
-    ['MISSILES',`Keep an enemy ahead of you until the diamond turns solid red, then ${TOUCH.on?'tap MSL':kb?'press F':'right-click'}.`],
+    ['MISSILES',`Get behind an enemy. When it says LOCKED, ${TOUCH.on?'tap MSL':kb?'press F':'right-click'}.`],
     ['KEEP ON HIM','Stay behind the enemy and keep firing at the yellow circle.'],
     ['FIRST KILL!',TOUCH.on?'Great shooting.':'Great shooting. Press H if you want to see every key.'],
   ][T.step];
@@ -3511,7 +3512,7 @@ const SCX={
     const add=(i,n,lazy)=>{const a=player.a+(n>1?(i-(n-1)/2)*0.4:TOUCH.on?-0.1:0.12),R=lazy?(TOUCH.on?430:620):900,b=scBot(PLANES[['fw190','ki84','yak3'].find(id=>PLANES[id])||'p51'],1,'air',{lv:0,D:E,x:clamp(player.x+Math.cos(a)*R,700,WORLD-700),y:clamp(player.y+Math.sin(a)*R,700,WORLD-700),a:player.a});
       b.inv=0;b.hp=b.st.hp=b.st.hp*(lazy?0.4:0.55);if(lazy){b.ai=null;b.lazy=b.a;b.v=b.st.minSpeed+25;b.in.throttle=0.3;}s.all.push(b);};
     const down=()=>s.all.filter(b=>!b.alive).length;
-    s.obj=[{text:'Shoot down enemy planes',done:()=>down()>=5,prog:()=>down()+' / 5'}];s.marks=()=>s.all;s.onTime=()=>down()>=3;
+    s.obj=[{text:'Shoot down 5 enemy planes',done:()=>down()>=5,prog:()=>down()+' / 5'}];s.marks=()=>s.all;s.onTime=()=>{const ok=down()>=3;if(ok)s.why='Time is up: '+down()+' enemies shot down, and 3 were enough';return ok;};
     s.upd=dt=>{for(const b of s.all)if(b.alive&&player.alive&&(b.x-player.x)**2+(b.y-player.y)**2>1900*1900){const a=player.a+rand(-0.3,0.3);b.x=clamp(player.x+Math.cos(a)*1000,700,WORLD-700);b.y=clamp(player.y+Math.sin(a)*1000,700,WORLD-700);b.trail=[];} // never a long chase
       for(const b of s.all)if(b.alive&&b.lazy!=null){if(b.x<900||b.x>WORLD-900||b.y<900||b.y>WORLD-900)b.lazy=Math.atan2(C-b.y,C-b.x);b.in.desired=b.lazy+Math.sin(s.t*0.5)*0.35;b.in.throttle=0.3;}
       if(scAlive(s.all)||!player.alive)return;if(down()>=5)return scEnd(true,'All five enemies shot down');
@@ -3756,6 +3757,9 @@ function renderCampaign(){const C=scCamp();
     (stageNo()<7?'<p class="note">More campaigns open after a few more matches.</p>':'')+CAMPAIGNS.filter((c,i)=>i<2||stageNo()>=7||c.ms.some(m=>C[m.id])).map(c=>{const got=c.ms.reduce((a,m)=>a+(C[m.id]||0),0);return `<div class="camp"><h3>${c.name} <small>${got}/${c.ms.length*3} ★ · ${c.blurb}</small></h3><div class="camp-ms">`+
       c.ms.map((m,i)=>{const u=scUnlocked(m),st=C[m.id]||0;return `<button class="cm ${u?'':'lock'} ${st?'done':''}" data-cm="${m.id}" ${u?'':'disabled'}>
         <small>${i+1} · ${SC_TNAME[m.type]} · TIER ${ROMAN[m.tier]}</small><b>${m.name}</b><span>${u?('★'.repeat(st)+'☆'.repeat(3-st)):'🔒 finish the previous mission'}</span></button>`;}).join('')+'</div></div>';}).join('');}
+// the easiest mission you can fly now and have not finished yet, no more than one tier above your best aircraft
+function nextMission(){const C=scCamp(),L=CAMPAIGNS.filter((c,i)=>i<2||stageNo()>=7).flatMap(c=>c.ms).filter(m=>!C[m.id]&&scUnlocked(m)&&m.tier<=topTier()+1);return L.sort((a,b)=>Math.abs(a.tier-topTier())-Math.abs(b.tier-topTier()))[0]||null;}
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;const b=document.querySelector('.tut-modal [data-go="x"]');if(b)b.click();});
 function scBrief(m){document.querySelectorAll('.tut-modal').forEach(x=>x.remove());const own=PLANES[save.selected],ok=scEligible(m,own),lo=PLANES[m.plane],st=scCamp()[m.id]||0,
   b={rp:500+350*m.tier,cr:700+450*m.tier};
   const el=document.createElement('div');el.className='tut-modal';
@@ -3895,6 +3899,9 @@ function updPlane(p,dt){
     if(p.rearmT>3){p.rearmAcc+=dt*st.rearm;if(p.rearmAcc>0.5){p.rearmAcc=0;const i=p.pyl.findIndex(s=>s&&s.ammo<rackAmmo(p,s.w));
       if(i>=0){p.pyl[i].ammo=rackAmmo(p,p.pyl[i].w);if(p.isPlayer)SFX.play('rearm');}else if(p.cm<st.cm){p.cm=st.cm;if(p.isPlayer)SFX.play('rearm');}}}
   }else{p.rearmT=0;p.rearmAcc=0;}
+  // your Tier I-II aircraft load fresh air-to-air missiles in flight once all are gone (two missiles a life was too little for a first jet)
+  if(flyReload(p)){const A=p.pyl.filter(q=>q&&isAirW(W[q.w]));p.rl=A.every(q=>q.ammo<=0)?(p.rl||0)+dt:0;
+    if(p.rl>=RELOAD_T){p.rl=0;for(const q of A)q.ammo=rackAmmo(p,q.w);const w=p.groups[p.sel];if(!w||groupAmmo(p,w)<=0||simpleOn()){const j=p.groups.findIndex(g=>isAirW(W[g]));if(j>=0){p.sel=j;p.lockT=0;p.locked=false;}}SFX.play('rearm');msg('NEW MISSILES READY','#5bd38b');}}
   // bomber defenses
   if(p.def.hv)hvTick(p,dt);
   if(p.def.gunner){p.tgCd-=dt;if(p.tgCd<=0){p.tgCd=0.1;let best=null,bd=660*660;
@@ -4121,6 +4128,7 @@ function spreadTgt(p,wd,prim){
   for(const g of G.ground){if(taken.has(g)||lockOK(p,wd,g,wd.cone*1.25)===false)continue;const dd=d2(g,prim);if(dd<bd){bd=dd;best=g;}}
   return best||prim;
 }
+const RELOAD_T=18,flyReload=p=>p.isPlayer&&p.def.tier<=2&&!G.train&&p.pyl.some(q=>q&&isAirW(W[q.w]));
 function autoSwitch(p){const air=W[p.groups[p.sel]]&&isAirW(W[p.groups[p.sel]]);if(p.isPlayer&&simpleOn()){const j=p.groups.findIndex(w=>isAirW(W[w])===air&&groupAmmo(p,w)>0);if(j>=0){p.sel=j;p.lockT=0;p.locked=false;return;}}
   for(let k=1;k<p.groups.length;k++){const j=(p.sel+k)%p.groups.length;if(groupAmmo(p,p.groups[j])>0){p.sel=j;p.lockT=0;return;}}}
 const BDRAG_R=1.8; // drag of parachute-retarded bombs (vs 0.5 for slick bombs)
@@ -4702,11 +4710,12 @@ function payout(){
   const part=G.left?clamp(G.t/G.total,0,1):1; // participation pay scales with time flown when leaving early
   const oldLv=pilotLevel(),R=calcRewards(p,bonus,part,D,oldLv),S=save.stats;
   const bst=!!(save.boost&&save.boost.left>0),ex=matchExtras(p,win,R);if(G.sc&&!G.left)scRewards(win,ex);R.wp=calcWP(p,part)+Math.round(bonus*WPT[Math.min(p.def.tier,topTier()+1)]*0.02)*10;
+  const base=[R.rp,R.cr]; // without the boost and one-off bonuses, so the 'about N matches' estimate stays honest
   // Ace Boost: +50% on what the match itself pays, for a few matches
   if(!G.left&&bst&&G.mode!=='first'){save.boost.left--;R.boost=true;for(const k of ['rp','cr','wp','xp'])R[k]=Math.round(R[k]*1.5);}
   R.rp+=ex.rp;R.cr+=ex.cr;R.wp+=ex.wp||0;R.bp=ex.bp||0;save.wp+=R.wp;save.bp+=R.bp;R.extras=ex.lines;
   if(save.nu&&!S.matches&&!save.owned[FIRST_GIFT]){save.owned[FIRST_GIFT]=save.researched[FIRST_GIFT]=true;save.selected=FIRST_GIFT;R.gift=FIRST_GIFT;}
-  if(!G.left)save.avg=Array.isArray(save.avg)?[save.avg[0]*0.7+R.rp*0.3,save.avg[1]*0.7+R.cr*0.3]:[R.rp,R.cr]; // typical pay per match, for the "about N matches" estimate
+  if(!G.left&&G.mode!=='first')save.avg=Array.isArray(save.avg)?[save.avg[0]*0.7+base[0]*0.3,save.avg[1]*0.7+base[1]*0.3]:base; // typical pay per match, for the "about N matches" estimate
   save.rp+=R.rp;save.cr+=R.cr;save.xp+=R.xp;S.matches++;if(win)S.wins++;S.kills+=p.kills;
   S.deaths+=p.deaths;S.assists+=p.assists;S.gkills+=p.gkills;if(!(G.sc&&G.sc.xl))S.best=Math.max(S.best,p.score);S.time+=Math.round(G.t);persist();
   const st0=stars(oldLv),st1=stars(pilotLevel());if(st1>st0){save.cr+=2000*(st1-st0);R.extras.push(['Prestige star ★'+st1,0,2000*(st1-st0)]);persist();}
@@ -4780,10 +4789,10 @@ const boostReady=()=>!(save.boost&&save.boost.left>0)&&(!save.boost||!save.boost
 function startBoost(){save.boost={date:today(),n:1,left:BOOST_N};persist();}
 function getDaily(){const t=today();if(!save.daily||isNewDay(save.daily.date)){const r=mulberry32(hashStr('ab'+t)),ids=DAILY.map(d=>d.id).filter(id=>(stageNo()>=7||['kills','gun','win','assist'].includes(id))&&(id!=='rdm'&&id!=='ir'||topTier()>=(id==='ir'?2:4)));for(let i=ids.length-1;i>0;i--){const j=(r()*(i+1))|0;[ids[i],ids[j]]=[ids[j],ids[i]];}
   save.daily={date:t,tasks:ids.slice(0,3).map(id=>({id,p:0,done:false})),fw:false};}return save.daily;}
-function matchExtras(p,win,R){const ex={rp:0,cr:0,lines:[]};if(G.mode==='first')return ex; // the first flight is too easy to spend the daily missions on
+function matchExtras(p,win,R){const ex={rp:0,cr:0,lines:[]};const f1=G.mode==='first'; // the first flight counts for the daily missions (players saw 0/5 after five kills), not for the first win of the day
   if(G.aceKilled){ex.rp+=300;ex.cr+=400;ex.lines.push(['Ace bounty',300,400]);save.stats.aces=(save.stats.aces||0)+1;save.cos.own.acehunter=true;}
   const dl=getDaily();
-  if(win&&!dl.fw){dl.fw=true;const r=Math.max(400,Math.round(R.rp*0.5)),c=Math.max(600,Math.round(R.cr*0.5));ex.rp+=r;ex.cr+=c;ex.bp=(ex.bp||0)+1;ex.lines.push(['First win of the day',r,c,1]);
+  if(win&&!f1&&!dl.fw){dl.fw=true;const r=Math.max(400,Math.round(R.rp*0.5)),c=Math.max(600,Math.round(R.cr*0.5));ex.rp+=r;ex.cr+=c;ex.bp=(ex.bp||0)+1;ex.lines.push(['First win of the day',r,c,1]);
     if(!Portal.canReward&&boostReady())startBoost();} // without ads the daily Ace Boost comes free with the first win
   for(const t of dl.tasks){if(t.done)continue;const d=DAILY.find(x=>x.id===t.id);if(!d)continue;t.p=Math.min(d.n,t.p+(d.f(p,win)||0));
     if(t.p>=d.n){const wp=Math.round(WPT[topTier()]*0.02)*10;t.done=true;ex.rp+=DAILY_RP;ex.cr+=DAILY_CR;ex.wp=(ex.wp||0)+wp;ex.lines.push(['Daily: '+d.text,DAILY_RP,DAILY_CR,0,wp]);}}
@@ -4934,7 +4943,8 @@ function showResults(){
   const exl=(R.extras||[]).map(e=>`<span>${e[0]} <b class="rp">${fmt(e[1])}</b> / <b class="cr">${fmt(e[2])}</b>${e[4]?` / <b class="wp">${fmt(e[4])} WP</b>`:''}${e[3]?` + <b class="bp">${e[3]} BP</b>`:''}</span>`).join(' · ');
   const nw=stageNo()<99?REVEAL.filter(r=>r.n===save.stats.matches):[],gift=R.gift&&PLANES[R.gift],short=stageNo()<=2,
     wnx=stageNo()>3?wItems().find(w=>!w.prem&&!isGunItem(w)&&wReady(w)&&fitsPlane(PLANES[save.selected],w)&&!factoryStores(PLANES[save.selected]).includes(w.id)):null;
-  const breakdown=[bd('base',G.left?'Flight time':'Flight'),bd('kill',`Kills ×${p.kills}`),bd('assist',`Assists ×${p.assists}`),bd('ground',`Ground ×${p.gkills}`),bd('win',G.left?'Win':isTeam()?(win?'Victory':'Draw'):(place===0?'1st place':'Top 3'))].filter(Boolean).join(' · ');
+  const breakdown=[bd('base',G.left?'Flight time':'Flight'),bd('kill',`Kills ×${p.kills}`),bd('assist',p.assists?`Assists ×${p.assists}`:'Damage dealt'),bd('ground',`Ground ×${p.gkills}`),bd('win',G.left?'Win':isTeam()?(win?'Victory':'Draw'):(place===0?'1st place':'Top 3'))].filter(Boolean).join(' · ');
+  const sm=!gift&&stageNo()>=2&&!(G.sc&&G.sc.kind==='campaign')?nextMission():null;
   const ng=nextGoal(),lvNow=pilotLevel(),xpF=clamp((save.xp-lvXp(lvNow))/(lvXp(lvNow+1)-lvXp(lvNow)),0,1);
   const rows=pilots().sort((a,b)=>isTeam()?(a.team-b.team)||(b.score-a.score):rankSort(a,b));
   const tc=t=>!isTeam()?'':t===0?'color:var(--blue)':'color:var(--red)';
@@ -4956,6 +4966,7 @@ function showResults(){
     ${ng&&!gift?`<div class="bd"><small>NEXT AIRCRAFT</small><span><b>${ng.p.name}</b> · Tier ${ROMAN[ng.p.tier]}</span>
       <div class="pbar"><i style="width:${ng.f*100}%;background:var(--accent)"></i></div>
       <span>${ng.n?`about <b>${ng.n}</b> more match${ng.n>1?'es':''}`:'Ready to unlock'}</span>${ng.n?'':`<button class="btn small primary" id="res-unlock">Unlock and fly it (${ng.needR?fmt(ng.needR)+' RP · ':''}${fmt(ng.p.cr)} CR)</button>`}</div>`:''}
+    ${sm?`<div class="bd"><span><b style="color:var(--accent2)">Try a mission:</b> ${sm.name}. You get a ${PLANES[sm.plane].name} for it.</span><span><b class="rp">+${fmt(500+350*sm.tier)} RP</b> · <b class="cr">+${fmt(700+450*sm.tier)} CR</b></span><button class="btn small" id="res-mis">See the mission</button></div>`:''}
     ${nw.map(r=>`<div class="bd"><span><b style="color:var(--accent2)">New:</b> ${r.text}</span><button class="btn small" data-new="${r.tab}">${r.go}</button></div>`).join('')}
     <table><thead><tr><th>Pilot</th><th>Aircraft</th><th>Kills</th><th>Assists</th><th>Deaths</th><th>Ground</th><th>Score</th></tr></thead><tbody>
     ${rows.map(q=>`<tr class="${q.isPlayer?'me':''}"><td style="${q.isPlayer?'':tc(q.team)}">${q.name}</td><td>${q.def.name}</td><td>${q.kills}</td><td>${q.assists}</td><td>${q.deaths}</td><td>${q.gkills}</td><td>${q.score}</td></tr>`).join('')}
@@ -4968,6 +4979,7 @@ function showResults(){
   const fly=id=>{save.selected=id;persist();flyNow();};
   if(gift){drawPlaneFit($('#gift-c'),gift,getPaint(gift.id),{fill:0.9});$('#res-gift').onclick=()=>fly(gift.id);$('#res-again').style.display='none';}
   if($('#res-weap')&&wnx)$('#res-weap').onclick=()=>{ui.wSel=wnx.id;ui.wAll=false;leaveMatch('weapons');};
+  if($('#res-mis'))$('#res-mis').onclick=()=>{leaveMatch(stageNo()>=4?'campaign':'hangar');scBrief(sm);};
   if($('#res-unlock'))$('#res-unlock').onclick=()=>{if(unlockPlane(ng.p)){SFX.play('buy');fly(ng.p.id);}};
   document.querySelectorAll('[data-new]').forEach(b=>b.onclick=()=>leaveMatch(b.dataset.new));
   if(!gift){const b=document.createElement('button');b.className='btn';b.id='res-try';b.style.display='none';$('#res-again').after(b);renderAdTry();}
@@ -5213,7 +5225,11 @@ function drawGround(g){
 
 // ---------- HUD
 function txt(s,x,y,size,col,align,weight){ctx.font=`${weight||600} ${size}px Bahnschrift,'Segoe UI',sans-serif`;ctx.textAlign=align||'left';ctx.fillStyle=col||'#fff';ctx.fillText(s,Math.round(x),Math.round(y));}
-function panel(x,y,w,h){ctx.fillStyle='rgba(8,13,18,0.62)';ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,8):ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();}
+// enemies and their edge arrows this frame; a panel with one behind it turns see-through, and the enemy is marked on top of it
+let HMARK=[],PRECT=[];
+const inBox=(q,b,m)=>q.x>b[0]-m&&q.x<b[0]+b[2]+m&&q.y>b[1]-m&&q.y<b[1]+b[3]+m;
+function drawOver(){for(const q of HMARK){if(!PRECT.some(b=>inBox(q,b,4)))continue;ctx.save();ctx.translate(q.x,q.y);ctx.fillStyle='#ff5b4f';ctx.strokeStyle='rgba(0,0,0,0.7)';ctx.lineWidth=1.5;ctx.rotate(q.a);ctx.beginPath();ctx.moveTo(11,0);ctx.lineTo(-7,-7.5);ctx.lineTo(-3,0);ctx.lineTo(-7,7.5);ctx.closePath();ctx.stroke();ctx.fill();if(!q.edge){ctx.strokeStyle='#ff5b4f';ctx.beginPath();ctx.arc(0,0,17,0,TAU);ctx.stroke();}ctx.restore();}}
+function panel(x,y,w,h){const R=[x,y,w,h];PRECT.push(R);ctx.fillStyle=HMARK.some(q=>inBox(q,R,10))?'rgba(8,13,18,0.24)':'rgba(8,13,18,0.62)';ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,8):ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();}
 // screen-edge arrow for an off-screen point; returns false (draws nothing) when the point is on screen
 function edgeArrow(s,col,label,big){
   if(s.x>-10&&s.x<CW+10&&s.y>-10&&s.y<CH+10)return false;
@@ -5247,14 +5263,14 @@ function drawLock(p,wd,ps){const t=p.lockTgt,k=wd.cat==='rdm'?'rdm':wd.cat==='ir
     ctx.fillStyle='rgba(0,0,0,0.5)';ctx.fillRect(x-1,y-h-1,5,h+2);ctx.fillStyle='rgba(255,255,255,0.55)';ctx.fillRect(x,y-h,1.5,h);ctx.fillStyle=c;ctx.fillRect(x,y-h*ne,3,h*ne);ctx.beginPath();ctx.moveTo(x+4,y-h*d);ctx.lineTo(x+11,y-h*d-4);ctx.lineTo(x+11,y-h*d+4);ctx.fill();}
 }
 function drawHUD(){
-  const p=player;ctx.textBaseline='alphabetic';
+  const p=player;ctx.textBaseline='alphabetic';HMARK=[];PRECT=[];
   // tags & off-screen markers
   for(const q of G.planes){if(!q.alive||q===p)continue;const s=w2s(q.x,q.y),col=relColor(q.team),host=q.team!==p.team;
-    if(s.x>-20&&s.x<CW+20&&s.y>-20&&s.y<CH+20){
+    if(s.x>-20&&s.x<CW+20&&s.y>-20&&s.y<CH+20){if(host&&p.alive&&!G.over)HMARK.push({x:s.x,y:s.y,a:q.a});
       txt(q.ace?'★ '+q.name+' · ACE':q.name,s.x,s.y-30,11,q.ace?'#ffd700':col,'center');txt(q.def.name,s.x,s.y-19,9,'rgba(255,255,255,0.55)','center',400);
       if(host){ctx.fillStyle='rgba(0,0,0,0.5)';ctx.fillRect(s.x-16,s.y-15,32,3);ctx.fillStyle=col;ctx.fillRect(s.x-16,s.y-15,32*clamp(q.hp/q.st.hp,0,1),3);}
     }else if(Math.hypot(q.x-p.x,q.y-p.y)<3500){
-      const a=Math.atan2(s.y-CH/2,s.x-CW/2),ex=clamp(CW/2+Math.cos(a)*CW,26,CW-26),ey=clamp(CH/2+Math.sin(a)*CH,26,CH-26);
+      const a=Math.atan2(s.y-CH/2,s.x-CW/2),ex=clamp(CW/2+Math.cos(a)*CW,26,CW-26),ey=clamp(CH/2+Math.sin(a)*CH,26,CH-26);if(host&&p.alive&&!G.over)HMARK.push({x:ex,y:ey,a,edge:1});
       ctx.save();ctx.translate(ex,ey);ctx.rotate(a);ctx.fillStyle=col;ctx.globalAlpha=host?0.9:0.5;ctx.beginPath();ctx.moveTo(10,0);ctx.lineTo(-6,-7);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.restore();ctx.globalAlpha=1;}
   }
   if(p.alive&&!G.over){
@@ -5326,7 +5342,7 @@ function drawHUD(){
     // rearm prompts
     if(p.inZone){const ok=p.v<p.st.speed*0.72;txt(ok?(p.rearmT<3?'REPAIRING…':'REPAIRING & REARMING'):'OVER BASE — THROTTLE DOWN TO REPAIR & REARM',CW/2,CH*0.4,14,ok?'#5bd38b':'#9fd0ff','center',700);
       if(ok){ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(CW/2-80,CH*0.4+8,160,4);ctx.fillStyle='#5bd38b';ctx.fillRect(CW/2-80,CH*0.4+8,160*clamp(p.rearmT/3,0,1),4);}}
-    else if(p.groups.length&&p.groups.every(w=>groupAmmo(p,w)<=0)&&(G.t%6)<3)txt('ORDNANCE EMPTY — fly slowly over your base (◇ on the map) to rearm',CW/2,CH*0.4,13,'rgba(159,208,255,0.85)','center',600);
+    else if(p.groups.length&&p.groups.every(w=>groupAmmo(p,w)<=0)&&(flyReload(p)||(G.t%14)<3.5))txt((p.def.gun.none?'WEAPONS EMPTY':'OUT OF MISSILES — USE YOUR GUN')+(flyReload(p)?' · new ones in '+Math.ceil(RELOAD_T-(p.rl||0))+' s':' · rearm: fly slowly over your base (◇)'),CW/2,CH*0.4,13,'rgba(159,208,255,0.85)','center',600);
     else if(p.hp<p.st.hp*0.3&&(G.t%6)<3)txt('HEAVY DAMAGE — your base (◇) can repair you',CW/2,CH*0.4,13,'rgba(255,160,140,0.9)','center',600);
     drawCockpit(p);
   }
@@ -5340,7 +5356,7 @@ function drawHUD(){
     if(kw){txt(weaponLabel(kw),CW/2,CH*0.62+78,13,'#ffd08a','center',700);txt(tip,CW/2,CH*0.62+98,12,'rgba(255,255,255,0.7)','center',400);}}
   if(G.over){ctx.fillStyle='rgba(5,8,12,0.35)';ctx.fillRect(0,0,CW,CH);const win=isTeam()?G.winner===0:G.winner===p.team;
     txt(isTeam()?(G.winner===-1?'DRAW':win?'VICTORY':'DEFEAT'):(win?'YOU WIN':'MATCH OVER'),CW/2,CH/2,56,win?'#f2a531':'#ff5b4f','center',700);}
-  if(!G.over){drawHelp();drawTut();drawBanner();if(G.train)drawTrain();}
+  if(!G.over){drawHelp();drawTut();drawBanner();if(G.train)drawTrain();drawOver();}
   if(input.keys.Tab)drawScoreboard();
 }
 function drawCockpit(p){
@@ -5418,7 +5434,7 @@ function miniMap(){const S=360;if(MMAP&&MMAP.v===TVER)return MMAP;const c=MMAP||
 function drawMinimap(){
   const S=TOUCH.on?140:176,x=CW-S-16,y=TOUCH.on?16:CH-S-16,k=S/WORLD;panel(x-4,y-4,S+8,S+8);G.mm={x,y,S};
   {const s=TOUCH.on?50:28,b=G.mmB={x:x-s-8,y:y+S+4-s,s},c=s*0.28,m=s/2;panel(b.x,b.y,s,s);ctx.strokeStyle='#ffd08a';ctx.lineWidth=TOUCH.on?3:2;ctx.beginPath();for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const X=b.x+m+i*c,Y=b.y+m+j*c;ctx.moveTo(X-i*c*0.75,Y);ctx.lineTo(X,Y);ctx.lineTo(X,Y-j*c*0.75);}ctx.stroke();if(!TOUCH.on)txt('M',b.x+m,b.y+m+3.5,10,'#ffd08a','center',700);}
-  ctx.save();ctx.beginPath();ctx.rect(x,y,S,S);ctx.clip();ctx.globalAlpha=0.62;ctx.drawImage(miniMap(),x,y,S,S);ctx.globalAlpha=1;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,S,S);ctx.clip();ctx.globalAlpha=HMARK.some(q=>inBox(q,[x,y,S,S],4))?0.3:0.62;ctx.drawImage(miniMap(),x,y,S,S);ctx.globalAlpha=1;
   {const z=baseZone(player.team);ctx.strokeStyle='rgba(159,208,255,0.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+z.x*k,y+(z.y-z.r)*k);ctx.lineTo(x+(z.x+z.r)*k,y+z.y*k);ctx.lineTo(x+z.x*k,y+(z.y+z.r)*k);ctx.lineTo(x+(z.x-z.r)*k,y+z.y*k);ctx.closePath();ctx.stroke();}
   if(G.sc){const C=(q,r,c)=>{ctx.strokeStyle=c;ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(x+q.x*k,y+q.y*k,Math.max(1,r*k),0,TAU);ctx.stroke();};for(const z of G.sc.zs||[])C(z,z.r,z.own===0?'#5cb6ff':z.own===1?'#ff5b4f':'#fff');
     if(G.sc.ring)C(G.sc.ring,G.sc.ring.r,'#ff9a3c');for(const q of G.sc.sites||[])if(q.p<1)C(q,q.r,'#ffd08a');if(G.sc.end)C(G.sc.end,130,'#5bd38b');}
@@ -5489,7 +5505,7 @@ const $=s=>document.querySelector(s);
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(()=>e.classList.remove('on'),1800);}
 function renderWallet(){const lv=pilotLevel();$('#w-lv').textContent=lv+(stars(lv)?' ★'+stars(lv):'');$('#w-lv').title=rankName(lv);$('#w-rank').textContent=rankName(lv).toUpperCase()+' · LEVEL';$('#w-rp').textContent=fmt(save.rp);$('#w-cr').textContent=fmt(save.cr);$('#w-wp').textContent=fmt(save.wp);$('#w-bp').textContent=fmt(save.bp);renderAdCr();
   // Tech Tree badge: how many aircraft can be researched or bought right now
-  const n=PLANE_LIST.filter(p=>{const s=planeStatus(p);return s==='avail'&&save.rp>=p.rp||s==='res'&&save.cr>=p.cr;}).length;
+  const n=(treeLite()?liteList():PLANE_LIST).filter(p=>{const s=planeStatus(p);return s==='avail'&&save.rp>=p.rp||s==='res'&&save.cr>=p.cr;}).length;
   const b=$('nav button[data-tab="tree"]');if(b)b.innerHTML='Tech Tree'+(n?`<span class="badge" title="${n} aircraft ready to research or buy">${n}</span>`:'');
   const wn=stageNo()>=3?wItems().filter(w=>!w.prem&&wReady(w)&&fitsPlane(PLANES[save.selected],w)&&!(W[w.id]===w&&factoryStores(PLANES[save.selected]).includes(w.id))).length:0,wb=$('nav button[data-tab="weapons"]');if(wb)wb.innerHTML='Weapons'+(wn?`<span class="badge" title="${wn} weapons ready for your ${PLANES[save.selected].name}">${wn}</span>`:'');}
 function renderMenu(){
@@ -5570,9 +5586,19 @@ function renderNatBar(){
   $('#tree-nat').innerHTML=`<button class="btn small ${ui.nat==='all'?'on':''}" data-nat="all">All nations <em>${PLANE_LIST.length}</em></button>`+ks.map(k=>`<button class="btn small ${ui.nat===k?'on':''}" data-nat="${k}"><canvas width="32" height="32" data-ins="${k}"></canvas>${NAT_LABEL[k]||k} <em>${c[k]}</em></button>`).join('');
   document.querySelectorAll('[data-ins]').forEach(cv=>{const X=cv.getContext('2d');X.setTransform(2,0,0,2,16,16);X.rotate(-Math.PI/2);drawInsignia(X,cv.dataset.ins,cv.dataset.ins==='USA'||cv.dataset.ins==='China'?4:6);});
 }
+// new pilots see a short tree: what they own, what they can get now and nothing else, until they ask for all of it or own a dozen aircraft
+const treeLite=()=>!ui.treeAll&&save.stats.matches<20&&ownedPlanes().length<12;
+function liteList(){const o=[],T=topTier(),near=p=>p.prevs.some(i=>save.owned[i])?0:1;for(let b=0;b<BRANCHES.length;b++){const L=PLANE_LIST.filter(p=>p.branch===b&&!p.prem),can=L.filter(p=>{const s=planeStatus(p);return s==='res'||s==='avail';});
+  o.push(...L.filter(p=>save.owned[p.id]));if(b>=6&&!L.some(p=>save.owned[p.id]))continue; // helicopters, drones, prototypes and heavies wait for the full tree
+  const up=can.filter(p=>p.tier>=T);for(const t of up.length?[T,T+1]:[Math.max(0,...can.map(p=>p.tier))]){const c=can.filter(p=>p.tier===t).sort((x,y)=>near(x)-near(y)||x.rp-y.rp);o.push(...c.filter((p,k)=>k<1||save.researched[p.id]));}}
+  return o;}
 function renderTree(){
-  renderNatBar();const vis=p=>ui.nat==='all'||natKey(p.nation)===ui.nat;
-  const TS=[...Array(MAXT+1).keys()]; // Tier 0 … VIII
+  const lite=treeLite(),LL=lite?liteList():null;$('#tree-nat').style.display=lite?'none':'';$('#tree-lite').style.display=ownedPlanes().length<12?'':'none';
+  $('#tree-lite').innerHTML=lite?'<b>Your next aircraft.</b> Research one with RP, buy it with credits, then fly it. <button class="btn small" data-treeall="1">Show all '+PLANE_LIST.length+' aircraft</button>':'<button class="btn small" data-treeall="0">Show only my next aircraft</button>';
+  if(lite&&!LL.some(p=>p.id===ui.treeSel)||!ui.treePick){const g=nextGoal();if(g&&(!lite||LL.includes(g.p)))ui.treeSel=g.p.id;else if(lite){const q=LL.find(p=>!save.owned[p.id])||LL[0];if(q)ui.treeSel=q.id;}}
+  renderNatBar();const vis=p=>lite?LL.includes(p):ui.nat==='all'||natKey(p.nation)===ui.nat;
+  const TS=lite?[...new Set(LL.map(p=>p.tier))].sort((a,b)=>a-b):[...Array(MAXT+1).keys()]; // Tier 0 … VIII
+  $('#tree').style.gridTemplateColumns=lite?'170px repeat('+TS.length+',minmax(150px,210px))':'';$('#tree').style.minWidth=lite?'0':'';
   let h='<div class="thead"></div>'+TS.map(t=>`<div class="thead"><b>${ROMAN[t]}</b><small>${ERAS[t]}</small></div>`).join('');
   BRANCHES.forEach((b,bi)=>{
     if(!PLANE_LIST.some(q=>q.branch===bi&&vis(q)))return;
@@ -5605,12 +5631,12 @@ function renderTreeDetail(){
   else if(st==='avail')act=`<button class="btn primary" data-research="${p.id}" ${save.rp<p.rp?'disabled':''}>Research — ${fmt(p.rp)} RP</button>${save.rp<p.rp?`<p class="note">You need ${fmt(p.rp-save.rp)} more research points. Earn RP by playing matches.</p>`:''}`;
   else if(st==='prem')act=`<button class="btn primary" data-premplane="${p.id}" ${save.bp<p.prem?'disabled':''}>Unlock — ${p.prem} Blueprints</button><p class="note">You have ${save.bp}. Blueprints come from the first win of the day, all three daily missions, the weekly challenge, a seven-day streak and medals.</p>`;
   else act=`<button class="btn" disabled>Locked</button><p class="note">${p.prevs.length?`Own the ${p.prevs.map(id=>PLANES[id].name).join(' or the ')} to research this aircraft.`:`Own any Tier ${ROMAN[p.tier-1]} aircraft to open this line.`}</p>`;
-  el.innerHTML=`<span class="tierbadge">TIER ${ROMAN[p.tier]} · ${ERAS[p.tier]}</span><h2>${p.name}</h2><p class="note" style="margin:0">${p.role}</p><canvas id="td-canvas"></canvas>
+  el.innerHTML=`<span class="tierbadge">TIER ${ROMAN[p.tier]} · ${ERAS[p.tier]}</span><h2>${p.name}</h2><p class="note" style="margin:0">${p.role}</p><canvas id="td-canvas"></canvas>${act}
     <div class="kv"><span>Nation</span><b>${p.nation}</b></div><div class="kv"><span>Line</span><b>${BRANCHES[p.branch].name}</b></div><div class="kv"><span>Role</span><b>${ROLES[p.cls].name}</b></div><p class="perk">${ROLES[p.cls].perk}</p>
     <div class="kv"><span>Guns</span><b>${gunTxt(p,1)}</b></div><div class="kv"><span>Hardpoints</span><b>${p.pylons.length}${p.stealth?(p.stealth===2?' · deep stealth':' · stealth'):''}</b></div>${techLine(p)}
     <div class="kv"><span>Stations accept</span><b style="text-align:right">${Object.keys(counts).map(l=>`${LETTER_NAME[l]} ${counts[l]}`).join(', ')}</b></div>
     <div class="kv"><span>Cost</span><b>${p.prem?`<span class="bp">${p.prem} BP</span>`:`<span class="rp">${fmt(p.rp)} RP</span> · <span class="cr">${fmt(p.cr)} CR</span>`}</b></div>
-    <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">${statRows(p,buildStats(p,{}))}</div>${act}`;
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px">${statRows(p,buildStats(p,{}))}</div>`;
   drawPlaneFit($('#td-canvas'),p,getPaint(p.id),{up:true,stores:autoLoad(p,isStrikeDef(p)?'strike':'air',false),fill:0.85,shadow:true,mark:'#3a63b8'});
 }
 // =====================================================================
@@ -5747,7 +5773,8 @@ document.addEventListener('click',e=>{
   if(d.decal){const id=save.selected,pt=save.paint[id]=save.paint[id]||{};if(d.decal==='none')delete pt.decal;else if(cosOwned(d.decal))pt.decal=d.decal;persist();renderHangar();return;}
   if(d.paintreset){delete save.paint[save.selected];persist();renderHangar();return;}
   if(d.nat){ui.nat=d.nat;SFX.play('ui');renderTree();return;}
-  if(d.tree){ui.treeSel=d.tree;renderTree();return;}
+  if(d.treeall){ui.treeAll=d.treeall==='1';SFX.play('ui');renderTree();renderWallet();return;}
+  if(d.tree){ui.treeSel=d.tree;ui.treePick=1;renderTree();const D=$('#tree-detail');if(D.getBoundingClientRect().top>innerHeight*0.6)D.scrollIntoView({behavior:'smooth',block:'start'});return;}
   if(d.premplane){const p=PLANES[d.premplane];if(planeStatus(p)==='prem')confirmBP(p.name,p.prem,()=>{save.owned[p.id]=save.researched[p.id]=true;});return;}
   if(d.research){const p=PLANES[d.research];if(save.rp>=p.rp&&planeStatus(p)==='avail'){save.rp-=p.rp;save.researched[p.id]=true;persist();SFX.init();SFX.play('buy');toast(`${p.name} researched`);renderWallet();renderTree();}return;}
   if(d.buy){const p=PLANES[d.buy];if(save.cr>=p.cr&&planeStatus(p)==='res'){save.cr-=p.cr;save.owned[p.id]=true;persist();SFX.init();SFX.play('buy');toast(`${p.name} added to your hangar`);renderWallet();renderTree();}return;}
