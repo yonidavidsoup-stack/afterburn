@@ -439,7 +439,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()},canReward:false,rewarded(ok,fail){if(fail)fail();}}; // PORTAL-HOOK: no ads in the personal build (canReward false hides every rewarded-ad button)
-const VERSION='5.2';
+const VERSION='5.3';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -708,7 +708,31 @@ const W={
   am7:{name:'AM-7 Sleet missiles (×4)',short:'AM-7',cat:'agm',tier:7,count:4,multi:true,dmg:310,splash:48,speed:820,life:6.5,turn:4,lockRange:2600,cone:0.8,lockTime:0.45,note:'four quick missiles that spread across a group; weaker than one HGS-4 against buildings'},
   am8:{name:'AM-8 Hailstorm missiles (×6)',short:'AM-8',cat:'agm',tier:8,count:6,multi:true,dmg:300,splash:48,speed:860,life:6.5,turn:4.2,lockRange:2700,cone:0.8,lockTime:0.45},
   ax8:{name:'AX-8 Skylance hypersonic missile',short:'AX-8',cat:'agm',tier:8,big:1,pen:1.3,dmg:820,splash:95,speed:1900,life:4.5,turn:2,lockRange:4200,cone:0.6,lockTime:0.9,skim:0.3,note:'so fast that air defences rarely touch it; one per station'},
+  // v5.3 heavier bomb line for Tier VI-VIII (plus a first laser bomb), all original designs
+  lb3:{name:'1,000 lb laser bomb',short:'LASER-B',cat:'gbomb',tier:3,dmg:325,splash:105,note:'hits a little harder than the TV bomb, but keep your nose toward the target until it lands'},
+  fb6:{name:'Fuel-air bombs (×2)',short:'FUEL-AIR',cat:'bomb',tier:6,count:2,fae:1,dmg:360,splash:215,note:'two spreading clouds, each with a wide blast; weak against tanks'},
+  cl6:{name:'Wide cluster bomb',short:'WIDE-CL',cat:'bomb',tier:6,cluster:18,dmg:115,splash:50},
+  gp6:{name:'2,000 lb guided penetrator',short:'G-PEN',cat:'gbomb',tier:6,pen:1.8,soft:0.6,dmg:680,splash:80,note:'×1.8 vs buildings, weak against vehicles; GPS, so drop it and turn away'},
+  gc6:{name:'Shepherd glide dispenser',short:'SHEPHERD',cat:'gbomb',tier:6,glide:1,cluster:13,dmg:105,splash:48,note:'glides about 3 km, then scatters 13 bomblets'},
+  mb7:{name:'Linebreaker bombs (×4)',short:'LINEBRKR',cat:'bomb',tier:7,count:4,dmg:470,splash:125,note:'four per station: drop them one by one along a column or a base'},
+  dp7:{name:'Deepcore penetrator bomb',short:'DEEPCORE',cat:'bomb',tier:7,pen:2.3,soft:0.45,big:1,dmg:1120,splash:105,note:'×2.3 vs buildings, less than half vs vehicles; large aircraft only'},
+  gb7:{name:'GB-7 heavy guided bombs (×2)',short:'GB-7',cat:'gbomb',tier:7,count:2,dmg:600,splash:145,note:'two big GPS bombs, each on its own target'},
+  gf7:{name:'Halo guided fuel-air bomb',short:'HALO',cat:'gbomb',tier:7,fae:1,dmg:500,splash:250,note:'a fuel-air cloud placed exactly where you want it; weak against tanks'},
+  mb8:{name:'Ion blast bombs (×5)',short:'ION ×5',cat:'bomb',tier:8,count:5,plas:1,dmg:420,splash:125},
+  fb8:{name:'Vortex fuel-air bombs (×2)',short:'VORTEX',cat:'bomb',tier:8,count:2,fae:1,dmg:560,splash:290,note:'two enormous clouds; weak against tanks'},
+  qb8:{name:'Quake bomb',short:'QUAKE',cat:'bomb',tier:8,pen:2.4,soft:0.45,big:1,dmg:1480,splash:130,note:'×2.4 vs buildings: two can finish a base; large aircraft only'},
+  gp8:{name:'Deepstar guided penetrator',short:'DEEPSTAR',cat:'gbomb',tier:8,pen:2,soft:0.55,dmg:1080,splash:100,note:'×2 vs buildings, poor against vehicles'},
+  gc8:{name:'Starfall glide dispenser',short:'STARFALL',cat:'gbomb',tier:8,glide:1,cluster:22,dmg:140,splash:52,note:'glides about 4 km, then covers a whole column with 22 bomblets'},
+  bayhd5:{name:'Bomb bay: 10× high-drag',short:'BAY HI-DRAG',cat:'bomb',bay:true,tier:5,count:10,retard:1,dmg:290,splash:105},
+  bayfb6:{name:'Bomb bay: 6× fuel-air',short:'BAY FUEL-AIR',cat:'bomb',bay:true,tier:6,count:6,fae:1,dmg:360,splash:215},
+  baymb7:{name:'Bomb bay: 10× Linebreaker',short:'BAY LINEBRKR',cat:'bomb',bay:true,tier:7,count:10,dmg:470,splash:125},
+  baymb8:{name:'Bomb bay: 14× ion blast',short:'BAY ION',cat:'bomb',bay:true,tier:8,count:14,plas:1,dmg:420,splash:125},
+  baygb7:{name:'Bomb bay: 5× GB-7',short:'BAY GB-7',cat:'gbomb',bay:true,tier:7,count:5,dmg:600,splash:145},
+  baygs8:{name:'Bomb bay: 24× GS-8',short:'BAY GS-8',cat:'gbomb',bay:true,tier:8,count:24,dmg:280,splash:66},
   // premium (Blueprints): a little better than their tier, or one special trick
+  prk2:{name:'Firefly rockets',short:'FIREFLY',cat:'rocket',tier:2,prem:3,tint:'150,255,170',prox:18,count:10,dmg:42,splash:36,speed:800,life:1.6,spread:0.05,note:'premium: green motors and a small proximity fuse'},
+  pbm6:{name:'Magpie smart cluster bombs (×2)',short:'MAGPIE',cat:'bomb',tier:6,prem:8,count:2,cluster:12,dmg:130,splash:50,note:'premium: two clusters on every station'},
+  pgb8:{name:'Aurum seeker bombs (×7)',short:'AURUM',cat:'gbomb',tier:8,prem:13,count:7,dmg:300,splash:70,note:'premium: seven glide bombs, each taking its own target'},
   prk4:{name:'Comet tracer rockets',short:'COMET',cat:'rocket',tier:4,prem:5,tint:'255,120,220',prox:30,count:16,dmg:40,splash:36,speed:940,life:1.6,spread:0.045,note:'premium: coloured motors and a small proximity fuse'},
   pag5:{name:'Marten top-attack missile (×3)',short:'MARTEN',cat:'agm',tier:5,prem:6,count:3,multi:true,skim:0.5,dmg:330,splash:46,speed:600,life:5,turn:3.6,lockRange:1900,cone:0.6,lockTime:0.5,note:'premium: dives from above, so air defences stop it half as often'},
   pir5:{name:'Cinder twin-seeker missile',short:'CINDER',cat:'irm',tier:5,prem:7,iir:1,dmg:170,speed:1000,life:3.7,turn:5.6,lockRange:1200,cone:0.7,lockTime:0.6,cm:0.66,note:'premium: ignores flares once it is close'},
@@ -731,6 +755,7 @@ const roleTag=w=>w.role?`<span class="cat" style="color:${ROLE_T[w.role][1]}">${
 function natBloc(b,n){n=n||'';for(const [re,l] of [[/France/,'F'],[/^UK|Europe/,'U'],[/India/,'I'],[/^T.rk/,'K']])if(re.test(n)&&!b.includes(l))b+=l;return b;}
 // child of the swarm missile (not a store of its own)
 const MICRO={id:'micro',name:'Swarm micro-missile',short:'MICRO',cat:'irm',dmg:60,splash:24,speed:950,life:2.4,burn:1.2,turn:6.5,lockRange:1200,cone:1.2,cm:0.35,hob:1};
+for(const k of 'lb3 cl6 mb7 gb7 mb8 bayhd5 bayfb6 baymb7 baymb8 baygb7 baygs8'.split(' '))W[k].late=1; // added in v5.3: never standard issue, so nobody's free loadout changes
 for(const k in W){const w=W[k];w.id=k;w.bloc=w.bloc||'*';w.count=w.count||1;w.splash=w.splash||30;if(w.cat==='irm'||w.cat==='rdm')w.dmg=Math.round(w.dmg*2.2);if(w.cat==='rocket'&&w.spread)w.spread*=0.5;}
 const wLetter=w=>w.bay?'Y':CAT_LETTER[w.cat];
 const SAMW={id:'sam',name:'SAM',short:'SAM',cat:'rdm',dmg:260,splash:32,speed:820,life:5.5,turn:2.1,cm:0.45};
@@ -1468,13 +1493,13 @@ function prereqOK(p){if(p.prevs.length)return p.prevs.some(id=>save.owned[id]);r
   W.meteor.ramjet=1;W.python5.hob=1;W.r74.hob=1;
   // guided bombs: release envelope ahead of the jet [range, cone]; GPS bombs can be released well off-axis
   const GB={gbu12:[1000,0.5],kab500:[950,0.5],gbu31:[1400,1.25,1],kab1500:[1150,0.55],gbu39:[2000,1.35,1],kab250:[1250,0.55],bayjdam:[1400,1.25,1],baysdb:[2000,1.35,1],
-    tv3:[850,0.45],gx7:[2300,1.35,1],gp7:[1700,1,1],gs8:[2500,1.4,1],gm8:[4000,1.2,1],pgb6:[2050,1.35,1]};
+    tv3:[850,0.45],gx7:[2300,1.35,1],gp7:[1700,1,1],gs8:[2500,1.4,1],gm8:[4000,1.2,1],pgb6:[2050,1.35,1],lb3:[950,0.5],gp6:[1600,1.15,1],gc6:[3200,1.3,1],gb7:[1900,1.25,1],gf7:[1800,1.2,1],gp8:[2200,1.2,1],gc8:[4000,1.35,1],baygb7:[1900,1.25,1],baygs8:[2500,1.4,1],pgb8:[2550,1.4,1]};
   for(const k in GB){const w=W[k],g=GB[k];w.lockRange=g[0];w.cone=g[1];w.gps=!!g[2];w.lockTime=0.3;w.multi=w.count>1;}
   W.gp7.lockTime=0.8;W.ih7.dmg=Math.round(W.ih7.dmg*1.1);W.ir3.dmg=Math.round(W.ir3.dmg*0.9);W.rx8.bmul=0.6;
   // v5 research data. line = row in the tree; wp = weapon points to research, cr = price. Each tier has cheap workhorses, normal weapons and one dear top weapon per row
   const P0=[120,200,300,440,600,800,1040,1300,1600],LV=[[0.7,0.05],[1.2,0.1],[2,0.22]],SC=[1,1,0.9,0.85,0.7,0.65,0.6,0.6,0.5],rd=(v,n)=>Math.round(v/n)*n;
-  const CHEAP=' b20 b50 b250 hvar ffar aim9b strela2 redeye b1000 mk82 zuni s5 aim9d r3s tow kh25 hydra s8 r60 aim9l python3 magic2 cbu aim7m r27 skyflash hd5 s8kor apkws s13 ty90 pl8 aam3 aim9m r73 hellfire ataka hb6 kab250 gbu39 r74 aim9x brim som tb7 cb7 gnat irx hx1 gx7 sc8 mr8 ir8 gs8 am8 ',
-    TOP=' b500 falcon h11 mk84 aim7e r3r aim54 exocet as30l r27et harpoon kh59 kab1500 gbu31 spike ir5 storm taurus r37m meteor pl15 gokdogan r77m pb6 hr6 lrx ih7 gp7 vb7 hgs dr7 kkv swarm rx8 gm8 ax8 pl8b pr8 ';
+  const CHEAP=' b20 b50 b250 hvar ffar aim9b strela2 redeye b1000 mk82 zuni s5 aim9d r3s tow kh25 hydra s8 r60 aim9l python3 magic2 cbu aim7m r27 skyflash hd5 s8kor apkws s13 ty90 pl8 aam3 aim9m r73 hellfire ataka hb6 kab250 gbu39 r74 aim9x brim som tb7 cb7 gnat irx hx1 gx7 sc8 mr8 ir8 gs8 am8 lb3 cl6 ',
+    TOP=' b500 falcon h11 mk84 aim7e r3r aim54 exocet as30l r27et harpoon kh59 kab1500 gbu31 spike ir5 storm taurus r37m meteor pl15 gokdogan r77m pb6 hr6 lrx ih7 gp7 vb7 hgs dr7 kkv swarm rx8 gm8 ax8 pl8b pr8 dp7 qb8 gp8 gf7 fb8 ';
   const set=(w,l)=>{if(w.prem)return;const t=w.tier,q=LV[l];w.wp=rd(P0[t]*q[0],10);w.cr=rd((COST[t]?COST[t][1]:36000)*q[1]*SC[t],t<2?5:10);};
   W.ir8.dmg=Math.round(W.irx.dmg*1.04);W.rx8.dmg=Math.round(W.lrx.dmg*1.04);
   for(const k in W){const w=W[k];w.line=w.sp?'special':w.cat==='gpod'?'gun':w.cat;set(w,w.nuke||TOP.includes(' '+k+' ')?2:CHEAP.includes(' '+k+' ')?0:w.sp?2:1);if(w.sp)w.lockRange=w.lockRange||0;}
@@ -1596,7 +1621,7 @@ const upAvg=up=>up?UPS.reduce((s,u)=>s+(up[u.k]||0),0)/UPS.length:0;
 const isStrikeDef=def=>def.cls==='bomber'||!!def.hv||def.cls==='attacker'||def.cls==='gunship'||def.branch===2;
 // a plane's bloc may list several letters: 'WJ' = Western stores plus Japanese missiles
 // the biggest stores need a big enough airframe (shape length); bombers and heavies lift anything, attackers count as a size larger
-const NEED={};for(const [n,l] of [[54,'aim54 r37m pb6'],[50,'storm taurus som'],[44,'mk84 gbu31 kab1500 harpoon kh35 exocet kh59 hb6 gp7 gm8 pl8b ax8'],[40,'b1000']])for(const k of l.split(' '))NEED[k]=n;
+const NEED={};for(const [n,l] of [[54,'aim54 r37m pb6 dp7 qb8'],[50,'storm taurus som'],[44,'mk84 gbu31 kab1500 harpoon kh35 exocet kh59 hb6 gp7 gm8 pl8b ax8 gp6 gb7 gf7 gp8'],[40,'b1000']])for(const k of l.split(' '))NEED[k]=n;
 const sizeOK=(def,w)=>!NEED[w.id]||def.cls==='bomber'||def.cls==='heavy'||def.shape.len+(def.cls==='attacker'?6:0)>=NEED[w.id];
 function weaponOK(def,w){return !!w&&sizeOK(def,w)&&w.tier<=def.tier&&(w.bloc==='*'||def.bloc.includes(w.bloc))&&!(w.big&&(def.heli||def.shape.type==='prop'));} // big = cruise / anti-ship / anti-radiation missiles: jets only
 function allowedW(def,py){return Object.values(W).filter(w=>!w.sp&&weaponOK(def,w)&&py.allow.includes(wLetter(w)));}
@@ -1633,7 +1658,7 @@ const gunOwned=id=>!!(save.wown&&save.wown['g:'+(id&&id.id||id)]);
 const FSTORE={};
 function factoryStores(def){if(FSTORE[def.id])return FSTORE[def.id];
   const out=[],cats={R:['rocket'],B:['bomb'],I:['irm'],A:['rdm'],G:['agm'],Y:['bomb','gbomb']},L=[...new Set(def.pylons.map(p=>p.allow).join(''))];
-  for(const l of L)for(const cat of cats[l]||[]){const all=Object.values(W).filter(w=>w.cat===cat&&wLetter(w)===l&&!w.prem&&!w.sp&&weaponOK(def,w));if(!all.length)continue;
+  for(const l of L)for(const cat of cats[l]||[]){const all=Object.values(W).filter(w=>w.cat===cat&&wLetter(w)===l&&!w.prem&&!w.sp&&!w.late&&weaponOK(def,w));if(!all.length)continue;
     const plain=all.filter(w=>!w.note&&!w.quick),c=plain.length?plain:all,low=c.filter(w=>w.tier<def.tier),t=low.length?Math.max(...low.map(w=>w.tier)):Math.min(...c.map(w=>w.tier));
     const b=c.filter(w=>w.tier===t).sort((a,b)=>wcrCost(a)-wcrCost(b));out.push((b.find(w=>w.bloc!=='*'&&def.bloc[0]===w.bloc)||b[0]).id);if(l==='Y')break;}
   return FSTORE[def.id]=out;}
@@ -1688,7 +1713,7 @@ function getLoad(id){
 const loanLoad=def=>{const l=autoLoad(def,isStrikeDef(def)?'strike':'air',false);return l.some(Boolean)?l:autoLoad(def,'strike',false);};
 // how good a load is: average number of tiers below the best plain weapon of the same kind this aircraft could carry (0 = top, about -1 = standard issue)
 const TOPT={};
-function topW(def,cat){const k=def.id+cat;if(TOPT[k]==null){const L=Object.values(W).filter(w=>w.cat===cat&&!w.note&&!w.prem&&!w.sp&&weaponOK(def,w)&&def.pylons.some(p=>p.allow.includes(wLetter(w))));TOPT[k]=L.length?Math.max(...L.map(w=>w.tier)):def.tier;}return TOPT[k];}
+function topW(def,cat){const k=def.id+cat;if(TOPT[k]==null){const L=Object.values(W).filter(w=>w.cat===cat&&!w.note&&!w.prem&&!w.sp&&!w.late&&weaponOK(def,w)&&def.pylons.some(p=>p.allow.includes(wLetter(w))));TOPT[k]=L.length?Math.max(...L.map(w=>w.tier)):def.tier;}return TOPT[k];}
 function loadQ(def,load){const L=load.filter(w=>w&&W[w]).map(w=>W[w]),A=L.filter(w=>w.cat==='irm'||w.cat==='rdm'),U=A.length?A:L;
   return U.length?clamp(U.reduce((s,w)=>s+Math.min(0,w.tier-topW(def,w.cat)),0)/U.length,-3,0):-1;}
 // stores for a bot: about as good as the player's (G.wq), a little worse on Easy, a little better on Hard
@@ -1956,7 +1981,7 @@ const MSPEC={
   aam3:{len:9.5,d:1,canard:1.3,body:'#e6e6e0'},aam5:{len:9.5,d:0.9,fin:1.1,canard:0,body:'#e9e9e4'},aam4:{len:12.5,d:1.3,wing:1.8,fin:1.5,body:'#ecebe4'},
   pl8:{len:9.5,d:0.95,canard:1.5,fin:1.9,body:'#dcdcd2'},pl10:{len:9.5,d:0.9,fin:1.2,canard:0.5,body:'#e2e2da'},pl12:{len:12.5,d:1.2,wing:1.2,fin:1.4,body:'#e8e8e2'},pl15:{len:13.5,d:1.3,wing:0,fin:1.3,body:'#e4e4dc'},
   python3:{len:9.5,d:1,canard:1.5,fin:2},python5:{len:9.5,d:1,canard:1.3,fin:1.9,body:'#efefe8'},derby:{len:11.5,d:1.1,canard:1.4,fin:1.6,wing:0,body:'#f0efe8'},
-  bay500:'b500',bay1000:'b1000',baymk82:'mk82',baycbu:'cbu',bayjdam:'gbu31',baysdb:'gbu39',
+  bay500:'b500',bay1000:'b1000',baymk82:'mk82',baycbu:'cbu',bayjdam:'gbu31',baysdb:'gbu39',baygb7:'gb7',baygs8:'gs8',bayhd5:'hd5',bayfb6:'fb6',baymb7:'mb7',baymb8:'mb8',
   // v3.8: ant = anti-radiation antenna strakes, cwing = pop-out cruise wings, chisel = faceted nose, topEng = engine/intake hump, chute = retarder pack, gpod = gun pod
   harm:{len:13,d:1.1,wing:2.2,fin:1.5,canard:0,body:'#e8e8e2',nose:'#c9c4b2',ant:true},kh31p:{len:15,d:1.5,wing:1.6,fin:1.6,canard:0,intake:true,body:'#d6d8d2',nose:'#a9ada6',ant:true},
   storm:{len:16,d:1.7,cwing:3.2,fin:1.2,wing:0,body:'#6f7670',nose:'#4f5650',chisel:true,topEng:true},taurus:{len:16,d:1.8,cwing:3,fin:1.1,wing:0,body:'#6b7a6a',nose:'#4a564a',chisel:true,topEng:true},
@@ -1983,6 +2008,10 @@ const MSPEC={
   gx7:{len:8.5,d:1,sdb:true,body:'#333a41',glow:'#7fd0ff'},gp7:{len:14,d:1.5,bomb:false,wing:1.2,fin:1.6,body:'#333a41',nose:'#c9c9c9',glow:'#ff8a3d'},ih7:{len:11,d:1.35,fin:1.8,canard:1.3,body:'#2d3136',nose:'#ff7a4a',band:'#ff6a3d'},
   ir8:{len:9.5,d:1,fin:1.3,canard:0.8,body:'#23282d',nose:'#7fffd0',glow:'#54e0b8'},rx8:{len:14.5,d:1.35,fin:1.5,wing:0.5,body:'#2a3037',nose:'#9fb4c8',glow:'#7fb4ff'},sc8:{len:11.5,d:2.1,body:'#262c32',cluster:true,glow:'#ffcf5a'},pl8b:{len:12.5,d:2.9,body:'#231f2e',band:'#b06bff',glow:'#b06bff'},
   gs8:{len:7,d:0.9,sdb:true,body:'#2a3037',glow:'#ffcf5a'},gm8:{len:15,d:2,bomb:false,wedge:true,fin:1.4,wing:0,body:'#23282d',glow:'#ff8a3d'},am7:{len:7.5,d:1,fin:1.3,canard:0.8,wing:0,body:'#333a41',nose:'#8fb0c4',glass:true},am8:{len:7.5,d:1,fin:1.2,canard:0.9,wing:0,body:'#262c32',nose:'#8fb0c4',glass:true,glow:'#7fd0ff'},ax8:{len:15,d:1.5,wedge:true,fin:1.6,wing:0,body:'#1e2125',glow:'#ff6a3d'},
+  lb3:{len:11.5,d:2.1,wing:2,canard:1.2,bomb:false,body:'#5c6350',nose:'#33383a',glass:true,band:'#d9b43a'},fb6:{len:10,d:2.3,bomb:true,body:'#9a9484',band:'#c43a2a'},cl6:{len:11,d:2.1,cluster:true,body:'#5c6553',band:'#e6dfa8'},gp6:{len:14.5,d:1.6,bomb:false,wing:1.4,fin:1.6,body:'#5d6468',nose:'#c9c9c9',band:'#2f2f2f'},
+  gc6:{len:13,d:2,cwing:3,fin:1.3,wing:0,body:'#8b9288',nose:'#4c545c',chisel:true,band:'#e6dfa8'},mb7:{len:10,d:1.8,body:'#3a4046',band:'#ffcf5a'},dp7:{len:16,d:1.7,body:'#2f353b',band:'#ff8a3d'},gb7:{len:12.5,d:2.4,jdam:true,body:'#333a41',band:'#7fd0ff'},gf7:{len:11.5,d:2.6,wing:1.2,fin:1.4,bomb:false,body:'#6f786a',nose:'#2a2d30',glass:true,band:'#c43a2a'},
+  mb8:{len:9,d:1.6,body:'#231f2e',band:'#b06bff',glow:'#b06bff'},fb8:{len:12,d:2.8,body:'#2a3037',band:'#ff6a3d',glow:'#ff6a3d'},qb8:{len:17,d:2.2,body:'#1e2125',band:'#ffcf5a',glow:'#ffcf5a'},gp8:{len:15.5,d:1.7,bomb:false,wing:1.2,fin:1.6,body:'#23282d',nose:'#c9c9c9',glow:'#7fd0ff'},gc8:{len:14,d:2.1,cwing:3.2,fin:1.2,wing:0,chisel:true,body:'#262c32',nose:'#3d464e',glow:'#54e0b8'},
+  pbm6:{len:10.5,d:1.9,cluster:true,body:'#4a3148',band:'#f2c230'},pgb8:{len:7.5,d:0.9,sdb:true,body:'#5a4a1e',band:'#f2c230',glow:'#ffcf5a'},
   pag5:{len:8,d:1.2,wing:1.6,fin:1.2,body:'#6b5a3a',nose:'#9fc6d8',glass:true,band:'#f2c230'},pir5:{len:10,d:1.05,canard:1.2,fin:1.4,body:'#3b2a2a',nose:'#ff9a4a',band:'#f2c230'},pgb6:{len:7.5,d:1,sdb:true,body:'#5a3a30',band:'#f2c230'},prd6:{len:13,d:1.25,fin:1.5,wing:0.6,body:'#26222e',nose:'#cfc4e6',band:'#f2c230'},
   fire5:{len:10,d:2.3,bomb:true,body:'#8f9a88',band:'#c43a2a'},nuke6:{len:12.5,d:2.6,bomb:true,body:'#c9cdcb',band:'#c43a2a',nuke:true},emp6:{len:8,d:2.2,tube:true,body:'#22303c',glow:'#7fd0ff'},swm6:{len:6,d:1,drone:true,body:'#3c444c',nose:'#ff8a3d'},
   nuke7:{len:16,d:1.9,cwing:3,fin:1.4,chisel:true,body:'#c9cdcb',nose:'#4a5056',topEng:true,nuke:true},hyp7:{len:12,d:1.6,wedge:true,fin:1,body:'#24282d',glow:'#ff8a3d'},lance8:{len:12,d:1.5,tube:true,body:'#39424c',glow:'#9fe8ff'},grav8:{len:6,d:2.6,ball:true,body:'#15121d',glow:'#b48cff'}};
@@ -5724,6 +5753,7 @@ document.addEventListener('click',e=>{
   if(d.buy){const p=PLANES[d.buy];if(save.cr>=p.cr&&planeStatus(p)==='res'){save.cr-=p.cr;save.owned[p.id]=true;persist();SFX.init();SFX.play('buy');toast(`${p.name} added to your hangar`);renderWallet();renderTree();}return;}
   if(d.fly){save.selected=d.fly;persist();ui.tab='hangar';renderMenu();return;}
   if(d.mode){save.settings.mode=d.mode;persist();renderPlay();return;}
+  if(!t.parentElement)return; // the click already redrew the page
   if(t.parentElement.id==='o-diff'){save.settings.diff=d.v;persist();renderPlay();return;}
   if(t.parentElement.id==='o-min'){save.settings.minutes=+d.v;persist();renderPlay();return;}
   if(t.parentElement.id==='o-tod'){save.settings.tod=d.v;persist();renderPlay();return;}
