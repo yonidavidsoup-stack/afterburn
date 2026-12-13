@@ -439,7 +439,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()},canReward:false,rewarded(ok,fail){if(fail)fail();}}; // PORTAL-HOOK: no ads in the personal build (canReward false hides every rewarded-ad button)
-const VERSION='5.5';
+const VERSION='5.6';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -2087,7 +2087,7 @@ function munSpr(wd,q){const K='_sp'+q;if(wd[K])return wd[K];const S=wd.cat==='ro
 const drawMun=(X,wd,q,s)=>{const c=munSpr(wd,q);X.drawImage(c,-c.hw*(s||1),-c.hh*(s||1),c.hw*2*(s||1),c.hh*2*(s||1));};
 const rktLen=wd=>wd.plas?8:wd.count<3?12.5:wd.dart?10.5:9,rktCol=wd=>wd.tint?'rgb('+wd.tint+')':wd.plas?'#b06bff':wd.guided?'#cfc9a0':wd.prox?'#4f7fd0':wd.fae1?'#c43a2a':wd.dart?'#e9edf0':'#5a6142';
 // icon for menus: fills a canvas with a weapon (W entry) or a gun, nose to the right
-function drawWeaponIcon(cvs,w){const dpr=Math.min(2,window.devicePixelRatio||1),cw=cvs.clientWidth||cvs.width,ch=cvs.clientHeight||cvs.height;cvs.width=Math.round(cw*dpr);cvs.height=Math.round(ch*dpr);const X=cvs.getContext('2d');X.scale(dpr,dpr);X.translate(cw/2,ch/2);
+function drawWeaponIcon(cvs,w,W0,H0){const dpr=Math.min(2,window.devicePixelRatio||1),cw=W0||cvs.clientWidth||cvs.width,ch=H0||cvs.clientHeight||cvs.height;cvs.width=Math.round(cw*dpr);cvs.height=Math.round(ch*dpr);const X=cvs.getContext('2d',W0?RAM:undefined);X.scale(dpr,dpr);X.translate(cw/2,ch/2);
   if(w.rof&&!w.cat){drawGunIcon(X,w,cw,ch);return;}
   const n=w.cat==='rocket'?1:Math.min(w.count||1,3),S=w.cat==='rocket'?{len:(w.count||1)<3?14:13,d:2.6}:munSpec(w),hh=S.d*(S.drone?2.8:1.2)+Math.max(S.wing||0,S.fin||0,S.cwing||0,S.canard||0),s=Math.min(cw*0.9/(S.len+(n-1)*1.5+1),ch*0.88/(hh*2*(1+(n-1)*0.55)));X.scale(s,s);
   if(w.cat==='rocket'){drawRocketPod(X,w);return;}
@@ -2305,11 +2305,19 @@ const mkSPR=()=>{const mk=(stops,n)=>{n=n||64;const c=document.createElement('ca
     puff(seed,col,al){const c=document.createElement('canvas');c.width=c.height=72;const g=c.getContext('2d',RAM),r=mulberry32(seed*77);for(let i=0;i<17;i++){const a=r()*TAU,d=Math.sqrt(r())*(i<5?0.25:0.62),x=36+Math.cos(a)*d*34,y=36+Math.sin(a)*d*34,R=(i<5?16:11)*(0.75+r()*0.5),q=col(d,clamp(0.5-(x+y-72)/72,0,1)),gr=g.createRadialGradient(x-R*0.2,y-R*0.25,0,x,y,R);gr.addColorStop(0,`rgba(${q},${al})`);gr.addColorStop(0.55,`rgba(${q},${al*0.6})`);gr.addColorStop(1,`rgba(${q},0)`);g.fillStyle=gr;g.fillRect(0,0,72,72);}return c;}};
 },SPR=mkSPR();
 // draw a plane fitted into a canvas element (for menus)
+// Lists of small pictures. Reading a size after changing a canvas makes the browser lay out the whole page again, so all sizes are read first.
+// Pictures on screen are drawn at once, the others a few milliseconds at a time. A newer call for the same list replaces the old one.
+const LZ={};
+function lazyDraw(sel,draw){const id=LZ[sel]=(LZ[sel]||0)+1,now=[],later=[];
+  for(const c of document.querySelectorAll(sel)){const b=c.getBoundingClientRect();(b.bottom>-60&&b.top<innerHeight+60&&b.right>-60&&b.left<innerWidth+60?now:later).push([c,b.width&&c.clientWidth,b.height&&c.clientHeight]);}
+  for(const q of now)draw(...q);
+  const go=()=>{if(LZ[sel]!==id)return;const t=performance.now();while(later.length&&performance.now()-t<5){const q=later.shift();if(q[0].isConnected)draw(...q);}if(later.length)setTimeout(go,12);};if(later.length)setTimeout(go,30);}
 function drawPlaneFit(cvs,def,paint,opt){
   opt=opt||{};const dpr=Math.min(2,window.devicePixelRatio||1);
-  const w=cvs.clientWidth||cvs.width,h=cvs.clientHeight||cvs.height;
+  const w=opt.w||cvs.clientWidth||cvs.width,h=opt.h||cvs.clientHeight||cvs.height;
   cvs.width=Math.max(1,Math.round(w*dpr));cvs.height=Math.max(1,Math.round(h*dpr));
-  const X=cvs.getContext('2d');X.setTransform(dpr,0,0,dpr,0,0);X.clearRect(0,0,w,h);
+  const X=cvs.getContext('2d',opt.w?RAM:undefined); // list pictures live in ordinary memory: hundreds of graphics-card pictures at once made the page stall
+  X.setTransform(dpr,0,0,dpr,0,0);X.clearRect(0,0,w,h);
   const s=def.shape,up=opt.up;
   const ext=up?{x:s.span,y:s.len}:{x:s.len,y:s.span};
   const sc=Math.min(w*(opt.fill||0.86)/ext.x,h*(opt.fill||0.86)/ext.y);
@@ -2332,7 +2340,7 @@ function drawPlaneFit(cvs,def,paint,opt){
 // lock growl, RWR) are built once and only re-tuned each frame; one-shots are capped at MAXV live voices.
 const SFX={c:null,m:null,muted:false,vol:0.8,mvol:0.5,mOn:true,last:{},voices:0,MAXV:28,mv:0,
   init(){
-    if(this.c){if(this.c.state==='suspended')this.c.resume();return;}
+    if(this.c){if(this.c.state==='suspended'&&!document.hidden)this.c.resume();return;}
     try{
       const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=this.c=new C();
       this.m=c.createGain();this.m.gain.value=this.muted?0:0.45*this.vol;this.m.connect(c.destination);
@@ -2361,6 +2369,8 @@ const SFX={c:null,m:null,muted:false,vol:0.8,mvol:0.5,mOn:true,last:{},voices:0,
       this.mus={next:0,step:0,mode:null};
     }catch(e){this.c=null;}
   },
+  // page in the background: stop the sound engine, because frames stop there and looping sounds (engine, warnings) would play on
+  sleep(h){if(!this.c)return;try{const q=h?this.c.suspend():this.c.resume();if(q&&q.catch)q.catch(()=>{});}catch(e){}},
   mute(m){this.muted=m;if(this.m)this.m.gain.value=m?0:0.45*this.vol;},
   setVol(v){this.vol=clamp(v,0,1);this.mute(this.muted);},
   setMusic(v,on){this.mvol=clamp(v,0,1);this.mOn=!!on;if(this.mb)this.mb.gain.value=this.mOn?this.mvol*0.5:0;},
@@ -2405,7 +2415,7 @@ const SFX={c:null,m:null,muted:false,vol:0.8,mvol:0.5,mOn:true,last:{},voices:0,
     if(n==='t40'){if(this.hold('t4',110))return;this.nz(0.22,1200,160,0.4*v,{dr:1,w:0.15});this.tn(0.2,125,44,0.4*v);return;}
     if(this.hold('hw',200))return;const b=n==='h155'?1.25:1;this.nz(0.06,3800,1500,0.3*v,{t:'highpass'});this.nz(0.9*b,950/b,70,0.8*v,{dr:1,w:0.4});this.tn(0.75*b,82/b,24,0.85*v);this.tn(0.1,420,210,0.07*v,{t:'triangle',dl:0.62});}, // the breech clanks shut afterwards
   // one music note on the music bus (its own small cap)
-  note(midi,t,dur,vol,type,lp){const c=this.c;if(this.mv>=18)return;const o=c.createOscillator();o.type=type||'sine';o.frequency.value=440*Math.pow(2,(midi-69)/12);
+  note(midi,t,dur,vol,type,lp){const c=this.c;if(this.mv>=30)return;const o=c.createOscillator();o.type=type||'sine';o.frequency.value=440*Math.pow(2,(midi-69)/12);
     const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(0.25,dur*0.3));g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
     if(lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;o.connect(f);f.connect(g);}else o.connect(g);g.connect(this.mb);
     this.mv++;o.onended=()=>{this.mv--;};o.start(t);o.stop(t+dur+0.05);},
@@ -2489,12 +2499,12 @@ const SFX={c:null,m:null,muted:false,vol:0.8,mvol:0.5,mOn:true,last:{},voices:0,
     let wg=0;if(md<1e9){this.rwrPh=(this.rwrPh+dt*(2.5+13*clamp(1-md/2600,0,1)))%1;wg=this.rwrPh<0.45?0.035:0;T(this.wo.frequency,md<700?1900:1600,0.01);}
     T(this.wg.gain,wg,0.006);
   },
-  // synthesized music: a slow A-minor pad + arpeggio for menus, a lighter D-minor pulse in flight; scheduled ~0.35 s ahead
+  // synthesized music: a slow A-minor pad + arpeggio for menus, a lighter D-minor pulse in flight; scheduled 0.35 s ahead in flight and 1.1 s in menus, so a busy page cannot make it stutter
   musicTick(){const c=this.c;if(!c)return;const M=this.mus;
     if(!this.mOn||this.mvol<=0.01||this.muted||(typeof document!=='undefined'&&document.hidden)){M.next=0;return;}
     const mode=G&&!G.over&&!G.paused?'match':'menu';if(M.mode!==mode){M.mode=mode;M.step=0;M.next=0;}
     const sp=60/(mode==='menu'?84:112)/2;if(M.next<c.currentTime)M.next=c.currentTime+0.06;
-    while(M.next<c.currentTime+0.35){this.musStep(mode,M.step,M.next,sp);M.step++;M.next+=sp;}},
+    const ahead=mode==='menu'?1.1:0.35;while(M.next<c.currentTime+ahead){this.musStep(mode,M.step,M.next,sp);M.step++;M.next+=sp;}},
   musStep(mode,s,t,sp){const bar=Math.floor(s/8)%4,b=s%8;
     const CH=mode==='menu'?[[57,60,64],[53,57,60],[55,60,64],[55,59,62]]:[[50,53,57],[50,53,58],[53,57,60],[52,55,60]],ch=CH[bar];
     if(mode==='menu'){
@@ -2910,7 +2920,8 @@ addEventListener('keyup',e=>{input.keys[e.code]=false;});
 // auto-pause when the window loses focus or the tab is hidden
 function autoPause(){if(G&&!G.over&&!G.paused&&save.settings.autoPause!==false)togglePause();}
 addEventListener('blur',()=>{input.keys={};input.lmb=input.rmb=false;autoPause();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autoPause();SFX.sleep(document.hidden);});
+addEventListener('pagehide',()=>SFX.sleep(true));addEventListener('pageshow',()=>SFX.sleep(document.hidden));
 cv.addEventListener('mousemove',e=>{input.mx=e.clientX;input.my=e.clientY;if(steerMode==='kb'&&Math.hypot(input.mx-mouseAnchor.x,input.my-mouseAnchor.y)>40)steerMode='mouse';});
 // click an enemy to target it: left click with keyboard steering (guns are on Space), middle click with mouse steering (left click is the trigger there)
 cv.addEventListener('mousedown',e=>{if(e.button===0&&mmClick(e.clientX,e.clientY))return;
@@ -3151,7 +3162,7 @@ function drawTmap(){if(!TM.on||!G||!player)return;const c=document.getElementByI
   document.getElementById('tmap').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!TM.on)return;const a=b.dataset.a;
     if(a==='air')tmSet(tmNear(player,q=>!q.isGround));else if(a==='gnd')tmSet(tmNear(player,q=>q.isGround));else if(a==='clr'){player.desig=null;tmSet([]);}else if(a==='zoom')tmZoom(TM.z<1.8?2:TM.z<3?3.5:1);else if(a==='x')closeMap();else if(b.dataset.i!=null)tmToggle(pickList(player)[+b.dataset.i]);});
   addEventListener('resize',()=>{if(TM.on)tmZoom(TM.z,TM.cx,TM.cy);});})();
-function togglePause(){if(!G||G.over||G.sc&&G.sc.offer)return;G.paused=!G.paused;G.paused?Portal.stop():Portal.start();if(G.paused){renderControls('#p-ctl-list','#p-ctl');document.getElementById('p-note').textContent=G.train||G.sc&&G.sc.kind==='first'?'':'Either way you keep what you earned so far.';const v=Math.round(save.settings.vol*100);document.getElementById('p-vol').value=v;document.getElementById('p-vol-v').textContent=v+'%';}document.getElementById('pause').classList.toggle('on',G.paused);input.lmb=input.rmb=false;}
+function togglePause(){if(!G||G.over||G.sc&&G.sc.offer)return;G.paused=!G.paused;G.paused?Portal.stop():Portal.start();if(G.paused){renderControls('#p-ctl-list','#p-ctl');document.getElementById('p-note').textContent=G.train||G.sc&&G.sc.kind==='first'?'':'Either way you keep what you earned so far.';const v=Math.round(save.settings.vol*100);document.getElementById('p-vol').value=v;document.getElementById('p-vol-v').textContent=v+'%';}document.getElementById('pause').classList.toggle('on',G.paused);input.lmb=input.rmb=false;SFX.tick();}
 function toggleMute(){save.settings.mute=!save.settings.mute;SFX.mute(save.settings.mute);persist();document.getElementById('mute-btn').textContent='Sound: '+(save.settings.mute?'Off':'On');toast(save.settings.mute?'Sound muted':'Sound on');}
 
 // =====================================================================
@@ -3781,9 +3792,9 @@ function drawBanner(){
   ctx.globalAlpha=1;
 }
 // gentle aim assist for keyboard flying: nudges gun bullets toward the lead point of a target near the nose
-function aimAssist(p,a){
+function aimAssist(p,a,pod){ // pod: a gun pod's own range and shell speed
   if(!p.isPlayer||!isKb()||p.mnv)return a;
-  const g=p.gun;if(g.none||g.one)return a;let best=null,bo=0.15;
+  const g=pod||p.gun;if(g.none||g.one)return a;let best=null,bo=0.15;
   for(const q of G.planes){if(!q.alive||q.team===p.team)continue;const dd=Math.sqrt(d2(q,p));if(dd>g.range*1.05)continue;
     const tti=dd/(g.speed+p.v),la=Math.atan2(q.y+q.vy*tti-p.y,q.x+q.vx*tti-p.x),off=angDiff(p.a,la);if(Math.abs(off)<bo){bo=Math.abs(off);best=off;}}
   return best==null?a:a+best*0.85;
@@ -3924,7 +3935,7 @@ function updPlane(p,dt){
   const g=p.gun,rof=g.rof*st.gunRof;
   if(I.gun&&!p.overheat&&!g.none){p.gunCd-=dt;while(p.gunCd<=0){fireGun(p);p.gunCd+=1/rof;p.heat+=1/(rof*3.5);if(p.heat>=1){p.overheat=true;p.heat=1;break;}}}
   else{p.gunCd=Math.max(0,p.gunCd-dt);}
-  if(I.gun&&!p.overheat)firePods(p,dt);
+  if(I.gun&&(!p.overheat||g.one))firePods(p,dt); // a one-shot cannon 'overheats' with every shell while it reloads: the pods keep firing through that
   p.heat=Math.max(0,p.heat-dt*(I.gun&&!p.overheat?0.06:0.32));
   // secondary
   p.secCd-=dt;if(p.isPlayer)simpleTick(p,dt);updateLock(p,dt);
@@ -4026,7 +4037,7 @@ function firePods(p,dt){
     s.cd=(s.cd||0)-dt;
     while(s.cd<=0&&s.ammo>0){s.cd+=1/(wd.rof*p.st.gunRof);s.ammo--;p.muz=0.05;
       const lp=pylonPos(p.def,p.def.pylons[i].f),ca=Math.cos(p.a),sa=Math.sin(p.a),x=p.x+lp.x*ca-lp.y*sa,y=p.y+lp.x*sa+lp.y*ca;
-      let a=aimAssist(p,p.a);
+      let a=aimAssist(p,p.a,wd.pg||(wd.pg={name:wd.name,kind:'cannon',rof:wd.rof,dmg:wd.dmg,range:wd.range,speed:wd.gspeed}));if(p.isPlayer&&(p.gun.one||p.gun.none))SFX.gunShot(wd.pg);
       if(wd.flex){let bd=wd.range*wd.range;for(const g of G.ground){if(!g.alive||g.team===p.team)continue;const dd=d2(g,p);if(dd>bd)continue;const ga=Math.atan2(g.y-y,g.x-x);if(Math.abs(angDiff(p.a,ga))<wd.flex){bd=dd;a=ga;}}} // barrels depress onto ground targets
       a+=rand(-1,1)*wd.gspread*(p.ai?p.ai.spread:1);const sp=wd.gspeed+p.v;
       G.bullets.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:wd.range/wd.gspeed,life0:wd.range/wd.gspeed,dmg:wd.dmg*p.st.gunDmg,owner:p,team:p.team,gm:wd.ground||1,big:false,k:'cannon',wn:wd.wn||(wd.wn={name:wd.name,short:wd.short,cat:'gun'})});}}
@@ -5366,7 +5377,7 @@ function drawCockpit(p){
   const hpf=p.hp/st.hp;bar('AIRFRAME',x+14,y+44,w-28,hpf,hpf>0.5?'#5bd38b':hpf>0.25?'#ffd36b':'#ff5b4f',Math.max(0,Math.ceil(p.hp))+' / '+st.hp);
   bar('THROTTLE',x+14,y+66,130,p.in.throttle,'#9fb7cc',p.boosting?(p.def.shape.type==='prop'?'WEP':'AB'):Math.round(p.in.throttle*100)+'%');
   bar(p.def.shape.type==='prop'?'WEP':'AFTERBURNER',x+166,y+66,130,p.abFuel,p.boosting?'#ff9a3c':'#c08a4a');
-  bar(p.overheat?'GUNS OVERHEATED':'GUN HEAT',x+14,y+88,130,p.heat,p.overheat?'#ff5b4f':'#d7c37a');
+  bar(p.gun.one?(p.overheat?'RELOADING':'CANNON'):p.overheat?'GUNS OVERHEATED':'GUN HEAT',x+14,y+88,130,p.heat,p.overheat?'#ff5b4f':'#d7c37a');
   const vr=p.v/st.speed,corner=vr>0.58&&vr<0.85;
   txt(p.stall?'STALL':`${Math.round(p.v*2.8)} km/h`,x+166,y+97,15,p.stall?'#ff5b4f':corner?'#7dffa8':vr<0.5?'#ffd36b':'#fff','left',700);
   if(st.cm>0)txt(`FLARES ${p.cm}`,x+w-14,y+97,12,p.cm?'#cfe8ff':'#ff8a80','right',600);else txt('NO FLARES',x+w-14,y+97,11,'rgba(255,255,255,0.35)','right',500);
@@ -5385,7 +5396,7 @@ function drawCockpit(p){
     ctx.beginPath();ctx.roundRect?ctx.roundRect(sx,gy,bw,46,6):ctx.rect(sx,gy,bw,46);ctx.fill();ctx.stroke();txt(label,sx+bw/2,gy+19,12,empty?'rgba(255,255,255,0.3)':on?'#ffd08a':'#e3e9ef','center',700);txt(sub,sx+bw/2,gy+36,10,empty?'rgba(255,255,255,0.3)':'rgba(255,255,255,0.6)','center',500);};
   if(p.def.hv)slot(0,p.def.side?'SIDE GUNS':'TURRETS',p.overheat?'OVERHEATED':p.def.side?(p.aimT?'ON TARGET':'KEEP IT LEFT'):'AUTO · HOLD FIRE KEY',!!p.in.gun,p.overheat);
   else if(p.gun.none)slot(0,'NO GUN',p.def.gunner?'TAIL GUNNER':'—',false,true);else
-  slot(0,'GUN',p.overheat?'OVERHEAT':isKb()?'SPACE':'LMB',false,false);
+  {const pa=p.pyl.reduce((a,q)=>a+(q&&W[q.w].cat==='gpod'?q.ammo:0),0);slot(0,'GUN',(p.overheat?p.gun.one?'RELOADING':'OVERHEAT':isKb()?'SPACE':'LMB')+(pa?' · '+pa:''),false,false);} // the number is what is left in the gun pods
   p.groups.forEach((w,i)=>{const wd=W[w],am=groupAmmo(p,w);slot(i+1,wd.short,i===p.sel?`${isKb()?'F':'RMB'} · ${CAT_TAG[wd.cat]} × ${am}`:`${i+1} · ${CAT_TAG[wd.cat]} × ${am}`,i===p.sel,am<=0);});
   drawSpHud(p,gx+(n+1)*(bw+6)+3,gy-5,56);
 }
@@ -5528,11 +5539,12 @@ function statRows(def,st,base){
   ];
   return r.map(([n,b,u,m,f])=>`<div class="stat"><span>${n}</span><div class="bar"><i class="up" style="width:${clamp(u/m,0,1)*100}%"></i><i style="width:${clamp(b/m,0,1)*100}%"></i></div><em>${f(u)}</em></div>`).join('');
 }
-function renderHangar(){
+function renderHangar(keep){ // keep: the list of aircraft is already right, only the choice changed
   renderToday();
+  if(keep)document.querySelectorAll('#owned-list [data-sel]').forEach(b=>b.classList.toggle('on',b.dataset.sel===save.selected));else{
   const owned=PLANE_LIST.filter(p=>save.owned[p.id]).sort((a,b)=>a.branch-b.branch||a.tier-b.tier);
   $('#owned-list').innerHTML=owned.map(p=>`<button class="oitem ${p.id===save.selected?'on':''}" data-sel="${p.id}"><canvas data-mini="${p.id}"></canvas><div><b>${p.name}</b><small>Tier ${ROMAN[p.tier]} · ${ROLES[p.cls].name}</small></div></button>`).join('');
-  document.querySelectorAll('[data-mini]').forEach(c=>drawPlaneFit(c,PLANES[c.dataset.mini],getPaint(c.dataset.mini),{fill:0.9}));
+  lazyDraw('[data-mini]',(c,w,h)=>drawPlaneFit(c,PLANES[c.dataset.mini],getPaint(c.dataset.mini),{fill:0.9,w,h}));}
   const def=PLANES[save.selected],st=buildStats(def,upFor(def.id));
   $('#h-tier').textContent=`TIER ${ROMAN[def.tier]} · ${ERAS[def.tier]} · ${def.nation}`;$('#h-name').textContent=def.name;$('#h-desc').innerHTML=`${def.role}<br><span class="perk"><b>${ROLES[def.cls].name}:</b> ${ROLES[def.cls].perk}</span><br><span class="perk"><b>Handling:</b> ${feelTraits(def).join(' · ')}</span>`;
   $('#h-stats').innerHTML=statRows(def,st)+`<div class="stat"><span>Guns</span><em style="grid-column:2/4;text-align:left">${gunTxt(def)}</em></div><div class="stat"><span>Hardpoints</span><em style="grid-column:2/4;text-align:left">${def.pylons.length} stations${def.stealth?(def.stealth===2?' · deep-stealth airframe':' · stealth airframe'):''}</em></div>${techLine(def,true)}`;
@@ -5613,7 +5625,7 @@ function renderTree(){
       h+='</div>';}
   });
   $('#tree').innerHTML=h;
-  document.querySelectorAll('[data-tmini]').forEach(c=>drawPlaneFit(c,PLANES[c.dataset.tmini],getPaint(c.dataset.tmini),{fill:0.92}));
+  lazyDraw('[data-tmini]',(c,w,h)=>drawPlaneFit(c,PLANES[c.dataset.tmini],getPaint(c.dataset.tmini),{fill:0.92,w,h}));
   renderTreeDetail();
 }
 const gunTxt=(d,base)=>d.side?'Left-side battery':d.hv?'Turrets only':(base?d.gun:gunFor(d)).name;
@@ -5651,7 +5663,9 @@ let WITEMS=null;const wItems=()=>WITEMS||(WITEMS=Object.values(W).filter(w=>w.id
 const ownedPlanes=()=>PLANE_LIST.filter(d=>save.owned[d.id]);
 const fitsPlane=(def,w)=>isGunItem(w)?gunFits(def,w):w.sp?spFits(def,w):def.pylons.some(p=>weaponOK(def,w)&&p.allow.includes(wLetter(w)));
 // status: own, buy (researched), res (can be researched), lock
-function wPrev(w){const L=wLine(w),T=[...new Set(wItems().filter(x=>wLine(x)===L&&!x.prem).map(x=>x.tier||0))].filter(t=>t<(w.tier||0));return T.length?Math.max(...T):-1;}
+const WPREV=new Map();
+function wPrev(w){let v=WPREV.get(w);if(v==null)WPREV.set(w,v=wPrev0(w));return v;}
+function wPrev0(w){const L=wLine(w),T=[...new Set(wItems().filter(x=>wLine(x)===L&&!x.prem).map(x=>x.tier||0))].filter(t=>t<(w.tier||0));return T.length?Math.max(...T):-1;}
 function wStatus(w){if(save.wown[wKey(w)])return 'own';if(w.prem)return topTier()>=w.tier?'prem':'lock';if(save.wres[wKey(w)])return 'buy';
   if(topTier()<(w.tier||0))return 'lock';const pv=wPrev(w),L=wLine(w);if(pv<0||L==='special'||w.bloc&&!/^[*WE]/.test(w.bloc))return 'res';
   // anything owned in the row from the tier below counts, and so do the stores that came with an aircraft
@@ -5672,7 +5686,7 @@ function renderWTree(){const cur=PLANES[save.selected];if(ui.wAll==null)ui.wAll=
       for(const w of c){const s=wStatus(w),fac=!isGunItem(w)&&factoryStores(cur).includes(w.id),lab=s==='own'?'Owned':s==='prem'||w.prem?`${w.prem} Blueprints`:fac?'Standard issue':s==='buy'?`Buy: ${fmt(wcrCost(w))} CR`:s==='res'?`${fmt(wpCost(w))} WP`:`Locked: ${fmt(wpCost(w))} WP`;
         h+=`<button class="card ${s==='own'||fac?'owned':s==='buy'?'res':s==='res'?'avail':s==='prem'?'prem':'locked'} ${wReady(w)&&!fac?'ready':''} ${ui.wSel===wKey(w)?'sel':''}" data-wsel="${wKey(w)}"><canvas data-wmini="${wKey(w)}"></canvas><b>${w.short&&w.name.length>26?w.short:w.name}</b><small>${lab}</small></button>`;}
       h+='</div>';}}
-  g.innerHTML=h;document.querySelectorAll('[data-wmini]').forEach(c=>drawWIcon(c,wByKey(c.dataset.wmini)));renderWDetail();}
+  g.innerHTML=h;lazyDraw('[data-wmini]',(c,w,h)=>drawWeaponIcon(c,wByKey(c.dataset.wmini),w,h));renderWDetail();}
 function wStats(w){const S=[];const row=(k,v)=>S.push(`<div class="kv"><span>${k}</span><b style="text-align:right">${v}</b></div>`);
   if(isGunItem(w)){row('Damage per second',Math.round(w.dmg*w.rof));row('Per hit',w.dmg);row('Rounds per second',w.rof);row('Range',Math.round(w.range));row('Accuracy',w.spread<0.015?'very high':w.spread<0.025?'high':w.spread<0.034?'medium':'low');if(w.ground>1)row('Against ground',`×${w.ground}`);}
   else if(w.cat==='gpod'){row('Damage per second',Math.round(w.dmg*w.rof));row('Rounds',w.count);row('Range',w.range);}
@@ -5763,7 +5777,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t||!$('#menu').classList.contains('on'))return;
   const d=t.dataset;
   if(d.goto){ui.tab=d.goto;renderMenu();return;}
-  if(d.sel){save.selected=d.sel;persist();renderHangar();return;}
+  if(d.sel){save.selected=d.sel;persist();renderHangar(true);return;}
   if(d.ct){ui.ct=d.ct;renderHangar();return;}
   if(d.auto){const def=PLANES[save.selected];save.loadouts[def.id]=d.auto==='clear'?def.pylons.map(()=>null):autoLoad(def,d.auto,false,w=>canFit(def,w));persist();if(ui.tab==='play'){renderPlay();toast(d.auto==='strike'?'Strike loadout fitted':'Air-to-air loadout fitted');}else renderHangar();return;}
   if(d.addon){const def=PLANES[d.addon],cost=def&&addonCost(def);if(def&&ADDON[def.id]&&!save.addons[def.id]&&save.cr>=cost){save.cr-=cost;save.addons[def.id]=true;persist();SFX.init();SFX.play('buy');renderWallet();renderHangar();toast(ADDON[def.id].name+' fitted');}return;}
@@ -5774,7 +5788,7 @@ document.addEventListener('click',e=>{
   if(d.paintreset){delete save.paint[save.selected];persist();renderHangar();return;}
   if(d.nat){ui.nat=d.nat;SFX.play('ui');renderTree();return;}
   if(d.treeall){ui.treeAll=d.treeall==='1';SFX.play('ui');renderTree();renderWallet();return;}
-  if(d.tree){ui.treeSel=d.tree;ui.treePick=1;renderTree();const D=$('#tree-detail');if(D.getBoundingClientRect().top>innerHeight*0.6)D.scrollIntoView({behavior:'smooth',block:'start'});return;}
+  if(d.tree){ui.treeSel=d.tree;ui.treePick=1;document.querySelectorAll('#tree [data-tree]').forEach(b=>b.classList.toggle('sel',b.dataset.tree===d.tree));renderTreeDetail();const D=$('#tree-detail');if(D.getBoundingClientRect().top>innerHeight*0.6)D.scrollIntoView({behavior:'smooth',block:'start'});return;}
   if(d.premplane){const p=PLANES[d.premplane];if(planeStatus(p)==='prem')confirmBP(p.name,p.prem,()=>{save.owned[p.id]=save.researched[p.id]=true;});return;}
   if(d.research){const p=PLANES[d.research];if(save.rp>=p.rp&&planeStatus(p)==='avail'){save.rp-=p.rp;save.researched[p.id]=true;persist();SFX.init();SFX.play('buy');toast(`${p.name} researched`);renderWallet();renderTree();}return;}
   if(d.buy){const p=PLANES[d.buy];if(save.cr>=p.cr&&planeStatus(p)==='res'){save.cr-=p.cr;save.owned[p.id]=true;persist();SFX.init();SFX.play('buy');toast(`${p.name} added to your hangar`);renderWallet();renderTree();}return;}
