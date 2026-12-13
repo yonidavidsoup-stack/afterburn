@@ -424,17 +424,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
   <div class="controls" id="p-ctl-list" style="margin:6px 0"></div>
   <button class="btn" id="show-help">Show controls card in flight (H)</button>
 </div></div>
-<div class="toast" id="toast"></div><!--DEV--><div id="dev" style="display:none;position:fixed;right:16px;bottom:16px;z-index:99;background:#0d1520;border:1px solid #ffb02e;border-radius:10px;padding:14px;width:230px;font:13px system-ui;color:#e8eef5;box-shadow:0 8px 30px #000a">
-<b style="color:#ffb02e">DEV MODE</b> <span style="float:right;cursor:pointer" data-dev="close">✕</span>
-<p style="margin:6px 0 10px;opacity:.7">Ctrl+Shift+D toggles this panel</p>
-<button class="btn small" style="width:100%;margin:3px 0" data-dev="all">Unlock all aircraft + premiums</button>
-<button class="btn small" style="width:100%;margin:3px 0" data-dev="max">Max upgrades on all owned</button>
-<button class="btn small" style="width:100%;margin:3px 0" data-dev="cr">+100,000 credits</button>
-<button class="btn small" style="width:100%;margin:3px 0" data-dev="rp">+100,000 research</button>
-<button class="btn small" style="width:100%;margin:3px 0" data-dev="wall">Unlock all weapons and guns</button>
-<button class="btn small" style="width:100%;margin:3px 0" data-dev="wp">+10,000 weapon points</button>
-<button class="btn small" style="width:100%;margin:3px 0" data-dev="bp">+500 Blueprints</button>
-</div><!--/DEV-->
+<div class="toast" id="toast"></div>
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()},canReward:false,rewarded(ok,fail){if(fail)fail();}}; // PORTAL-HOOK: no ads in the personal build (canReward false hides every rewarded-ad button)
@@ -5832,21 +5822,9 @@ $('#quit').addEventListener('click',()=>{
 $('#mute-btn').addEventListener('click',toggleMute);
 
 // ---- boot
-/*DEV*/// the choice is remembered, so aircraft and weapons added by later versions are unlocked too
-function devOwn(){if(save.devAir)for(const p of PLANE_LIST)save.researched[p.id]=save.owned[p.id]=true;if(save.devWep)for(const w of wItems())save.wown[wKey(w)]=save.wres[wKey(w)]=1;}
-addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.code==='KeyD'){e.preventDefault();const d=document.getElementById('dev');d.style.display=d.style.display==='none'?'block':'none';}});
-document.getElementById('dev').addEventListener('click',e=>{const k=e.target.dataset.dev;if(!k)return;
-  if(k==='close'){e.currentTarget.style.display='none';return;}
-  if(k==='all'){save.devAir=1;devOwn();toast('All '+PLANE_LIST.length+' aircraft unlocked, premiums included');}
-  if(k==='max'){PLANE_LIST.forEach(p=>{if(save.owned[p.id]){const u=getUp(p.id);UPS.forEach(x=>u[x.k]=5);}});toast('All owned aircraft maxed');}
-  if(k==='cr'){save.cr+=100000;toast('+100,000 CR');}
-  if(k==='rp'){save.rp+=100000;toast('+100,000 RP');}
-  if(k==='wall'){save.devWep=1;devOwn();toast('All weapons, guns and specials unlocked');}
-  if(k==='wp'){save.wp+=10000;toast('+10,000 weapon points');}
-  if(k==='bp'){save.bp+=500;toast('+500 Blueprints');}
-  persist();renderMenu();});/*/DEV*/
 
-const gifted=loadSave()==='gift2k';/*DEV*/devOwn();/*/DEV*/SFX.vol=clamp(+save.settings.vol||0,0,1);applyMusic();
+
+const gifted=loadSave()==='gift2k';SFX.vol=clamp(+save.settings.vol||0,0,1);applyMusic();
 $('#mute-btn').textContent='Sound: '+(save.settings.mute?'Off':'On');
 resize();renderMenu();if(gifted){toast("+2,000 CR gift");console.log("+2,000 CR gift");}
 // first launch: one button, one click (or any key) and you are flying
