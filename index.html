@@ -428,7 +428,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 <div class="toast" id="toast"></div><!--DEV--><div id="dev" style="display:none;position:fixed;right:16px;bottom:16px;z-index:99;background:#0d1520;border:1px solid #ffb02e;border-radius:10px;padding:14px;width:230px;font:13px system-ui;color:#e8eef5;box-shadow:0 8px 30px #000a">
 <b style="color:#ffb02e">DEV MODE</b> <span style="float:right;cursor:pointer" data-dev="close">✕</span>
 <p style="margin:6px 0 10px;opacity:.7">Ctrl+Shift+D toggles this panel</p>
-<button class="btn small" style="width:100%;margin:3px 0" data-dev="all">Unlock all aircraft</button>
+<button class="btn small" style="width:100%;margin:3px 0" data-dev="all">Unlock all aircraft + premiums</button>
 <button class="btn small" style="width:100%;margin:3px 0" data-dev="max">Max upgrades on all owned</button>
 <button class="btn small" style="width:100%;margin:3px 0" data-dev="cr">+100,000 credits</button>
 <button class="btn small" style="width:100%;margin:3px 0" data-dev="rp">+100,000 research</button>
@@ -439,7 +439,7 @@ html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
 
 <script>
 const Portal={start(){},stop(){},ad(cb){cb()},canReward:false,rewarded(ok,fail){if(fail)fail();}}; // PORTAL-HOOK: no ads in the personal build (canReward false hides every rewarded-ad button)
-const VERSION='5.1';
+const VERSION='5.2';
 'use strict';
 // =====================================================================
 //  UTILITIES
@@ -1357,7 +1357,7 @@ P({id:'vx88',prem:25,perk:'Adaptive hull',fx:{regen:0.005},name:'VX-88 Eclipse',
   shape:{type:'jet',len:60,span:50,chord:38,tip:3,sweep:0.95,wx:-5,w:12,eng:2,tail:false,fins:2,crank:[0.3,0.62]},
   pylons:[{f:-0.1,allow:'A'},{f:0.1,allow:'A'},{f:-0.2,allow:'AG'},{f:0.2,allow:'AG'},{f:-0.4,allow:'I'},{f:0.4,allow:'I'}],paint:{c1:'#17191d',c2:'#7a5cff',pat:'nose'}});
 // ---- v5.1: one Blueprint aircraft for every role at every tier. Each starts from a service aircraft of that role (its guns, stations and equipment), with its own airframe lines,
-// paint and trick, and is a little better all round: +12% durability, +3% speed and turn, its own perk on top of the original's, no easier to hit, and 6% more damage (in baseStats).
+// paint and trick, and is a little better all round: +20% durability, +5% turn, +3% speed, 2 extra flares, its own perk on top of the original's, no easier to hit, and 15% more damage (in baseStats).
 // tier | based on | name | country | perk | effect | length, span, chord (x), sweep (+) | extra shape | colours, pattern | description
 const PREMC=[8,12,13,15,16,18,20,22,25];
 for(const l of [
@@ -1425,7 +1425,7 @@ for(const l of [
 ]){const [tier,base,name,nat,perk,fx,dim,ex,paint,role]=l.split('|'),B=PLANES[base],t=+tier,up=t-B.tier,[fk,fv]=fx.split(':'),[L,S,C,sw]=dim.split(',').map(Number),sh={...B.shape},[c1,c2,pat]=paint.split(',');
   sh.len=Math.round(sh.len*L*10)/10;sh.span=Math.round(sh.span*S*10)/10;sh.chord=Math.round(sh.chord*C*10)/10;sh.sweep=+(sh.sweep+sw).toFixed(2);if(ex)for(const e of ex.split(','))sh[e.split(':')[0]]=true;
   const o={...B,id:'vp'+t+B.cls.slice(0,3)+(B.cls==='attacker'?'k':''),name,branch:10,tier:t,cls:B.cls,prem:PREMC[t],perk,fx:{...B.fx,[fk]:fk==='regen'?+fv+(B.fx&&B.fx.regen||0):+((B.fx&&B.fx[fk]||1)*fv).toFixed(3)},_hr:(B.shape.len+B.shape.span)*0.2,nation:nat+' (concept)',role,shape:sh,paint:{c1,c2,pat},gun:B.gunId,basis:base,
-    hp:B.hp/(2*(1+0.1*(B.tier-1)))*1.12*(1+0.06*up),turn:+(B.turn*1.03).toFixed(2),speed:Math.round(B.speed*1.03*(1+0.03*up))};
+    hp:B.hp/(2*(1+0.1*(B.tier-1)))*1.2*(1+0.06*up),turn:+(B.turn*1.05).toFixed(2),speed:Math.round(B.speed*1.03*(1+0.03*up))};
   for(const k of ['rp','cr','cm','prevs','prev','_gs','_g','gunner'])delete o[k];P(o);}
 for(const d of PLANE_LIST)if(d.hv){d.hp=Math.round(d.hp*1.5);d.tur=d.tur.map(k=>HVT[k]);d.nEng=d.shape.nacs?d.shape.nacs.length*2:2;
   const k=d.tier>=8?'laser':d.tier===7?'coil':d.tier>=4?'rotary':'mg';d.tg={k,dmg:5+d.tier*2.5,cd:0.2,rg:580+d.tier*22,big:d.tier>=4};}
@@ -1537,8 +1537,8 @@ const addonCost=def=>Math.round(COST[def.tier][1]*0.45/50)*50;
 const upFor=id=>Object.assign({addon:!!(save.addons&&save.addons[id])},getUp(id));
 function baseStats(def,e,a,c,g,o,m,r){
   return {armor:1,lock:1,irLock:1,radar:1,ammo:1,regen:0,speed:def.speed*(1+0.035*e)*(r==='interceptor'?1.06:1),minSpeed:def.minSpeed,accel:def.accel*(1+0.06*e),
-    turn:def.turn*(1+0.035*c)*(r==='fighter'?1.08:1),hp:Math.round(def.hp*(1+0.07*a)*(r==='carrier'?1.15:r==='ucav'?0.85:1)*(def.prem&&!def.basis?1.08:1)),sig:r==='ucav'?1.3:1,
-    gunDmg:(1+0.07*g)*(def.prem?1.06:1),gunRof:1+0.04*g,ord:(1+0.06*o)*(def.prem?1.06:1),seek:1+0.06*o,cm:def.cm+m*2+(r==='multirole'?2:0)+(r==='bomber'&&def.tier>=4?4:0)+(r==='heavy'?6:0),ab:def.ab,
+    turn:def.turn*(1+0.035*c)*(r==='fighter'?1.08:1)*(def.prem&&!def.basis?1.04:1),hp:Math.round(def.hp*(1+0.07*a)*(r==='carrier'?1.15:r==='ucav'?0.85:1)*(def.prem&&!def.basis?1.2:1)),sig:r==='ucav'?1.3:1,
+    gunDmg:(1+0.07*g)*(def.prem?1.15:1),gunRof:1+0.04*g,ord:(1+0.06*o)*(def.prem?1.15:1),seek:1+0.06*o,cm:def.cm+m*2+(def.prem?2:0)+(r==='multirole'?2:0)+(r==='bomber'&&def.tier>=4?4:0)+(r==='heavy'?6:0),ab:def.ab,
     cls:r,abFuel:r==='interceptor'?1.2:r==='ucav'?1e6:1,lockMul:r==='interceptor'?0.75:1,gndTaken:r==='attacker'?0.65:r==='heavy'?0.5:r==='gunship'?0.75:1,gndDmg:r==='attacker'?1.2:r==='gunship'?1.3:1,
     bombDmg:r==='bomber'||r==='heavy'?1.25:1,rearm:r==='multirole'?2:r==='heavy'?1.5:1,brake:r==='carrier'?1.6:1,mnvCd:r==='fighter'?0.7:1};
 }
@@ -2758,7 +2758,7 @@ function startMatchNow(){
   const pdef0=PLANES[flyId()],sk=scKind(),sm=sk==='campaign'?ui.mission:null; // a mission's own map is picked here, so it is drawn only once
   const bk=sk==='first'?'green':sm&&BIOMES[sm.biome]?sm.biome:sk==='carrier'||pdef0.branch===5&&Math.random()<0.6?pick(['coastal','isles']):pick(Object.keys(BIOMES));
   setWorld(sk,sm);TERRAIN=makeTerrain((Math.random()*1e9)|0,BIOMES[bk]);const tod=sm&&sm.tod?sm.tod:S.tod==='day'||S.tod==='night'?S.tod:save.stats.matches<2?'day':pick(['day','day','day','dusk','night']);
-  const wx=S.wx==='clear'||S.wx==='fog'||S.wx==='storm'?S.wx:save.stats.matches<2?'clear':pick(['clear','clear','clear','fog','storm']);if(tod==='night')bakeNight(TERRAIN);
+  const wx=S.wx==='clear'||S.wx==='fog'||S.wx==='storm'?S.wx:save.stats.matches<2?'clear':pick(['clear','clear','clear','fog','storm']);if(tod==='night')bakeNight(TERRAIN);tileMap(); // cut up the map now, not in the first second of flight
   const pdef=PLANES[flyId()];const team=S.mode!=='ffa';
   G={mode:S.mode,diff:S.diff,D,time:S.minutes*60,total:S.minutes*60,t:0,planes:[],bullets:[],missiles:[],bombs:[],flares:[],parts:[],wrecks:[],decals:[],ground:[],
     feed:[],msgs:[],delayed:[],beams:[],score:[0,0],over:false,paused:false,cam:{x:0,y:0},zoom:1,hurt:0,hitT:0,shake:0,tier:pdef.tier,samOn:pdef.tier>=3,
@@ -5061,6 +5061,7 @@ const LIGHT_A=-2.35;let GRADE=null,TOD=null;
 function makeTod(){TOD=document.createElement('canvas');const w=TOD.width=Math.round(CW/2),h=TOD.height=Math.round(CH/2),g=TOD.getContext('2d',RAM);TOD.k=G.tod+CW+'x'+CH;
   if(G.tod==='dusk'){g.fillStyle='rgba(70,30,60,0.28)';g.fillRect(0,0,w,h);const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'rgba(255,140,60,0.18)');gr.addColorStop(1,'rgba(20,10,40,0.25)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
   else{const gr=g.createRadialGradient(w/2,h/2,Math.min(w,h)*0.12,w/2,h/2,Math.max(w,h)*0.62);gr.addColorStop(0,'rgba(5,10,30,0.1)');gr.addColorStop(1,'rgba(3,6,20,0.58)');g.fillStyle=gr;g.fillRect(0,0,w,h);}}
+let HURT=null;function hurtPic(){const k=CW+'x'+CH;if(HURT&&HURT.k===k)return HURT;const w=Math.round(CW/4),h=Math.round(CH/4),c=ramC(w,h),q=c.x2.createRadialGradient(w/2,h/2,Math.min(w,h)*0.3,w/2,h/2,Math.max(w,h)*0.7);q.addColorStop(0,'rgba(200,20,10,0)');q.addColorStop(1,'rgba(200,20,10,0.45)');c.x2.fillStyle=q;c.x2.fillRect(0,0,w,h);c.k=k;return HURT=c;} // red screen edge when hit, drawn once (a live full-screen gradient froze the first hit for up to a second)
 function makeGrade(){GRADE=document.createElement('canvas');const w=GRADE.width=Math.round(CW/2),h=GRADE.height=Math.round(CH/2),g=GRADE.getContext('2d',RAM);
   let gr=g.createRadialGradient(w*0.1,h*0.05,0,w*0.1,h*0.05,Math.max(w,h)*0.9);gr.addColorStop(0,'rgba(255,214,150,0.13)');gr.addColorStop(1,'rgba(255,214,150,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);
   gr=g.createRadialGradient(w/2,h/2,Math.min(w,h)*0.45,w/2,h/2,Math.max(w,h)*0.75);gr.addColorStop(0,'rgba(5,15,25,0)');gr.addColorStop(1,'rgba(5,15,25,0.38)');g.fillStyle=gr;g.fillRect(0,0,w,h);}
@@ -5074,7 +5075,7 @@ function tileMap(){if(TL.v===TVER)return;const N=TERRAIN.width,n=Math.ceil(N/TIL
   TL={v:TVER,n,N,t,o,od:o.x2.getImageData(0,0,700,700),b:[]};TERRAIN.width=TERRAIN.height=8; // give the big canvas back at once
   backupMap(TL);}
 // compressed copies of the tiles (a few MB), made one at a time in the background
-async function backupMap(T){for(let i=0;i<T.t.length;i++){await new Promise(r=>setTimeout(r,120));if(T!==TL)return;const b=await new Promise(r=>T.t[i].toBlob?T.t[i].toBlob(r,'image/jpeg',0.92):r(null));if(T!==TL||gfxLost)return;T.b[i]=b;}}
+async function backupMap(T){await new Promise(r=>setTimeout(r,2500));for(let i=0;i<T.t.length;i++){await new Promise(r=>setTimeout(r,260));if(T!==TL)return;const b=await new Promise(r=>T.t[i].toBlob?T.t[i].toBlob(r,'image/jpeg',0.92):r(null));if(T!==TL||gfxLost)return;T.b[i]=b;}}
 // the graphics driver restarted: the browser empties every canvas. Repaint them all, the blurred map at once and the sharp tiles a moment later.
 let gfxLost=false;
 function gfxBack(n){const T=TL,lost=c=>c&&c.x2.isContextLost&&c.x2.isContextLost();if(n<40&&(lost(T.o)||T.t.some(lost)))return setTimeout(gfxBack,60,n+1);gfxLost=false;
@@ -5182,7 +5183,7 @@ function drawGround(g){
 }
 
 // ---------- HUD
-function txt(s,x,y,size,col,align,weight){ctx.font=`${weight||600} ${size}px Bahnschrift,'Segoe UI',sans-serif`;ctx.textAlign=align||'left';ctx.fillStyle=col||'#fff';ctx.fillText(s,x,y);}
+function txt(s,x,y,size,col,align,weight){ctx.font=`${weight||600} ${size}px Bahnschrift,'Segoe UI',sans-serif`;ctx.textAlign=align||'left';ctx.fillStyle=col||'#fff';ctx.fillText(s,Math.round(x),Math.round(y));}
 function panel(x,y,w,h){ctx.fillStyle='rgba(8,13,18,0.62)';ctx.strokeStyle='rgba(255,255,255,0.08)';ctx.lineWidth=1;ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,8):ctx.rect(x,y,w,h);ctx.fill();ctx.stroke();}
 // screen-edge arrow for an off-screen point; returns false (draws nothing) when the point is on screen
 function edgeArrow(s,col,label,big){
@@ -5301,7 +5302,7 @@ function drawHUD(){
     drawCockpit(p);
   }
   // hurt vignette
-  if(G.hurt>0){const gr=ctx.createRadialGradient(CW/2,CH/2,Math.min(CW,CH)*0.3,CW/2,CH/2,Math.max(CW,CH)*0.7);gr.addColorStop(0,'rgba(255,0,0,0)');gr.addColorStop(1,`rgba(200,20,10,${0.45*G.hurt})`);ctx.fillStyle=gr;ctx.fillRect(0,0,CW,CH);}
+  if(G.hurt>0){ctx.globalAlpha=clamp(G.hurt,0,1);ctx.drawImage(hurtPic(),0,0,CW,CH);ctx.globalAlpha=1;}
   drawTopBar();drawFeed();drawMinimap();
   // messages
   G.msgs.forEach((m,i)=>{const a=clamp((2.6-(G.t-m.t))/0.5,0,1);ctx.globalAlpha=a;txt(m.text,CW/2,Math.max(CH*0.2,G.t-(G.nkHud??-9)<0.2?132:0)+i*24,17,m.col,'center',700);ctx.globalAlpha=1;});
@@ -5417,19 +5418,34 @@ function drawScoreboard(){
 // =====================================================================
 //  MAIN LOOP
 // =====================================================================
-let lastT=performance.now();
+let lastT=performance.now(),warmed=false;
+// The browser prepares a small graphics program the first time each kind of effect is drawn, and the picture stands still for 0.1-0.5 s while it does.
+// So the first frame of the first match is drawn once with every effect in view (nobody sees it: the normal frame is painted over it at once), instead of stopping in the middle of a fight.
+function warmGfx(){warmed=true;const g=G,keep={};for(const k of ['parts','bullets','missiles','bombs','flares','beams','wrecks','ground','ribs','sp'])keep[k]=g[k];
+  const cx=g.cam.x,cy=g.cam.y;let n=0;const at=()=>{n++;return {x:cx-260+(n*47)%520,y:cy-150+(n*31)%300};};
+  try{for(const k in keep)g[k]=[];
+    for(const ty of ['smoke','trail','flak','fire','flash','lamp','spark','debris','ring','case'])for(const col of ty==='smoke'||ty==='trail'||ty==='flak'?[[120,118,116],[66,58,50]]:[null,[205,160,255]])for(const f of [1,0.5,0.15]){const q=at();g.parts.push({type:ty,x:q.x,y:q.y,vx:200,vy:90,life:f,max:1,size:ty==='ring'?50:ty==='debris'||ty==='spark'||ty==='case'?2:12,col,v:0});}
+    for(const k in TRC)for(const tm of [0,1])for(let i=0;i<3;i++){const q=at();g.bullets.push({x:q.x,y:q.y,vx:700,vy:300,k,team:tm});}
+    const seen={};for(const k in W){const w=W[k];if(w.sp||w.cat==='bomb'||w.cat==='gbomb'||w.cat==='gpod')continue;const m=mfx(w);if(seen[m[0]])continue;seen[m[0]]=1;for(const t of [0.1,60]){const q=at();g.missiles.push({wd:w,x:q.x,y:q.y,a:0.6,v:900,t});}const P=[],q=at();for(let i=0;i<8;i++)P.push(q.x+i*14,q.y+i*i,g.t-i*0.02,1,3,3);g.ribs.push({F:m,p:P,col:w.tint||m[5]});}
+    for(const k of ['b250','cbu','b1000'])if(W[k]){const q=at();g.bombs.push({wd:W[k],x:q.x,y:q.y,a:0.4,t:0.4,T:1});}
+    for(let i=0;i<3;i++){const q=at();g.flares.push({x:q.x,y:q.y});g.beams.push({x1:q.x,y1:q.y,x2:q.x+160,y2:q.y+70,t:0.2});}
+    {const q=at();g.wrecks.push({x:q.x,y:q.y,a:1,t:0.5,T:1,def:player.def});}
+    for(const k in GT){const q=at();for(const al of [true,false])g.ground.push({type:k,x:q.x,y:q.y,a:0.3,ta:0.9,r:20,team:1,alive:al,hp:5,maxHp:10});}
+    const hu=g.hurt;g.hurt=0.5;render();render();g.hurt=hu;ctx.lineJoin='round';for(const cap of ['butt','round'])for(const w of [0.7,1.5,6])for(const d of [[],[6,5]])for(const st of ['#ffb347','rgba(255,255,255,0.3)'])for(let sh=0;sh<3;sh++){const x=CW/2+w*9,y=CH/2+sh*9;ctx.lineCap=cap;ctx.lineWidth=w;ctx.strokeStyle=st;ctx.fillStyle=st;ctx.setLineDash(d);ctx.beginPath();if(sh===0)ctx.arc(x,y,9,0,TAU);else if(sh===1){ctx.moveTo(x,y);ctx.lineTo(x+9,y+5);ctx.lineTo(x,y+9);ctx.closePath();}else ctx.rect(x,y,9,9);ctx.stroke();ctx.fill();}ctx.setLineDash([]);
+    for(const z of [9,10,11,12,13,14,15,18])for(const w of [400,600,700])txt('ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 %·—★.:/+',10,60+z,z,'#fff','left',w);
+  }catch(e){}finally{ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.setLineDash([]);Object.assign(g,keep);}}
 function frame(now){
   requestAnimationFrame(frame);
   // pacing: single late or early frames are evened out, and a machine that cannot keep up gets a lower drawing resolution instead of a slide show
   const raw=Math.max(0.001,(now-lastT)/1000);lastT=now;const dt=Math.min(0.05,pace=raw>0.1||!pace?Math.min(raw,0.05):pace+(raw-pace)*0.35);
-  if(G&&!G.paused&&!G.over&&raw<0.25){slowT+=raw>0.024?raw:-raw*1.5;slowT=clamp(slowT,0,4);if(slowT>2.5&&!rsOff){slowT=0;if(RS<1&&pace>rsP*0.93){RS=1;rsOff=true;}else if(RS>0.65){rsP=pace;RS-=0.15;}else rsOff=true;resize();}}
+  if(G&&!G.paused&&!G.over&&raw<0.25){slowT+=raw>0.021?Math.min(raw,0.1)*2:-raw*0.6;slowT=clamp(slowT,0,4);if(slowT>2.5&&!rsOff){slowT=0;if(RS<1&&pace>rsP*0.93){RS=1;rsOff=true;}else if(RS>0.65){rsP=pace;RS-=0.15;}else rsOff=true;resize();}}
   if(!G){syncTouch();return;}
   if(!G.paused){
     if(G.over){update(dt*0.3);G.endT-=dt;if(G.endT<=0&&!G.shown)showResults();}
     else if(G.hs>0)G.hs-=dt; // hit-stop: the world holds for a few frames after your own kill; input keeps being read
     else update(dt);
   }
-  if(G)render();
+  if(G){if(!warmed)warmGfx();render();}
   if(G&&G.train&&G.train.done&&!G.paused)finishTraining();
   syncTouch();
   SFX.tick();
@@ -5548,7 +5564,7 @@ function renderTree(){
 const gunTxt=(d,base)=>d.side?'Left-side battery':d.hv?'Turrets only':(base?d.gun:gunFor(d)).name;
 function techLine(p,stat){const t=[];if(p.hv){t.push(`${p.tur.length} automatic turret${p.tur.length>1?'s':''}: ${p.tur.map(q=>q[4].toLowerCase()).join(', ')}`);if(p.pylons.some(q=>q.allow==='Y'))t.push('double-size bomb bay: carries twice the listed load');
     t.push({bomb:'G: bomb run, steers to the target and drops for you',gun:'G: pylon turn, circles the target · battery on the left side: '+(p.side||[]).map(q=>HVGW[q[1]].name).filter((n,i,a)=>a.indexOf(n)===i).join(', '),cargo:'G: supply crate that repairs and rearms everyone in the circle (3, a new one every 22 s) · Z: two escort fighters for 45 s, once per life'}[p.hv]);}if(p.drones)t.push(`${p.drones} loyal-wingman drone${p.drones>1?'s':''} (G attack my target · Z defend me)`);if(p.laser)t.push(`laser point defence: shoots down one incoming missile every ${p.lzCd||7} s`);if(p.autoFlare&&p.cls!=='bomber')t.push('automatic flares when a missile closes in');if(p.stealth===2)t.push('deep stealth: enemy lock range −50%, lock time ×2');if(p.heli)t.push('hovers: throttle to 0 to stop');
-  if(p.prem)t.push('premium: +6% damage'+(p.basis?', tougher and faster than the '+PLANES[p.basis].name:''));if(p.fx)t.push(`${p.perk}: ${fxText(p.fx)}`);if(ADDON[p.id])t.push(`add-on (${fmt(addonCost(p))} CR): ${ADDON[p.id].name}, ${fxText(ADDON[p.id].fx)}`);
+  if(p.prem)t.push('premium: +15% damage, +20% durability, sharper turns, 2 extra flares'+(p.basis?' (compared with the '+PLANES[p.basis].name+')':''));if(p.fx)t.push(`${p.perk}: ${fxText(p.fx)}`);if(ADDON[p.id])t.push(`add-on (${fmt(addonCost(p))} CR): ${ADDON[p.id].name}, ${fxText(ADDON[p.id].fx)}`);
   if(!t.length)return '';return stat?`<div class="stat"><span>Tech</span><em style="grid-column:2/4;text-align:left">${t.join(' · ')}</em></div>`:`<div class="kv"><span>Tech</span><b style="text-align:right">${t.join('<br>')}</b></div>`;}
 function planeStatus(p){if(save.owned[p.id])return 'owned';if(p.prem)return prereqOK(p)?'prem':'locked';if(save.researched[p.id])return 'res';if(prereqOK(p))return 'avail';return 'locked';}
 function renderTreeDetail(){
@@ -5760,26 +5776,28 @@ $('#quit').addEventListener('click',()=>{
 $('#mute-btn').addEventListener('click',toggleMute);
 
 // ---- boot
-/*DEV*/addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.code==='KeyD'){e.preventDefault();const d=document.getElementById('dev');d.style.display=d.style.display==='none'?'block':'none';}});
+/*DEV*/// the choice is remembered, so aircraft and weapons added by later versions are unlocked too
+function devOwn(){if(save.devAir)for(const p of PLANE_LIST)save.researched[p.id]=save.owned[p.id]=true;if(save.devWep)for(const w of wItems())save.wown[wKey(w)]=save.wres[wKey(w)]=1;}
+addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.code==='KeyD'){e.preventDefault();const d=document.getElementById('dev');d.style.display=d.style.display==='none'?'block':'none';}});
 document.getElementById('dev').addEventListener('click',e=>{const k=e.target.dataset.dev;if(!k)return;
   if(k==='close'){e.currentTarget.style.display='none';return;}
-  if(k==='all'){PLANE_LIST.forEach(p=>{save.researched[p.id]=true;save.owned[p.id]=true;});toast('All aircraft unlocked');}
+  if(k==='all'){save.devAir=1;devOwn();toast('All '+PLANE_LIST.length+' aircraft unlocked, premiums included');}
   if(k==='max'){PLANE_LIST.forEach(p=>{if(save.owned[p.id]){const u=getUp(p.id);UPS.forEach(x=>u[x.k]=5);}});toast('All owned aircraft maxed');}
   if(k==='cr'){save.cr+=100000;toast('+100,000 CR');}
   if(k==='rp'){save.rp+=100000;toast('+100,000 RP');}
-  if(k==='wall'){for(const w of wItems()){save.wown[wKey(w)]=1;save.wres[wKey(w)]=1;}toast('All weapons, guns and specials unlocked');}
+  if(k==='wall'){save.devWep=1;devOwn();toast('All weapons, guns and specials unlocked');}
   if(k==='wp'){save.wp+=10000;toast('+10,000 weapon points');}
   if(k==='bp'){save.bp+=500;toast('+500 Blueprints');}
   persist();renderMenu();});/*/DEV*/
-/*AUTOUPDATE*/ // hosted copy checks for a newer VERSION every 2 min and offers a Reload button on the menu (never reloads by itself; saves are kept)
-(()=>{if(!location.protocol.startsWith('http')||(['localhost','127.0.0.1'].includes(location.hostname)&&!new URLSearchParams(location.search).has('au')))return;
-  const get=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).catch(()=>null);
-  let shown=false;
-  window.__abUpdate=async()=>{if(shown)return;const t=await get();const m=t&&/const VERSION='([^']+)'/.exec(t);
-    if(m&&m[1]!==VERSION){shown=true;const b=document.getElementById('upd-btn');b.style.display='';b.textContent='New version '+m[1]+' — Reload';b.onclick=()=>location.reload();toast('A new version is ready: press Reload on the menu when convenient');}};
-  setInterval(window.__abUpdate,120000);})();
+/*AUTOUPDATE*/ // checks for another VERSION a moment after opening, every 2 min and whenever the tab is looked at again. On the menu with nobody clicking it reloads itself (once per version, saves are kept); otherwise it offers a Reload button. Never during a match.
+(()=>{if(!location.protocol.startsWith('http'))return;let last=Date.now(),busy=false;for(const e of ['pointerdown','keydown'])addEventListener(e,()=>last=Date.now(),true);
+  const get=()=>fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).catch(()=>null),go=()=>{location.href=location.pathname+'?r='+Date.now();};
+  window.__abUpdate=async()=>{if(busy)return;busy=true;const t=await get();busy=false;const m=t&&/const VERSION='([^']+)'/.exec(t);if(!m||m[1]===VERSION)return;
+    const b=document.getElementById('upd-btn');b.style.display='';b.textContent='New version '+m[1]+' — Reload';b.onclick=go;let seen=null;try{seen=sessionStorage.abRl;}catch(e){}
+    if(!G&&Date.now()-last>8000&&seen!==m[1]){try{sessionStorage.abRl=m[1];}catch(e){return;}persist();go();}else if(!shownT){shownT=1;toast('A new version is ready: press Reload on the menu when convenient');}};
+  let shownT=0;setTimeout(window.__abUpdate,1500);setInterval(window.__abUpdate,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.__abUpdate();});})();
 /*/AUTOUPDATE*/
-const gifted=loadSave()==='gift2k';SFX.vol=clamp(+save.settings.vol||0,0,1);applyMusic();
+const gifted=loadSave()==='gift2k';/*DEV*/devOwn();/*/DEV*/SFX.vol=clamp(+save.settings.vol||0,0,1);applyMusic();
 $('#mute-btn').textContent='Sound: '+(save.settings.mute?'Off':'On');
 resize();renderMenu();if(gifted){toast("+2,000 CR gift");console.log("+2,000 CR gift");}
 // first launch: one button, one click (or any key) and you are flying
